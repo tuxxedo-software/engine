@@ -386,6 +386,31 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
         );
     }
 
+    public function testCreateTableWithEnumerationRejectsValueOutsideValues(): void
+    {
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->enumeration(
+            name: 'status',
+            values: Status::class,
+        );
+
+        $table->execute();
+
+        $this->expectException(DatabaseException::class);
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'status',
+                value: 'bogus',
+            )
+            ->execute();
+    }
+
     public function testCreateTableWithEnumerationPrimaryKeyEnforcesUniqueness(): void
     {
         $table = $this->connection->createTable(

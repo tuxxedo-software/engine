@@ -23,6 +23,7 @@ use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
+use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\DropColumn;
@@ -86,6 +87,23 @@ class SqliteDialect implements DialectInterface
         }
 
         return null;
+    }
+
+    public function columnCheck(
+        ColumnInterface $column,
+    ): ?string {
+        if (!$column instanceof EnumerationColumn) {
+            return null;
+        }
+
+        return \sprintf(
+            '%s IN (%s)',
+            $this->identifier($column->name),
+            \join(', ', \array_map(
+                static fn (string $value): string => "'" . \str_replace("'", "''", $value) . "'",
+                $column->values,
+            )),
+        );
     }
 
     public function nativeColumnTypeParser(): NativeColumnTypeParserInterface

@@ -37,6 +37,11 @@ abstract class AbstractColumn implements ColumnInterface
         return $this->renderType($dialect);
     }
 
+    public function checkName(): string
+    {
+        return $this->name . '_check';
+    }
+
     public function toSql(
         DialectInterface $dialect,
     ): string {
@@ -44,6 +49,16 @@ abstract class AbstractColumn implements ColumnInterface
             $dialect->identifier($this->name),
             $this->renderType($dialect),
         ];
+
+        $check = $dialect->columnCheck($this);
+
+        if ($check !== null) {
+            $parts[] = \sprintf(
+                'CONSTRAINT %s CHECK (%s)',
+                $dialect->identifier($this->checkName()),
+                $check,
+            );
+        }
 
         if (!$this->nullable) {
             $parts[] = 'NOT NULL';

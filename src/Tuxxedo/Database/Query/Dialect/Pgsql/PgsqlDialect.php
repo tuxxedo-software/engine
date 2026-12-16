@@ -28,6 +28,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\DateTimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DoubleColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
@@ -150,6 +151,23 @@ class PgsqlDialect implements DialectInterface
         }
 
         return null;
+    }
+
+    public function columnCheck(
+        ColumnInterface $column,
+    ): ?string {
+        if (!$column instanceof EnumerationColumn) {
+            return null;
+        }
+
+        return \sprintf(
+            '%s IN (%s)',
+            $this->identifier($column->name),
+            \join(', ', \array_map(
+                static fn (string $value): string => "'" . \str_replace("'", "''", $value) . "'",
+                $column->values,
+            )),
+        );
     }
 
     public function nativeColumnTypeParser(): NativeColumnTypeParserInterface
@@ -691,6 +709,7 @@ class PgsqlDialect implements DialectInterface
         }
 
         $columnId = $this->identifier($column->name);
+        $checkId = $this->identifier($column->checkName());
         $type = $this->nativeColumnType($column) ?? $column->typeString($this);
 
         $typeClause = \sprintf(
@@ -705,6 +724,11 @@ class PgsqlDialect implements DialectInterface
         }
 
         $statements = [
+            \sprintf(
+                'ALTER TABLE %s DROP CONSTRAINT IF EXISTS %s',
+                $tableId,
+                $checkId,
+            ),
             $typeClause,
             \sprintf(
                 'ALTER TABLE %s ALTER COLUMN %s %s NOT NULL',
@@ -728,6 +752,17 @@ class PgsqlDialect implements DialectInterface
                 'ALTER TABLE %s ALTER COLUMN %s DROP DEFAULT',
                 $tableId,
                 $columnId,
+            );
+        }
+
+        $check = $this->columnCheck($column);
+
+        if ($check !== null) {
+            $statements[] = \sprintf(
+                'ALTER TABLE %s ADD CONSTRAINT %s CHECK (%s)',
+                $tableId,
+                $checkId,
+                $check,
             );
         }
 

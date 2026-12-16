@@ -107,6 +107,12 @@ class StubDialect implements DialectInterface
         return null;
     }
 
+    public function columnCheck(
+        ColumnInterface $column,
+    ): ?string {
+        return null;
+    }
+
     public function nativeColumnTypeParser(): NativeColumnTypeParserInterface
     {
         return new StubNativeColumnTypeParser();

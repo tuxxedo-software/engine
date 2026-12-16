@@ -23,6 +23,7 @@ use Tuxxedo\Database\Query\Statement\Lock\LockMode;
 use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
+use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ForeignKeyAction;
@@ -372,7 +373,7 @@ class PgsqlDialectTest extends TestCase
         );
     }
 
-    public function testCompileAlterTableChangeColumnDecomposesToThreeStatements(): void
+    public function testCompileAlterTableChangeColumnDecomposesToFourStatements(): void
     {
         $sql = (new PgsqlDialect())->alterTable(
             table: 'widgets',
@@ -388,6 +389,7 @@ class PgsqlDialectTest extends TestCase
 
         self::assertSame(
             [
+                'ALTER TABLE "widgets" DROP CONSTRAINT IF EXISTS "label_check"',
                 'ALTER TABLE "widgets" ALTER COLUMN "label" TYPE VARCHAR(128)',
                 'ALTER TABLE "widgets" ALTER COLUMN "label" SET NOT NULL',
                 'ALTER TABLE "widgets" ALTER COLUMN "label" DROP DEFAULT',
@@ -413,6 +415,7 @@ class PgsqlDialectTest extends TestCase
 
         self::assertSame(
             [
+                'ALTER TABLE "widgets" DROP CONSTRAINT IF EXISTS "label_check"',
                 'ALTER TABLE "widgets" ALTER COLUMN "label" TYPE VARCHAR(128)',
                 'ALTER TABLE "widgets" ALTER COLUMN "label" DROP NOT NULL',
                 'ALTER TABLE "widgets" ALTER COLUMN "label" DROP DEFAULT',
@@ -437,6 +440,7 @@ class PgsqlDialectTest extends TestCase
 
         self::assertSame(
             [
+                'ALTER TABLE "widgets" DROP CONSTRAINT IF EXISTS "quantity_check"',
                 'ALTER TABLE "widgets" ALTER COLUMN "quantity" TYPE INTEGER',
                 'ALTER TABLE "widgets" ALTER COLUMN "quantity" SET NOT NULL',
                 'ALTER TABLE "widgets" ALTER COLUMN "quantity" SET DEFAULT 0',
@@ -461,9 +465,39 @@ class PgsqlDialectTest extends TestCase
 
         self::assertSame(
             [
+                'ALTER TABLE "widgets" DROP CONSTRAINT IF EXISTS "quantity_check"',
                 'ALTER TABLE "widgets" ALTER COLUMN "quantity" TYPE INTEGER USING quantity::integer',
                 'ALTER TABLE "widgets" ALTER COLUMN "quantity" SET NOT NULL',
                 'ALTER TABLE "widgets" ALTER COLUMN "quantity" DROP DEFAULT',
+            ],
+            self::sqlOf($sql),
+        );
+    }
+
+    public function testCompileAlterTableChangeColumnReplacesEnumerationCheck(): void
+    {
+        $sql = (new PgsqlDialect())->alterTable(
+            table: 'widgets',
+            operations: [
+                new ChangeColumn(
+                    column: new EnumerationColumn(
+                        name: 'status',
+                        values: [
+                            'draft',
+                            'it\'s',
+                        ],
+                    ),
+                ),
+            ],
+        );
+
+        self::assertSame(
+            [
+                'ALTER TABLE "widgets" DROP CONSTRAINT IF EXISTS "status_check"',
+                'ALTER TABLE "widgets" ALTER COLUMN "status" TYPE TEXT',
+                'ALTER TABLE "widgets" ALTER COLUMN "status" SET NOT NULL',
+                'ALTER TABLE "widgets" ALTER COLUMN "status" DROP DEFAULT',
+                'ALTER TABLE "widgets" ADD CONSTRAINT "status_check" CHECK ("status" IN (\'draft\', \'it\'\'s\'))',
             ],
             self::sqlOf($sql),
         );

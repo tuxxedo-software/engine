@@ -93,6 +93,12 @@ class UuidColumnTest extends TestCase
                 return null;
             }
 
+            public function columnCheck(
+                ColumnInterface $column,
+            ): ?string {
+                return null;
+            }
+
             public function nativeColumnTypeParser(): NativeColumnTypeParserInterface
             {
                 throw new \LogicException('not used');

@@ -65,6 +65,13 @@ interface DialectInterface
         ColumnInterface $column,
     ): ?string;
 
+    /**
+     * @throws SqlException
+     */
+    public function columnCheck(
+        ColumnInterface $column,
+    ): ?string;
+
     public function nativeColumnTypeParser(): NativeColumnTypeParserInterface;
 
     public function autoIncrementClause(): string;
