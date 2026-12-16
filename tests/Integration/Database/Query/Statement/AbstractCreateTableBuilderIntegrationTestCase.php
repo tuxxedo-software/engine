@@ -84,6 +84,43 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
         );
     }
 
+    public function testCreateTableWithBlobColumnStoresValuesBeyondSixtyFourKilobytes(): void
+    {
+        $payload = \str_repeat(
+            'b',
+            70000,
+        );
+
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->blob(
+            name: 'payload',
+        );
+
+        $table->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'payload',
+                value: $payload,
+            )
+            ->execute();
+
+        $row = $this->connection->query(
+            sql: 'SELECT payload FROM widgets',
+            native: true,
+        )->fetchAssoc();
+
+        self::assertEquals(
+            $payload,
+            $row['payload'],
+        );
+    }
+
     public function testCreateTableWithBooleanColumn(): void
     {
         $table = $this->connection->createTable(
@@ -513,6 +550,43 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
 
         self::assertSame(
             'long text content',
+            $row['body'],
+        );
+    }
+
+    public function testCreateTableWithTextColumnStoresValuesBeyondSixtyFourKilobytes(): void
+    {
+        $body = \str_repeat(
+            't',
+            70000,
+        );
+
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->text(
+            name: 'body',
+        );
+
+        $table->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'body',
+                value: $body,
+            )
+            ->execute();
+
+        $row = $this->connection->query(
+            sql: 'SELECT body FROM widgets',
+            native: true,
+        )->fetchAssoc();
+
+        self::assertSame(
+            $body,
             $row['body'],
         );
     }

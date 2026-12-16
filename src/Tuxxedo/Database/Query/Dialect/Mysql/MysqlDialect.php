@@ -22,10 +22,12 @@ use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Lock\LockMode;
 use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
+use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddForeignKey;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddFullTextIndex;
@@ -89,6 +91,10 @@ class MysqlDialect implements DialectInterface
     public function nativeColumnType(
         ColumnInterface $column,
     ): ?string {
+        if ($column instanceof BlobColumn) {
+            return 'LONGBLOB';
+        }
+
         if ($column instanceof BooleanColumn) {
             return 'TINYINT(1)';
         }
@@ -105,6 +111,10 @@ class MysqlDialect implements DialectInterface
                     $column->values,
                 )),
             );
+        }
+
+        if ($column instanceof TextColumn) {
+            return 'LONGTEXT';
         }
 
         return null;
