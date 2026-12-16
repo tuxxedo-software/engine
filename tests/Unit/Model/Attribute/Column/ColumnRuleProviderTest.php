@@ -35,7 +35,6 @@ use Tuxxedo\Model\Attribute\Column\SmallInteger;
 use Tuxxedo\Model\Attribute\Column\Text;
 use Tuxxedo\Model\Attribute\Column\Time;
 use Tuxxedo\Model\Attribute\Column\TimeFormat;
-use Tuxxedo\Model\Attribute\Column\Timestamp;
 use Tuxxedo\Model\Attribute\Column\TinyInteger;
 use Tuxxedo\Model\Attribute\Column\Ulid;
 use Tuxxedo\Model\Attribute\Column\Uuid;
@@ -130,11 +129,6 @@ class ColumnRuleProviderTest extends TestCase
 
         yield 'Time emits DateTimeRule' => [
             new Time(),
-            DateTimeRule::class,
-        ];
-
-        yield 'Timestamp emits DateTimeRule' => [
-            new Timestamp(),
             DateTimeRule::class,
         ];
 
@@ -301,34 +295,6 @@ class ColumnRuleProviderTest extends TestCase
         self::assertCount(1, $rules);
         self::assertInstanceOf(DateTimeRule::class, $rules[0]);
         self::assertSame('H:i', $rules[0]->format);
-    }
-
-    public function testTimestampResolvesDateTimeFormatEnumToStringFormat(): void
-    {
-        $rules = \iterator_to_array(
-            (new Timestamp(
-                format: DateTimeFormat::UNIX,
-            ))->toRules(),
-            false,
-        );
-
-        self::assertCount(1, $rules);
-        self::assertInstanceOf(DateTimeRule::class, $rules[0]);
-        self::assertSame('U', $rules[0]->format);
-    }
-
-    public function testTimestampPassesRawStringFormatThroughToDateTimeRule(): void
-    {
-        $rules = \iterator_to_array(
-            (new Timestamp(
-                format: 'Y-m-d\TH:i:sP',
-            ))->toRules(),
-            false,
-        );
-
-        self::assertCount(1, $rules);
-        self::assertInstanceOf(DateTimeRule::class, $rules[0]);
-        self::assertSame('Y-m-d\TH:i:sP', $rules[0]->format);
     }
 
     public function testEnumerationPropagatesEnumClassIntoEnumRule(): void

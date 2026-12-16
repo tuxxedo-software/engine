@@ -27,7 +27,6 @@ use Tuxxedo\Model\Attribute\Column\Json;
 use Tuxxedo\Model\Attribute\Column\SmallInteger;
 use Tuxxedo\Model\Attribute\Column\Text;
 use Tuxxedo\Model\Attribute\Column\Time;
-use Tuxxedo\Model\Attribute\Column\Timestamp;
 use Tuxxedo\Model\Attribute\Column\TinyInteger;
 use Tuxxedo\Model\Attribute\Column\Varchar;
 use Tuxxedo\Model\Attribute\Table;
@@ -88,7 +87,4 @@ class AllColumnTypes
 
     #[Time(nullable: true)]
     public ?LocalTimeInterface $clock = null;
-
-    #[Timestamp(nullable: true)]
-    public ?InstantInterface $stamped = null;
 }

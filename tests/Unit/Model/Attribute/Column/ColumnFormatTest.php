@@ -22,7 +22,6 @@ use Tuxxedo\Model\Attribute\Column\DateTime;
 use Tuxxedo\Model\Attribute\Column\DateTimeFormat;
 use Tuxxedo\Model\Attribute\Column\Time;
 use Tuxxedo\Model\Attribute\Column\TimeFormat;
-use Tuxxedo\Model\Attribute\Column\Timestamp;
 use Tuxxedo\Model\Attribute\ColumnFormatInterface;
 
 class ColumnFormatTest extends TestCase
@@ -45,11 +44,6 @@ class ColumnFormatTest extends TestCase
         yield [
             new Time(),
             'H:i:s',
-        ];
-
-        yield [
-            new Timestamp(),
-            'Y-m-d H:i:s',
         ];
 
         yield [
@@ -97,11 +91,6 @@ class ColumnFormatTest extends TestCase
         yield [
             new Time(format: 'g:i A'),
             'g:i A',
-        ];
-
-        yield [
-            new Timestamp(format: 'D, d M Y H:i:s O'),
-            'D, d M Y H:i:s O',
         ];
     }
 

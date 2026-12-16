@@ -34,7 +34,6 @@ use Tuxxedo\Database\Query\Statement\Table\Column\RawColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
-use Tuxxedo\Database\Query\Statement\Table\Column\TimestampColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
@@ -308,22 +307,6 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
         string|null $default = null,
     ): ColumnInterface {
         return $this->columns[] = new TimeColumn(
-            name: $name,
-            nullable: $nullable,
-            primaryKey: $primaryKey,
-            unique: $unique,
-            default: $default,
-        );
-    }
-
-    public function timestamp(
-        string $name,
-        bool $nullable = false,
-        bool $primaryKey = false,
-        bool $unique = false,
-        string|null $default = null,
-    ): ColumnInterface {
-        return $this->columns[] = new TimestampColumn(
             name: $name,
             nullable: $nullable,
             primaryKey: $primaryKey,

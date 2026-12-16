@@ -15,9 +15,9 @@ namespace Fixture\Model\Filter;
 
 use Tuxxedo\Model\Attribute\Column\Boolean;
 use Tuxxedo\Model\Attribute\Column\CreatedAt;
+use Tuxxedo\Model\Attribute\Column\DateTime;
 use Tuxxedo\Model\Attribute\Column\Double;
 use Tuxxedo\Model\Attribute\Column\Integer;
-use Tuxxedo\Model\Attribute\Column\Timestamp;
 use Tuxxedo\Model\Attribute\Column\UpdatedAt;
 use Tuxxedo\Model\Attribute\Column\Varchar;
 use Tuxxedo\Model\Attribute\Relation\HasMany;
@@ -49,7 +49,7 @@ class FilteredAuthor
     #[Integer(name: 'country_id')]
     public ?int $countryId = null;
 
-    #[Timestamp(nullable: true)]
+    #[DateTime(nullable: true)]
     public ?InstantInterface $lastLoginAt = null;
 
     #[CreatedAt]

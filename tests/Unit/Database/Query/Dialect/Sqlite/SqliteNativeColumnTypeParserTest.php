@@ -29,7 +29,6 @@ use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
-use Tuxxedo\Database\Query\Statement\Table\Column\TimestampColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ColumnDescription;
@@ -111,9 +110,9 @@ class SqliteNativeColumnTypeParserTest extends TestCase
             DateTimeColumn::class,
         ];
 
-        yield 'TIMESTAMP as TimestampColumn' => [
+        yield 'TIMESTAMP as DateTimeColumn' => [
             'TIMESTAMP',
-            TimestampColumn::class,
+            DateTimeColumn::class,
         ];
 
         yield 'DATE as DateColumn' => [

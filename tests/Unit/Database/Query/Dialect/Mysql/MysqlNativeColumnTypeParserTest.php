@@ -32,7 +32,6 @@ use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
-use Tuxxedo\Database\Query\Statement\Table\Column\TimestampColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ColumnDescription;
@@ -184,9 +183,9 @@ class MysqlNativeColumnTypeParserTest extends TestCase
             DateTimeColumn::class,
         ];
 
-        yield 'timestamp as TimestampColumn' => [
+        yield 'timestamp as DateTimeColumn' => [
             'timestamp',
-            TimestampColumn::class,
+            DateTimeColumn::class,
         ];
 
         yield 'date as DateColumn' => [

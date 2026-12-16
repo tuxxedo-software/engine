@@ -30,7 +30,6 @@ use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
-use Tuxxedo\Database\Query\Statement\Table\Column\TimestampColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ColumnDescriptionInterface;
@@ -91,12 +90,7 @@ class MysqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
                 name: $description->name,
                 nullable: $description->nullable,
             ),
-            'datetime' => new DateTimeColumn(
-                name: $description->name,
-                nullable: $description->nullable,
-                default: $description->default,
-            ),
-            'timestamp' => new TimestampColumn(
+            'datetime', 'timestamp' => new DateTimeColumn(
                 name: $description->name,
                 nullable: $description->nullable,
                 default: $description->default,

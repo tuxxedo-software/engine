@@ -21,6 +21,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\CharColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\DateColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\DateTimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DecimalColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DoubleColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
@@ -28,7 +29,6 @@ use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
-use Tuxxedo\Database\Query\Statement\Table\Column\TimestampColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ColumnDescriptionInterface;
@@ -98,7 +98,7 @@ class PgsqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
                 primaryKey: $description->primary,
                 default: $description->default,
             ),
-            'timestamp', 'timestamp without time zone', 'timestamp with time zone', 'timestamptz' => new TimestampColumn(
+            'timestamp', 'timestamp without time zone', 'timestamp with time zone', 'timestamptz' => new DateTimeColumn(
                 name: $description->name,
                 nullable: $description->nullable,
                 default: $description->default,

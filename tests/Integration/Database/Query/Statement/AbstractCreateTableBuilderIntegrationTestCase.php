@@ -648,38 +648,6 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
         );
     }
 
-    public function testCreateTableWithTimestampColumn(): void
-    {
-        $table = $this->connection->createTable(
-            table: 'widgets',
-        );
-
-        $table->timestamp(
-            name: 'stamped',
-        );
-
-        $table->execute();
-
-        $this->connection->insert(
-            table: 'widgets',
-        )
-            ->set(
-                column: 'stamped',
-                value: '2026-07-13 12:34:56',
-            )
-            ->execute();
-
-        $row = $this->connection->query(
-            sql: 'SELECT stamped FROM widgets',
-            native: true,
-        )->fetchAssoc();
-
-        self::assertSame(
-            '2026-07-13 12:34:56',
-            $row['stamped'],
-        );
-    }
-
     public function testCreateTableWithTinyIntegerColumn(): void
     {
         $table = $this->connection->createTable(

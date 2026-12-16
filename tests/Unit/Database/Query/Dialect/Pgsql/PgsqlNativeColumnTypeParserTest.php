@@ -23,6 +23,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\CharColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DateColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\DateTimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DecimalColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DoubleColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
@@ -30,7 +31,6 @@ use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
-use Tuxxedo\Database\Query\Statement\Table\Column\TimestampColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ColumnDescription;
@@ -142,24 +142,24 @@ class PgsqlNativeColumnTypeParserTest extends TestCase
             UuidColumn::class,
         ];
 
-        yield 'timestamp as TimestampColumn' => [
+        yield 'timestamp as DateTimeColumn' => [
             'timestamp',
-            TimestampColumn::class,
+            DateTimeColumn::class,
         ];
 
-        yield 'timestamp without time zone as TimestampColumn' => [
+        yield 'timestamp without time zone as DateTimeColumn' => [
             'timestamp without time zone',
-            TimestampColumn::class,
+            DateTimeColumn::class,
         ];
 
-        yield 'timestamp with time zone as TimestampColumn' => [
+        yield 'timestamp with time zone as DateTimeColumn' => [
             'timestamp with time zone',
-            TimestampColumn::class,
+            DateTimeColumn::class,
         ];
 
-        yield 'timestamptz as TimestampColumn' => [
+        yield 'timestamptz as DateTimeColumn' => [
             'timestamptz',
-            TimestampColumn::class,
+            DateTimeColumn::class,
         ];
 
         yield 'date as DateColumn' => [
