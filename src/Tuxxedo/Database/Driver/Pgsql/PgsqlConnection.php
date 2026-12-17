@@ -16,6 +16,7 @@ namespace Tuxxedo\Database\Driver\Pgsql;
 use PgSql\Connection;
 use PgSql\Result;
 use Tuxxedo\Container\ContainerInterface;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Config\ConnectionConfigInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
@@ -439,6 +440,7 @@ class PgsqlConnection extends AbstractConnection
             }
 
             $params[] = match (true) {
+                $value instanceof BinaryInterface => '\x' . \bin2hex($value->bytes),
                 \is_int($value) => (string) $value,
                 \is_float($value) => (string) $value,
                 \is_bool($value) => (string) (int) $value,

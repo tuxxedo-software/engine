@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Parser;
 
+use Tuxxedo\Database\BinaryInterface;
+
 readonly class StatementParserResult implements StatementParserResultInterface
 {
     /**
-     * @param array<string|int|float|bool|null> $parameters
+     * @param array<BinaryInterface|string|int|float|bool|null> $parameters
      */
     public function __construct(
         public string $sql,

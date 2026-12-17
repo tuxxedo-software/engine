@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Parser;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\SqlException;
 
@@ -23,7 +24,7 @@ interface StatementParserInterface
     }
 
     /**
-     * @param array<string|int|float|bool|null|array<string|int|float|bool|null>> $parameters
+     * @param array<BinaryInterface|array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null> $parameters
      *
      * @throws SqlException
      */

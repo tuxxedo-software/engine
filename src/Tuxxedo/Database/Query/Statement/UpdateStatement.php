@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\SqlException;
 
@@ -107,7 +108,7 @@ class UpdateStatement extends AbstractWhereStatement implements UpdateStatementI
 
     public function set(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
     ): static {
         $this->assertColumnUnassigned($column);
 

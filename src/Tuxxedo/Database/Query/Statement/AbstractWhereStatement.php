@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\ConnectionInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
@@ -326,11 +327,11 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     /**
-     * @param SubqueryRenderableInterface|string|int|float|bool|null|non-empty-array<string|int|float|bool|null> $value
+     * @param SubqueryRenderableInterface|BinaryInterface|non-empty-array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null $value
      */
     public function where(
         string $column,
-        SubqueryRenderableInterface|string|int|float|bool|null|array $value,
+        SubqueryRenderableInterface|BinaryInterface|array|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         if (\is_string($operator)) {
@@ -374,11 +375,11 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     /**
-     * @param SubqueryRenderableInterface|string|int|float|bool|null|non-empty-array<string|int|float|bool|null> $value
+     * @param SubqueryRenderableInterface|BinaryInterface|non-empty-array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null $value
      */
     public function orWhere(
         string $column,
-        SubqueryRenderableInterface|string|int|float|bool|null|array $value,
+        SubqueryRenderableInterface|BinaryInterface|array|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         if (\is_string($operator)) {
@@ -470,7 +471,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function whereIn(
         string $column,
@@ -501,7 +502,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function whereNotIn(
         string $column,
@@ -532,7 +533,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function orWhereIn(
         string $column,
@@ -563,7 +564,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function orWhereNotIn(
         string $column,
@@ -832,8 +833,8 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
 
     public function whereBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static {
         if (\is_string($operator)) {
@@ -857,8 +858,8 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
 
     public function whereNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static {
         return $this->whereBetween(
             column: $column,
@@ -870,8 +871,8 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
 
     public function orWhereBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static {
         if (\is_string($operator)) {
@@ -895,8 +896,8 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
 
     public function orWhereNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static {
         return $this->orWhereBetween(
             column: $column,
@@ -1035,7 +1036,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     /**
-     * @param array<string, string|int|float|bool|null> $bindings
+     * @param array<string, BinaryInterface|string|int|float|bool|null> $bindings
      */
     public function whereRaw(
         string $sql,
@@ -1065,7 +1066,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
 
     public function whereSubquery(
         SubqueryRenderableInterface $subquery,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         $this->conditions[] = $this->buildSubqueryComparison(
@@ -1080,7 +1081,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
 
     public function orWhereSubquery(
         SubqueryRenderableInterface $subquery,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         $this->conditions[] = $this->buildSubqueryComparison(
@@ -1149,7 +1150,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
      */
     private function buildSubqueryComparison(
         SubqueryRenderableInterface $subquery,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator,
         ConditionConjunction $conjunction,
     ): SubqueryComparisonCondition {

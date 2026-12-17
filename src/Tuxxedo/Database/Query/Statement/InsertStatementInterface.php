@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
+
 interface InsertStatementInterface extends StatementInterface
 {
     public function set(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
     ): static;
 }

@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver\Mysql;
 
 use Tuxxedo\Container\ContainerInterface;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Config\ConnectionConfigInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
@@ -407,6 +408,13 @@ class MysqlConnection extends AbstractConnection
 
         foreach ($parameters as $value) {
             if (\is_array($value)) {
+                continue;
+            }
+
+            if ($value instanceof BinaryInterface) {
+                $bindingTypes .= 's';
+                $bindingValues[] = $value->bytes;
+
                 continue;
             }
 

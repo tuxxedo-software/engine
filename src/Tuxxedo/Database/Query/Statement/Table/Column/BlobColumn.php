@@ -15,7 +15,7 @@ namespace Tuxxedo\Database\Query\Statement\Table\Column;
 
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 
-class BlobColumn extends AbstractColumn
+class BlobColumn extends AbstractColumn implements BinaryColumnInterface
 {
     public function __construct(
         string $name,

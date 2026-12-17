@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\ConnectionInterface;
 use Tuxxedo\Database\Driver\ResultSetInterface;
@@ -77,7 +78,7 @@ class InsertBulkStatement extends AbstractStatement implements InsertBulkStateme
     }
 
     /**
-     * @param non-empty-array<string, string|int|float|bool|null> ...$rows
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool|null> ...$rows
      *
      * @throws SqlException
      */

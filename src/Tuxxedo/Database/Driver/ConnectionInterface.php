@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver;
 
 use Tuxxedo\Container\ContainerInterface;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Config\ConnectionConfigInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
@@ -168,7 +169,7 @@ interface ConnectionInterface
     ): void;
 
     /**
-     * @param array<string|int|float|bool|null|array<string|int|float|bool|null>> $parameters
+     * @param array<BinaryInterface|array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null> $parameters
      *
      * @throws DatabaseException
      * @throws SqlException

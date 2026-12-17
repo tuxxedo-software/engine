@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\ConnectionInterface;
 use Tuxxedo\Database\Hydrator\HydratableInterface;
@@ -124,7 +125,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
         ?\Closure $over = null,
         ?string $column = null,
         ?int $argument = null,
-        string|int|float|bool|null $default = null,
+        BinaryInterface|string|int|float|bool|null $default = null,
     ): static;
 
     /**
@@ -198,7 +199,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
         ?string $alias = null,
         ?\Closure $over = null,
         int $offset = 1,
-        string|int|float|bool|null $default = null,
+        BinaryInterface|string|int|float|bool|null $default = null,
     ): static;
 
     /**
@@ -211,7 +212,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
         ?string $alias = null,
         ?\Closure $over = null,
         int $offset = 1,
-        string|int|float|bool|null $default = null,
+        BinaryInterface|string|int|float|bool|null $default = null,
     ): static;
 
     /**
@@ -263,7 +264,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function havingSum(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static;
@@ -273,7 +274,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function havingAvg(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static;
@@ -283,7 +284,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function havingMin(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -292,7 +293,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function havingMax(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -311,7 +312,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function orHavingSum(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static;
@@ -321,7 +322,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function orHavingAvg(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static;
@@ -331,7 +332,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function orHavingMin(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -340,7 +341,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
      */
     public function orHavingMax(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -355,7 +356,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
     public function havingAggregate(
         AggregateFunction $function,
         ?string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static;
@@ -366,7 +367,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
     public function orHavingAggregate(
         AggregateFunction $function,
         ?string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static;
@@ -404,18 +405,18 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
 
     public function having(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
     public function orHaving(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
     /**
-     * @param non-empty-array<string|int|float|bool|null> $values
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function havingIn(
         string $column,
@@ -423,7 +424,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
     ): static;
 
     /**
-     * @param non-empty-array<string|int|float|bool|null> $values
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function havingNotIn(
         string $column,
@@ -439,7 +440,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
     ): static;
 
     /**
-     * @param non-empty-array<string|int|float|bool|null> $values
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function orHavingIn(
         string $column,
@@ -447,7 +448,7 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
     ): static;
 
     /**
-     * @param non-empty-array<string|int|float|bool|null> $values
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function orHavingNotIn(
         string $column,
@@ -464,28 +465,28 @@ interface SelectStatementInterface extends WhereStatementInterface, SubqueryRend
 
     public function havingBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static;
 
     public function havingNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     public function orHavingBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static;
 
     public function orHavingNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     public function limit(

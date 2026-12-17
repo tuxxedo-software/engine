@@ -19,6 +19,7 @@ use Support\Database\StubDialect;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Query\Dialect\Mysql\MysqlNativeColumnTypeParser;
 use Tuxxedo\Database\Query\Statement\Table\Column\BigIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\CharColumn;
@@ -33,6 +34,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\VarbinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ColumnDescription;
 
@@ -234,6 +236,26 @@ class MysqlNativeColumnTypeParserTest extends TestCase
         self::assertSame(36, $column->length);
     }
 
+    public function testBinaryParsesLength(): void
+    {
+        $column = $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'binary(16)'),
+        );
+
+        self::assertInstanceOf(BinaryColumn::class, $column);
+        self::assertSame(16, $column->length);
+    }
+
+    public function testVarbinaryParsesLength(): void
+    {
+        $column = $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'varbinary(255)'),
+        );
+
+        self::assertInstanceOf(VarbinaryColumn::class, $column);
+        self::assertSame(255, $column->length);
+    }
+
     public function testDecimalParsesPrecisionAndScale(): void
     {
         $column = $this->parser->parse(
@@ -425,6 +447,24 @@ class MysqlNativeColumnTypeParserTest extends TestCase
 
         $this->parser->parse(
             description: $this->makeDescription(nativeType: 'char'),
+        );
+    }
+
+    public function testMalformedBinaryThrows(): void
+    {
+        $this->expectException(DatabaseException::class);
+
+        $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'binary'),
+        );
+    }
+
+    public function testMalformedVarbinaryThrows(): void
+    {
+        $this->expectException(DatabaseException::class);
+
+        $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'varbinary'),
         );
     }
 

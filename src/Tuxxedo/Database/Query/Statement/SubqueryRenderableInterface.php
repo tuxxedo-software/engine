@@ -13,12 +13,13 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 
 interface SubqueryRenderableInterface
 {
     /**
-     * @return array{sql: string, parameters: array<string, string|int|float|bool|null|array<string|int|float|bool|null>>}
+     * @return array{sql: string, parameters: array<string, BinaryInterface|array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null>}
      */
     public function renderSubquery(
         DialectInterface $dialect,

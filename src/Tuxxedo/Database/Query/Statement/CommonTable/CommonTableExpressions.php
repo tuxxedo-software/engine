@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement\CommonTable;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\Query\Statement\SubqueryRenderableInterface;
 use Tuxxedo\Database\SqlException;
@@ -54,7 +55,7 @@ class CommonTableExpressions
     }
 
     /**
-     * @return array{sql: string, parameters: array<string, string|int|float|bool|null|array<string|int|float|bool|null>>}
+     * @return array{sql: string, parameters: array<string, BinaryInterface|array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null>}
      *
      * @throws SqlException
      */

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement\Join;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\WhereStatementInterface;
 
@@ -45,7 +46,7 @@ class JoinCondition implements JoinConditionInterface
 
     public function where(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         $this->statement->where($column, $value, $operator);
@@ -55,7 +56,7 @@ class JoinCondition implements JoinConditionInterface
 
     public function orWhere(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         $this->statement->orWhere($column, $value, $operator);

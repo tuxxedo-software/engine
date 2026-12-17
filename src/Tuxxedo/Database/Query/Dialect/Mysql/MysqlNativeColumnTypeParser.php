@@ -16,6 +16,7 @@ namespace Tuxxedo\Database\Query\Dialect\Mysql;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Query\Dialect\NativeColumnTypeParserInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\BigIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\CharColumn;
@@ -31,6 +32,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\VarbinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ColumnDescriptionInterface;
 
@@ -77,6 +79,8 @@ class MysqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
             'decimal', 'numeric' => $this->parseDecimal($description, $arguments),
             'varchar' => $this->parseVarchar($description, $arguments),
             'char' => $this->parseChar($description, $arguments),
+            'binary' => $this->parseBinary($description, $arguments),
+            'varbinary' => $this->parseVarbinary($description, $arguments),
             'tinytext', 'text', 'mediumtext', 'longtext' => new TextColumn(
                 name: $description->name,
                 nullable: $description->nullable,
@@ -156,6 +160,46 @@ class MysqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
             nullable: $description->nullable,
             primaryKey: $description->primary,
             default: $this->coerceFloatDefault($description->default),
+        );
+    }
+
+    private function parseBinary(
+        ColumnDescriptionInterface $description,
+        string $arguments,
+    ): ColumnInterface {
+        if ($arguments === '') {
+            throw DatabaseException::fromUnknownNativeColumnType(
+                nativeType: $description->nativeType,
+                driver: self::DRIVER,
+            );
+        }
+
+        return new BinaryColumn(
+            name: $description->name,
+            length: (int) $arguments,
+            nullable: $description->nullable,
+            primaryKey: $description->primary,
+            default: $description->default,
+        );
+    }
+
+    private function parseVarbinary(
+        ColumnDescriptionInterface $description,
+        string $arguments,
+    ): ColumnInterface {
+        if ($arguments === '') {
+            throw DatabaseException::fromUnknownNativeColumnType(
+                nativeType: $description->nativeType,
+                driver: self::DRIVER,
+            );
+        }
+
+        return new VarbinaryColumn(
+            name: $description->name,
+            length: (int) $arguments,
+            nullable: $description->nullable,
+            primaryKey: $description->primary,
+            default: $description->default,
         );
     }
 

@@ -13,12 +13,13 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\SqlException;
 
 interface InsertBulkStatementInterface extends StatementInterface
 {
     /**
-     * @param non-empty-array<string, string|int|float|bool|null> ...$rows
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool|null> ...$rows
      *
      * @throws SqlException
      */

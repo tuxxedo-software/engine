@@ -19,6 +19,7 @@ use Tuxxedo\Database\Driver\ResultSetInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\Query\FullText\FullText;
 use Tuxxedo\Database\Query\Statement\Table\Column\BigIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\CharColumn;
@@ -36,6 +37,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\VarbinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\SqlException;
 
@@ -328,6 +330,42 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
             nullable: $nullable,
             primaryKey: $primaryKey,
             autoIncrement: $autoIncrement,
+            unique: $unique,
+            default: $default,
+        );
+    }
+
+    public function binary(
+        string $name,
+        int $length,
+        bool $nullable = false,
+        bool $primaryKey = false,
+        bool $unique = false,
+        ?string $default = null,
+    ): ColumnInterface {
+        return $this->columns[] = new BinaryColumn(
+            name: $name,
+            length: $length,
+            nullable: $nullable,
+            primaryKey: $primaryKey,
+            unique: $unique,
+            default: $default,
+        );
+    }
+
+    public function varbinary(
+        string $name,
+        int $length,
+        bool $nullable = false,
+        bool $primaryKey = false,
+        bool $unique = false,
+        ?string $default = null,
+    ): ColumnInterface {
+        return $this->columns[] = new VarbinaryColumn(
+            name: $name,
+            length: $length,
+            nullable: $nullable,
+            primaryKey: $primaryKey,
             unique: $unique,
             default: $default,
         );

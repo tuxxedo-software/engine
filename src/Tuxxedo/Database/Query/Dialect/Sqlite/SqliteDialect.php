@@ -21,6 +21,7 @@ use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Lock\LockMode;
 use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
+use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
@@ -78,6 +79,10 @@ class SqliteDialect implements DialectInterface
     public function nativeColumnType(
         ColumnInterface $column,
     ): ?string {
+        if ($column instanceof BinaryColumnInterface) {
+            return 'BLOB';
+        }
+
         if ($column instanceof BooleanColumn) {
             return 'INTEGER';
         }

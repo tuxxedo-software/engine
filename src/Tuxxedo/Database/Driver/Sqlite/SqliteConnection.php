@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver\Sqlite;
 
 use Tuxxedo\Container\ContainerInterface;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Config\ConnectionConfigInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
@@ -307,8 +308,11 @@ class SqliteConnection extends AbstractConnection
                 param: !$native
                     ? $index + 1
                     : $index,
-                value: $value,
+                value: $value instanceof BinaryInterface
+                    ? $value->bytes
+                    : $value,
                 type: match (true) {
+                    $value instanceof BinaryInterface => \SQLITE3_BLOB,
                     \is_int($value) || \is_bool($value) => \SQLITE3_INTEGER,
                     \is_float($value) => \SQLITE3_FLOAT,
                     \is_null($value) => \SQLITE3_NULL,

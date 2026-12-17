@@ -149,6 +149,24 @@ interface CreateTableStatementInterface extends StatementInterface
         int|null $default = null,
     ): ColumnInterface;
 
+    public function binary(
+        string $name,
+        int $length,
+        bool $nullable = false,
+        bool $primaryKey = false,
+        bool $unique = false,
+        string|null $default = null,
+    ): ColumnInterface;
+
+    public function varbinary(
+        string $name,
+        int $length,
+        bool $nullable = false,
+        bool $primaryKey = false,
+        bool $unique = false,
+        string|null $default = null,
+    ): ColumnInterface;
+
     public function varchar(
         string $name,
         int $length,

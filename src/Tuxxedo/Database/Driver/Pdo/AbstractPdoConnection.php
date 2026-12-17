@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver\Pdo;
 
 use Tuxxedo\Container\ContainerInterface;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\AbstractConnection;
@@ -333,8 +334,11 @@ abstract class AbstractPdoConnection extends AbstractConnection
                 param: !$native
                     ? $index + 1
                     : $index,
-                value: $value,
+                value: $value instanceof BinaryInterface
+                    ? $value->bytes
+                    : $value,
                 type: match (true) {
+                    $value instanceof BinaryInterface => \PDO::PARAM_LOB,
                     \is_int($value) => \PDO::PARAM_INT,
                     \is_null($value) => \PDO::PARAM_NULL,
                     default => \PDO::PARAM_STR,

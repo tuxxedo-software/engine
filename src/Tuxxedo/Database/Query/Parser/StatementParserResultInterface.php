@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Parser;
 
+use Tuxxedo\Database\BinaryInterface;
+
 interface StatementParserResultInterface
 {
     public string $sql {
@@ -20,7 +22,7 @@ interface StatementParserResultInterface
     }
 
     /**
-     * @var array<string|int|float|bool|null>
+     * @var array<BinaryInterface|string|int|float|bool|null>
      */
     public array $parameters {
         get;

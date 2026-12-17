@@ -13,11 +13,13 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
+
 interface UpdateStatementInterface extends WhereStatementInterface, WithStatementInterface
 {
     public function set(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
     ): static;
 
     public function increment(

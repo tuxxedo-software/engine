@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement\Join;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\SqlException;
 
@@ -32,13 +33,13 @@ interface JoinConditionInterface
 
     public function where(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
     public function orWhere(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -51,7 +52,7 @@ interface JoinConditionInterface
     ): static;
 
     /**
-     * @param non-empty-array<string|int|float|bool|null> $values
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function whereIn(
         string $column,

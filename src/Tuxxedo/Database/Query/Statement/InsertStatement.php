@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\SqlException;
 
@@ -42,7 +43,7 @@ class InsertStatement extends AbstractStatement implements InsertStatementInterf
 
     public function set(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
     ): static {
         if (\in_array($column, $this->columns, true)) {
             throw SqlException::fromDuplicateColumnAssignment(

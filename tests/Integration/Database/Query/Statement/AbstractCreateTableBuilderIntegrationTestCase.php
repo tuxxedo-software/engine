@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Integration\Database\Query\Statement;
 
 use Fixture\Database\Status;
+use Tuxxedo\Database\Binary;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Query\Statement\Table\ForeignKeyAction;
 use Tuxxedo\Database\SqlException;
@@ -118,6 +119,128 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
         self::assertEquals(
             $payload,
             $row['payload'],
+        );
+    }
+
+    public function testCreateTableWithBlobColumnStoresBinaryParameterBytes(): void
+    {
+        $bytes = "\x00\x01'\\\xff raw";
+
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->blob(
+            name: 'payload',
+        );
+
+        $table->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'payload',
+                value: new Binary($bytes),
+            )
+            ->execute();
+
+        $row = $this->connection->select(
+            table: 'widgets',
+        )
+            ->select('payload')
+            ->where(
+                column: 'payload',
+                value: new Binary($bytes),
+            )
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertSame(
+            $bytes,
+            $row['payload'],
+        );
+    }
+
+    public function testCreateTableWithBinaryColumn(): void
+    {
+        $bytes = "\x00\xff\\'";
+
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->binary(
+            name: 'hash',
+            length: 4,
+        );
+
+        $table->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'hash',
+                value: new Binary($bytes),
+            )
+            ->execute();
+
+        $row = $this->connection->select(
+            table: 'widgets',
+        )
+            ->select('hash')
+            ->where(
+                column: 'hash',
+                value: new Binary($bytes),
+            )
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertSame(
+            $bytes,
+            $row['hash'],
+        );
+    }
+
+    public function testCreateTableWithVarbinaryColumn(): void
+    {
+        $bytes = "\x00\x01\\'\xfe";
+
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->varbinary(
+            name: 'token',
+            length: 16,
+        );
+
+        $table->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'token',
+                value: new Binary($bytes),
+            )
+            ->execute();
+
+        $row = $this->connection->select(
+            table: 'widgets',
+        )
+            ->select('token')
+            ->where(
+                column: 'token',
+                value: new Binary($bytes),
+            )
+            ->execute()
+            ->fetchAssoc();
+
+        self::assertSame(
+            $bytes,
+            $row['token'],
         );
     }
 

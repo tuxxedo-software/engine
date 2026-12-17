@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\ConnectionInterface;
 use Tuxxedo\Database\Hydrator\HydratorInterface;
@@ -464,7 +465,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
         ?\Closure $over = null,
         ?string $column = null,
         ?int $argument = null,
-        string|int|float|bool|null $default = null,
+        BinaryInterface|string|int|float|bool|null $default = null,
     ): static {
         self::guardWindowFunction($function, $column, $argument, $default);
 
@@ -565,7 +566,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
         ?string $alias = null,
         ?\Closure $over = null,
         int $offset = 1,
-        string|int|float|bool|null $default = null,
+        BinaryInterface|string|int|float|bool|null $default = null,
     ): static {
         return $this->selectWindow(
             function: WindowFunction::LAG,
@@ -582,7 +583,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
         ?string $alias = null,
         ?\Closure $over = null,
         int $offset = 1,
-        string|int|float|bool|null $default = null,
+        BinaryInterface|string|int|float|bool|null $default = null,
     ): static {
         return $this->selectWindow(
             function: WindowFunction::LEAD,
@@ -652,7 +653,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function havingSum(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static {
@@ -667,7 +668,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function havingAvg(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static {
@@ -682,7 +683,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function havingMin(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         return $this->havingAggregate(
@@ -695,7 +696,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function havingMax(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         return $this->havingAggregate(
@@ -723,7 +724,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function orHavingSum(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static {
@@ -738,7 +739,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function orHavingAvg(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static {
@@ -753,7 +754,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function orHavingMin(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         return $this->orHavingAggregate(
@@ -766,7 +767,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function orHavingMax(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         return $this->orHavingAggregate(
@@ -899,7 +900,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
     public function havingAggregate(
         AggregateFunction $function,
         ?string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static {
@@ -916,7 +917,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
     public function orHavingAggregate(
         AggregateFunction $function,
         ?string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
         bool $distinct = false,
     ): static {
@@ -932,7 +933,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function having(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         if (\is_string($operator)) {
@@ -954,7 +955,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function orHaving(
         string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static {
         if (\is_string($operator)) {
@@ -1092,8 +1093,8 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function havingBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static {
         if (\is_string($operator)) {
@@ -1117,8 +1118,8 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function havingNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static {
         return $this->havingBetween(
             column: $column,
@@ -1130,8 +1131,8 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function orHavingBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static {
         if (\is_string($operator)) {
@@ -1155,8 +1156,8 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
 
     public function orHavingNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static {
         return $this->orHavingBetween(
             column: $column,
@@ -1397,7 +1398,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
         WindowFunction $function,
         ?string $column,
         ?int $argument,
-        string|int|float|bool|null $default,
+        BinaryInterface|string|int|float|bool|null $default,
     ): void {
         if ($function->takesColumn() && $column === null) {
             throw SqlException::fromWindowFunctionRequiresColumn(
@@ -1461,7 +1462,7 @@ class SelectStatement extends AbstractWhereStatement implements SelectStatementI
     private function addAggregateHaving(
         AggregateFunction $function,
         ?string $column,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator,
         bool $distinct,
         ConditionConjunction $conjunction,

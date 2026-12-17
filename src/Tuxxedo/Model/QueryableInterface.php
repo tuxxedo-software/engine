@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Join\JoinConditionInterface;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
@@ -57,22 +58,22 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     public function toSelect(): SelectStatementInterface;
 
     /**
-     * @param SubqueryRenderableInterface|string|int|float|bool|null|non-empty-array<string|int|float|bool|null> $value
+     * @param SubqueryRenderableInterface|BinaryInterface|non-empty-array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null $value
      */
     #[\NoDiscard]
     public function where(
         string $column,
-        SubqueryRenderableInterface|string|int|float|bool|null|array $value,
+        SubqueryRenderableInterface|BinaryInterface|array|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|string|int|float|bool|null|non-empty-array<string|int|float|bool|null> $value
+     * @param SubqueryRenderableInterface|BinaryInterface|non-empty-array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null $value
      */
     #[\NoDiscard]
     public function orWhere(
         string $column,
-        SubqueryRenderableInterface|string|int|float|bool|null|array $value,
+        SubqueryRenderableInterface|BinaryInterface|array|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -97,7 +98,7 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     #[\NoDiscard]
     public function whereIn(
@@ -106,7 +107,7 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     #[\NoDiscard]
     public function whereNotIn(
@@ -115,7 +116,7 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     #[\NoDiscard]
     public function orWhereIn(
@@ -124,7 +125,7 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     #[\NoDiscard]
     public function orWhereNotIn(
@@ -135,29 +136,29 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     #[\NoDiscard]
     public function whereBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     #[\NoDiscard]
     public function whereNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     #[\NoDiscard]
     public function orWhereBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     #[\NoDiscard]
     public function orWhereNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     #[\NoDiscard]
@@ -175,7 +176,7 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     ): static;
 
     /**
-     * @param array<string, string|int|float|bool|null> $bindings
+     * @param array<string, BinaryInterface|string|int|float|bool|null> $bindings
      */
     #[\NoDiscard]
     public function whereRaw(
@@ -228,14 +229,14 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     #[\NoDiscard]
     public function whereSubquery(
         SubqueryRenderableInterface $subquery,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
     #[\NoDiscard]
     public function orWhereSubquery(
         SubqueryRenderableInterface $subquery,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 

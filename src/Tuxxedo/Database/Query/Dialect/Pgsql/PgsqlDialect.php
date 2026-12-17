@@ -24,7 +24,7 @@ use Tuxxedo\Database\Query\Statement\Lock\LockMode;
 use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\AbstractColumn;
-use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\DateTimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DoubleColumn;
@@ -126,7 +126,7 @@ class PgsqlDialect implements DialectInterface
     public function nativeColumnType(
         ColumnInterface $column,
     ): ?string {
-        if ($column instanceof BlobColumn) {
+        if ($column instanceof BinaryColumnInterface) {
             return 'BYTEA';
         }
 

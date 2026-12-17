@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Query\Statement;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Query\Statement\Condition\BetweenOperator;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
@@ -26,20 +27,20 @@ interface WhereStatementInterface extends StatementInterface
     public function hasJoinConstraints(): bool;
 
     /**
-     * @param SubqueryRenderableInterface|string|int|float|bool|null|non-empty-array<string|int|float|bool|null> $value
+     * @param SubqueryRenderableInterface|BinaryInterface|non-empty-array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null $value
      */
     public function where(
         string $column,
-        SubqueryRenderableInterface|string|int|float|bool|null|array $value,
+        SubqueryRenderableInterface|BinaryInterface|array|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|string|int|float|bool|null|non-empty-array<string|int|float|bool|null> $value
+     * @param SubqueryRenderableInterface|BinaryInterface|non-empty-array<BinaryInterface|string|int|float|bool|null>|string|int|float|bool|null $value
      */
     public function orWhere(
         string $column,
-        SubqueryRenderableInterface|string|int|float|bool|null|array $value,
+        SubqueryRenderableInterface|BinaryInterface|array|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -60,7 +61,7 @@ interface WhereStatementInterface extends StatementInterface
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function whereIn(
         string $column,
@@ -68,7 +69,7 @@ interface WhereStatementInterface extends StatementInterface
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function whereNotIn(
         string $column,
@@ -76,7 +77,7 @@ interface WhereStatementInterface extends StatementInterface
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function orWhereIn(
         string $column,
@@ -84,7 +85,7 @@ interface WhereStatementInterface extends StatementInterface
     ): static;
 
     /**
-     * @param SubqueryRenderableInterface|non-empty-array<string|int|float|bool|null> $values
+     * @param SubqueryRenderableInterface|non-empty-array<BinaryInterface|string|int|float|bool|null> $values
      */
     public function orWhereNotIn(
         string $column,
@@ -200,28 +201,28 @@ interface WhereStatementInterface extends StatementInterface
 
     public function whereBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static;
 
     public function whereNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     public function orWhereBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
         BetweenOperator|string $operator = BetweenOperator::BETWEEN,
     ): static;
 
     public function orWhereNotBetween(
         string $column,
-        string|int|float|bool $from,
-        string|int|float|bool $to,
+        BinaryInterface|string|int|float|bool $from,
+        BinaryInterface|string|int|float|bool $to,
     ): static;
 
     public function whereColumn(
@@ -237,7 +238,7 @@ interface WhereStatementInterface extends StatementInterface
     ): static;
 
     /**
-     * @param array<string, string|int|float|bool|null> $bindings
+     * @param array<string, BinaryInterface|string|int|float|bool|null> $bindings
      */
     public function whereRaw(
         string $sql,
@@ -291,7 +292,7 @@ interface WhereStatementInterface extends StatementInterface
      */
     public function whereSubquery(
         SubqueryRenderableInterface $subquery,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
@@ -300,7 +301,7 @@ interface WhereStatementInterface extends StatementInterface
      */
     public function orWhereSubquery(
         SubqueryRenderableInterface $subquery,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
     ): static;
 
