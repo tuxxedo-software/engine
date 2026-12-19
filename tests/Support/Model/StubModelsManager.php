@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace Support\Model;
 
-use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Driver\ConnectionInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatementInterface;
 use Tuxxedo\Database\Query\Statement\WhereStatementInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;

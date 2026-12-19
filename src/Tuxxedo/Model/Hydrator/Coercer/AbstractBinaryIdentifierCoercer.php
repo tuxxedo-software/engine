@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model\Hydrator\Coercer;
 
-use Tuxxedo\Database\Binary;
-use Tuxxedo\Database\BinaryInterface;
+use Tuxxedo\Database\Query\Binary\Binary;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Model\ModelException;
 use Tuxxedo\Uuid\IdentifierInterface;
 

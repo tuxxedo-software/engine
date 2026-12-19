@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model\Attribute\Relation;
 
-use Tuxxedo\Database\BinaryInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 
 class RelationKeyTupleHasher
 {

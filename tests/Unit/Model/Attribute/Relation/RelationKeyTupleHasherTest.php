@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Unit\Model\Attribute\Relation;
 
 use PHPUnit\Framework\TestCase;
-use Tuxxedo\Database\Binary;
+use Tuxxedo\Database\Query\Binary\Binary;
 use Tuxxedo\Model\Attribute\Relation\RelationKeyTupleHasher;
 
 class RelationKeyTupleHasherTest extends TestCase

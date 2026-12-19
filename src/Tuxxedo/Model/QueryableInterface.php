@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
-use Tuxxedo\Database\BinaryInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Join\JoinConditionInterface;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;

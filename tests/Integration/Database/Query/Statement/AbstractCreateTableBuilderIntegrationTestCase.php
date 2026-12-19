@@ -14,8 +14,8 @@ declare(strict_types=1);
 namespace Integration\Database\Query\Statement;
 
 use Fixture\Database\Status;
-use Tuxxedo\Database\Binary;
 use Tuxxedo\Database\DatabaseException;
+use Tuxxedo\Database\Query\Binary\Binary;
 use Tuxxedo\Database\Query\Statement\Table\ForeignKeyAction;
 use Tuxxedo\Database\SqlException;
 

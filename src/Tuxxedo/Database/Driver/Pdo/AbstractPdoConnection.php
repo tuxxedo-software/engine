@@ -14,11 +14,11 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver\Pdo;
 
 use Tuxxedo\Container\ContainerInterface;
-use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\AbstractConnection;
 use Tuxxedo\Database\Driver\Pdo\Config\PdoConnectionConfigInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\Query\Parser\StatementParser;
 use Tuxxedo\Database\Query\Parser\StatementParserInterface;

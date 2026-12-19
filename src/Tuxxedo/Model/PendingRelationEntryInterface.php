@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
-use Tuxxedo\Database\BinaryInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 
 /**
  * @template-covariant TModel of object

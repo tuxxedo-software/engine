@@ -13,9 +13,9 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model\Hydrator;
 
-use Tuxxedo\Database\Binary;
-use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Hydrator\HydratorInterface as DatabaseHydratorInterface;
+use Tuxxedo\Database\Query\Binary\Binary;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\FullText\FullTextRelevanceInterface;
 use Tuxxedo\Database\Query\Statement\CountStatementInterface;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;

@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
-use Tuxxedo\Database\BinaryInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\FullText\FullTextRelevance;
 use Tuxxedo\Database\Query\FullText\FullTextRelevanceInterface;
 use Tuxxedo\Database\Query\Statement\Aggregate\AggregateFunction;

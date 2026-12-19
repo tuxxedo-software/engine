@@ -13,8 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
-use Tuxxedo\Database\Binary;
-use Tuxxedo\Database\BinaryInterface;
+use Tuxxedo\Database\Query\Binary\Binary;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
 use Tuxxedo\Database\Query\Statement\WhereStatementInterface;
 use Tuxxedo\Model\Attribute\Relation\BelongsToMany;

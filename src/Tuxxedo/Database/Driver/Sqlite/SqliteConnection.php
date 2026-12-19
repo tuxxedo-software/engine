@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver\Sqlite;
 
 use Tuxxedo\Container\ContainerInterface;
-use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Config\ConnectionConfigInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\AbstractConnection;
 use Tuxxedo\Database\Driver\Sqlite\Config\SqliteConnectionConfigInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\Query\Dialect\Sqlite\SqliteDialect;
 use Tuxxedo\Database\Query\Parser\StatementParser;

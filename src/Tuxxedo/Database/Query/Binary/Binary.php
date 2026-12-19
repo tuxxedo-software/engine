@@ -11,11 +11,12 @@
 
 declare(strict_types=1);
 
-namespace Tuxxedo\Database;
+namespace Tuxxedo\Database\Query\Binary;
 
-interface BinaryInterface
+class Binary implements BinaryInterface
 {
-    public string $bytes {
-        get;
+    public function __construct(
+        public readonly string $bytes,
+    ) {
     }
 }

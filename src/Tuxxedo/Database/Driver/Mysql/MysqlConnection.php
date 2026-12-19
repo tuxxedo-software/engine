@@ -14,12 +14,12 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver\Mysql;
 
 use Tuxxedo\Container\ContainerInterface;
-use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Config\ConnectionConfigInterface;
 use Tuxxedo\Database\ConnectionRole;
 use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\AbstractConnection;
 use Tuxxedo\Database\Driver\Mysql\Config\MysqlConnectionConfigInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 use Tuxxedo\Database\Query\Dialect\Mysql\MysqlDialect;
 use Tuxxedo\Database\Query\Parser\StatementParser;
