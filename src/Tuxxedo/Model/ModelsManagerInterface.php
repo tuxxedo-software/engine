@@ -15,6 +15,7 @@ namespace Tuxxedo\Model;
 
 use Tuxxedo\Container\DefaultImplementation;
 use Tuxxedo\Container\Lifecycle;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Driver\ConnectionInterface;
 use Tuxxedo\Database\Query\Statement\CountStatementInterface;
 use Tuxxedo\Database\Query\Statement\ExistsStatementInterface;
@@ -138,7 +139,7 @@ interface ModelsManagerInterface
     #[\NoDiscard]
     public function findById(
         string $class,
-        int|string|\BackedEnum $id,
+        BinaryInterface|\BackedEnum|int|string $id,
         ?\Closure $criteria = null,
         bool $includeDeleted = false,
         ?array $with = null,
@@ -157,7 +158,7 @@ interface ModelsManagerInterface
     #[\NoDiscard]
     public function fetchById(
         string $class,
-        int|string|\BackedEnum $id,
+        BinaryInterface|\BackedEnum|int|string $id,
         ?\Closure $criteria = null,
         bool $includeDeleted = false,
         ?array $with = null,
@@ -250,7 +251,7 @@ interface ModelsManagerInterface
     #[\NoDiscard]
     public function existsById(
         string $class,
-        int|string|\BackedEnum $id,
+        BinaryInterface|\BackedEnum|int|string $id,
         ?\Closure $criteria = null,
         bool $includeDeleted = false,
     ): bool;

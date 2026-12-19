@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Unit\Model\Attribute\Relation;
 
 use PHPUnit\Framework\TestCase;
+use Tuxxedo\Database\Binary;
 use Tuxxedo\Model\Attribute\Relation\RelationKeyTupleHasher;
 
 class RelationKeyTupleHasherTest extends TestCase
@@ -47,6 +48,20 @@ class RelationKeyTupleHasherTest extends TestCase
             RelationKeyTupleHasher::hash(values: [
                 true,
                 false,
+            ]),
+        );
+    }
+
+    public function testHashRendersBinaryValuesAsTheirBytes(): void
+    {
+        self::assertSame(
+            RelationKeyTupleHasher::hash(values: [
+                "\x00\x01",
+                'alpha',
+            ]),
+            RelationKeyTupleHasher::hash(values: [
+                new Binary("\x00\x01"),
+                'alpha',
             ]),
         );
     }

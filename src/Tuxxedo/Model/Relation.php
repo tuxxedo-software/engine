@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\FullText\FullTextRelevanceInterface;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
@@ -400,7 +401,7 @@ class Relation extends AbstractQueryable implements RelationInterface
 
     /**
      * @param TModel|\BackedEnum|array<string, int|string>|int|string $item
-     * @return array{identity: string, item: TModel|null, key: non-empty-array<string, string|int|float|bool>|null}
+     * @return array{identity: string, item: TModel|null, key: non-empty-array<string, BinaryInterface|string|int|float|bool>|null}
      *
      * @throws ModelException
      */

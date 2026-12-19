@@ -701,6 +701,40 @@ class SqliteModelSchemaProvider implements ModelSchemaProvider
             ')';
     }
 
+    public function binaryOwnersSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_owners (' .
+            'id BLOB NOT NULL PRIMARY KEY, ' .
+            'label TEXT NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryChildrenSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_children (' .
+            'id BLOB NOT NULL PRIMARY KEY, ' .
+            'owner_id BLOB NULL, ' .
+            'label TEXT NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryTagsSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_tags (' .
+            'id BLOB NOT NULL PRIMARY KEY, ' .
+            'label TEXT NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryOwnerTagPivotSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_owner_tag (' .
+            'owner_id BLOB NOT NULL, ' .
+            'tag_id BLOB NOT NULL, ' .
+            'PRIMARY KEY (owner_id, tag_id)' .
+            ')';
+    }
+
     public function enumKeyedRecordsSchemaSql(): string
     {
         return 'CREATE TABLE enum_keyed_records (' .

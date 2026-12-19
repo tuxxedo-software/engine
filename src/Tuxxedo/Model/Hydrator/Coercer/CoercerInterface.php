@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model\Hydrator\Coercer;
 
+use Tuxxedo\Database\BinaryInterface;
+
 interface CoercerInterface
 {
     public function hydrate(
@@ -21,5 +23,5 @@ interface CoercerInterface
 
     public function dehydrate(
         mixed $value,
-    ): string|int|float|bool;
+    ): BinaryInterface|string|int|float|bool;
 }

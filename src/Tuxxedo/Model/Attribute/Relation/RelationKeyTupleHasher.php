@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model\Attribute\Relation;
 
+use Tuxxedo\Database\BinaryInterface;
+
 class RelationKeyTupleHasher
 {
     private const string SEPARATOR = "\x1F";
 
     /**
-     * @param non-empty-list<string|int|float|bool> $values
+     * @param non-empty-list<BinaryInterface|string|int|float|bool> $values
      */
     public static function hash(
         array $values,
@@ -26,6 +28,12 @@ class RelationKeyTupleHasher
         $parts = [];
 
         foreach ($values as $value) {
+            if ($value instanceof BinaryInterface) {
+                $parts[] = $value->bytes;
+
+                continue;
+            }
+
             $parts[] = \is_bool($value)
                 ? ($value ? '1' : '0')
                 : (string) $value;

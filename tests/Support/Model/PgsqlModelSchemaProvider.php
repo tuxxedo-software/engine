@@ -701,6 +701,40 @@ class PgsqlModelSchemaProvider implements ModelSchemaProvider
             ')';
     }
 
+    public function binaryOwnersSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_owners (' .
+            'id BYTEA NOT NULL PRIMARY KEY, ' .
+            'label VARCHAR(255) NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryChildrenSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_children (' .
+            'id BYTEA NOT NULL PRIMARY KEY, ' .
+            'owner_id BYTEA NULL, ' .
+            'label VARCHAR(255) NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryTagsSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_tags (' .
+            'id BYTEA NOT NULL PRIMARY KEY, ' .
+            'label VARCHAR(255) NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryOwnerTagPivotSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_owner_tag (' .
+            'owner_id BYTEA NOT NULL, ' .
+            'tag_id BYTEA NOT NULL, ' .
+            'PRIMARY KEY (owner_id, tag_id)' .
+            ')';
+    }
+
     public function enumKeyedRecordsSchemaSql(): string
     {
         return 'CREATE TABLE enum_keyed_records (' .

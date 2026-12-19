@@ -129,4 +129,26 @@ class UuidTest extends TestCase
             value: 'not-a-uuid',
         );
     }
+
+    public function testToBytesReturnsTheSixteenRawBytes(): void
+    {
+        self::assertSame(
+            \pack('H*', '00112233445566778899aabbccddeeff'),
+            Uuid::fromString(
+                value: '00112233-4455-6677-8899-aabbccddeeff',
+            )->toBytes(),
+        );
+    }
+
+    public function testToBytesRoundTripsThroughFromBytes(): void
+    {
+        $bytes = \random_bytes(16);
+
+        self::assertSame(
+            $bytes,
+            Uuid::fromBytes(
+                bytes: $bytes,
+            )->toBytes(),
+        );
+    }
 }

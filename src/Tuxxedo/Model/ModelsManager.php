@@ -15,6 +15,7 @@ namespace Tuxxedo\Model;
 
 use Tuxxedo\Container\ContainerInterface;
 use Tuxxedo\Container\DefaultInitializer;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\ConnectionManagerInterface;
 use Tuxxedo\Database\Driver\ConnectionInterface;
 use Tuxxedo\Database\Hydrator\HydratorInterface as DatabaseHydratorInterface;
@@ -47,6 +48,7 @@ use Tuxxedo\Model\Behavior\BeforeUpdateBehaviorInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Behavior\SoftDeleteBehaviorInterface;
 use Tuxxedo\Model\Filter\FilterInterface;
+use Tuxxedo\Model\Hydrator\Coercer\BinaryCoercerInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Model\Hydrator\Hydrator;
 use Tuxxedo\Model\Hydrator\HydratorInterface;
@@ -747,7 +749,7 @@ class ModelsManager implements ModelsManagerInterface
 
     /**
      * @param string[] $skipColumns
-     * @return array<string, scalar|null>
+     * @return array<string, BinaryInterface|scalar|null>
      */
     private function buildColumnMap(
         object $model,
@@ -1160,7 +1162,10 @@ class ModelsManager implements ModelsManagerInterface
 
             foreach ($morphTo->idColumns as $index => $idColumn) {
                 $idProperty = $this->findPropertyForColumnOnMetadata($metaData, $idColumn);
-                PropertyReflector::createFromObject($model, $idProperty)->setValue($model, $targetPkValueList[$index]);
+                PropertyReflector::createFromObject($model, $idProperty)->setValue(
+                    $model,
+                    $this->foreignKeyValue($metaData, $idProperty, $targetPkValueList[$index]),
+                );
             }
         }
     }
@@ -1410,8 +1415,8 @@ class ModelsManager implements ModelsManagerInterface
     }
 
     /**
-     * @param non-empty-array<string, string|int|float|bool>|null $key
-     * @return non-empty-array<string, string|int|float|bool>
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool>|null $key
+     * @return non-empty-array<string, BinaryInterface|string|int|float|bool>
      *
      * @throws ModelException
      */
@@ -1436,7 +1441,7 @@ class ModelsManager implements ModelsManagerInterface
     }
 
     /**
-     * @param non-empty-array<string, string|int|float|bool> $key
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool> $key
      */
     private function wherePivotRow(
         WhereStatementInterface $statement,
@@ -1477,7 +1482,7 @@ class ModelsManager implements ModelsManagerInterface
     }
 
     /**
-     * @return non-empty-array<string, string|int|float|bool>
+     * @return non-empty-array<string, BinaryInterface|string|int|float|bool>
      *
      * @throws ModelException
      */
@@ -1545,6 +1550,17 @@ class ModelsManager implements ModelsManagerInterface
         string $property,
         mixed $value,
     ): mixed {
+        if ($value instanceof BinaryInterface) {
+            $column = $metaData->columnFor($property);
+            $coercer = $column !== null
+                ? $this->getCoercerFor($column->attribute)
+                : null;
+
+            return $coercer instanceof BinaryCoercerInterface
+                ? $coercer->hydrate($value->bytes)
+                : $value->bytes;
+        }
+
         $raw = $value instanceof \BackedEnum
             ? $value->value
             : $value;
@@ -1577,7 +1593,7 @@ class ModelsManager implements ModelsManagerInterface
         ModelMetaDataInterface $metaData,
         string $property,
         mixed $value,
-    ): string|int|float|bool|null {
+    ): BinaryInterface|string|int|float|bool|null {
         if ($value === null) {
             return null;
         }
@@ -1605,6 +1621,36 @@ class ModelsManager implements ModelsManagerInterface
         }
 
         return $value;
+    }
+
+    private function idValue(
+        ModelMetaDataInterface $metaData,
+        string $column,
+        BinaryInterface|\BackedEnum|int|string $id,
+    ): BinaryInterface|int|string {
+        if ($id instanceof BinaryInterface) {
+            return $id;
+        }
+
+        if ($id instanceof \BackedEnum) {
+            return $id->value;
+        }
+
+        foreach ($metaData->columns as $modelColumn) {
+            if ($modelColumn->column !== $column) {
+                continue;
+            }
+
+            $coercer = $this->getCoercerFor($modelColumn->attribute);
+
+            if ($coercer instanceof BinaryCoercerInterface) {
+                return $coercer->dehydrate($id);
+            }
+
+            break;
+        }
+
+        return $id;
     }
 
     public function getCoercerFor(
@@ -1749,7 +1795,7 @@ class ModelsManager implements ModelsManagerInterface
                 $raw = PropertyReflector::createFromObject($model, $parentProperty)->getValue($model);
                 $value = $this->dehydrateColumnValue($parentMetaData, $parentProperty, $raw);
 
-                if (!\is_scalar($value)) {
+                if (!$value instanceof BinaryInterface && !\is_scalar($value)) {
                     return; // @codeCoverageIgnore
                 }
 
@@ -1914,7 +1960,7 @@ class ModelsManager implements ModelsManagerInterface
                 $parentValue = PropertyReflector::createFromObject($model, $parentProperty)->getValue($model);
                 $parentValue = $this->dehydrateColumnValue($parentMetaData, $parentProperty, $parentValue);
 
-                if (!\is_scalar($parentValue)) {
+                if (!$parentValue instanceof BinaryInterface && !\is_scalar($parentValue)) {
                     return; // @codeCoverageIgnore
                 }
 
@@ -2270,7 +2316,7 @@ class ModelsManager implements ModelsManagerInterface
     }
 
     /**
-     * @return non-empty-list<int|string>|null
+     * @return non-empty-list<BinaryInterface|int|string>|null
      *
      * @throws ModelException
      */
@@ -2297,7 +2343,7 @@ class ModelsManager implements ModelsManagerInterface
             $raw = PropertyReflector::createFromObject($model, $parentProperty)->getValue($model);
             $value = $this->dehydrateColumnValue($parentMetaData, $parentProperty, $raw);
 
-            if (!\is_int($value) && !\is_string($value)) {
+            if (!$value instanceof BinaryInterface && !\is_int($value) && !\is_string($value)) {
                 return null; // @codeCoverageIgnore
             }
 
@@ -2419,7 +2465,7 @@ class ModelsManager implements ModelsManagerInterface
     #[\NoDiscard]
     public function findById(
         string $class,
-        int|string|\BackedEnum $id,
+        BinaryInterface|\BackedEnum|int|string $id,
         ?\Closure $criteria = null,
         bool $includeDeleted = false,
         ?array $with = null,
@@ -2433,10 +2479,11 @@ class ModelsManager implements ModelsManagerInterface
         }
 
         $keyColumn = $metaData->key->column;
+        $value = $this->idValue($metaData, $keyColumn, $id);
 
         return $this->findFirst(
             class: $class,
-            criteria: static function (SelectStatementInterface $statement) use ($criteria, $keyColumn, $id): void {
+            criteria: static function (SelectStatementInterface $statement) use ($criteria, $keyColumn, $value): void {
                 if ($criteria !== null) {
                     $statement->whereGroup(
                         static function () use ($criteria, $statement): void {
@@ -2447,9 +2494,7 @@ class ModelsManager implements ModelsManagerInterface
 
                 $statement->where(
                     column: $keyColumn,
-                    value: $id instanceof \BackedEnum
-                        ? $id->value
-                        : $id,
+                    value: $value,
                 );
             },
             includeDeleted: $includeDeleted,
@@ -2470,7 +2515,7 @@ class ModelsManager implements ModelsManagerInterface
     #[\NoDiscard]
     public function fetchById(
         string $class,
-        int|string|\BackedEnum $id,
+        BinaryInterface|\BackedEnum|int|string $id,
         ?\Closure $criteria = null,
         bool $includeDeleted = false,
         ?array $with = null,
@@ -2507,9 +2552,15 @@ class ModelsManager implements ModelsManagerInterface
             );
         }
 
+        $values = [];
+
+        foreach ($keys as $column => $key) {
+            $values[$column] = $this->idValue($metaData, $column, $key);
+        }
+
         return $this->findFirst(
             class: $class,
-            criteria: static function (SelectStatementInterface $statement) use ($criteria, $keys): void {
+            criteria: static function (SelectStatementInterface $statement) use ($criteria, $values): void {
                 if ($criteria !== null) {
                     $statement->whereGroup(
                         static function () use ($criteria, $statement): void {
@@ -2518,7 +2569,7 @@ class ModelsManager implements ModelsManagerInterface
                     );
                 }
 
-                foreach ($keys as $column => $value) {
+                foreach ($values as $column => $value) {
                     $statement->where($column, $value);
                 }
             },
@@ -2646,7 +2697,7 @@ class ModelsManager implements ModelsManagerInterface
             value: PropertyReflector::createFromObject($metaData->model, $metaData->key->property)->getValue($model),
         );
 
-        if (!\is_int($value) && !\is_string($value)) {
+        if (!$value instanceof BinaryInterface && !\is_int($value) && !\is_string($value)) {
             throw ModelException::fromPropertyValueMustBeIdentifierType(
                 modelClass: $metaData->model,
                 property: $metaData->key->property,
@@ -2696,7 +2747,7 @@ class ModelsManager implements ModelsManagerInterface
     #[\NoDiscard]
     public function existsById(
         string $class,
-        int|string|\BackedEnum $id,
+        BinaryInterface|\BackedEnum|int|string $id,
         ?\Closure $criteria = null,
         bool $includeDeleted = false,
     ): bool {
@@ -2709,10 +2760,11 @@ class ModelsManager implements ModelsManagerInterface
         }
 
         $keyColumn = $metaData->key->column;
+        $value = $this->idValue($metaData, $keyColumn, $id);
 
         return $this->exists(
             class: $class,
-            criteria: static function (ExistsStatementInterface $statement) use ($criteria, $keyColumn, $id): void {
+            criteria: static function (ExistsStatementInterface $statement) use ($criteria, $keyColumn, $value): void {
                 if ($criteria !== null) {
                     $statement->whereGroup(
                         static function () use ($criteria, $statement): void {
@@ -2723,9 +2775,7 @@ class ModelsManager implements ModelsManagerInterface
 
                 $statement->where(
                     column: $keyColumn,
-                    value: $id instanceof \BackedEnum
-                        ? $id->value
-                        : $id,
+                    value: $value,
                 );
             },
             includeDeleted: $includeDeleted,

@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
+use Tuxxedo\Database\BinaryInterface;
+
 /**
  * @template TModel of object
  *
@@ -22,7 +24,7 @@ readonly class PendingRelationEntry implements PendingRelationEntryInterface
 {
     /**
      * @param TModel|null $item
-     * @param non-empty-array<string, string|int|float|bool>|null $key
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool>|null $key
      * @param array<string, mixed> $pivot
      */
     public function __construct(

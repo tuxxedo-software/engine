@@ -134,4 +134,45 @@ class UlidTest extends TestCase
             value: 'not-a-ulid',
         );
     }
+
+    public function testToBytesDecodesCrockfordBase32(): void
+    {
+        self::assertSame(
+            \pack('H*', '01563e3ab5d3d6764c61efb99302bd5b'),
+            Ulid::fromString(
+                value: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+            )->toBytes(),
+        );
+    }
+
+    public function testFromBytesEncodesCrockfordBase32(): void
+    {
+        self::assertSame(
+            '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+            Ulid::fromBytes(
+                bytes: \pack('H*', '01563e3ab5d3d6764c61efb99302bd5b'),
+            )->value,
+        );
+    }
+
+    public function testFromBytesRoundTripsThroughToBytes(): void
+    {
+        $ulid = Ulid::generate();
+
+        self::assertSame(
+            $ulid->value,
+            Ulid::fromBytes(
+                bytes: $ulid->toBytes(),
+            )->value,
+        );
+    }
+
+    public function testFromBytesRejectsWrongLength(): void
+    {
+        $this->expectException(UuidException::class);
+
+        Ulid::fromBytes(
+            bytes: 'short',
+        );
+    }
 }

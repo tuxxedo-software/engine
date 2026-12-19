@@ -16,10 +16,13 @@ namespace Unit\Model\Attribute\Column;
 use Fixture\Validator\FixtureStatus;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\CharColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatement;
 use Tuxxedo\Model\Attribute\Column\BigInteger;
+use Tuxxedo\Model\Attribute\Column\BinaryUlid;
+use Tuxxedo\Model\Attribute\Column\BinaryUuid;
 use Tuxxedo\Model\Attribute\Column\Boolean;
 use Tuxxedo\Model\Attribute\Column\Char;
 use Tuxxedo\Model\Attribute\Column\Date;
@@ -40,6 +43,9 @@ use Tuxxedo\Model\Attribute\Column\Ulid;
 use Tuxxedo\Model\Attribute\Column\Uuid;
 use Tuxxedo\Model\Attribute\Column\UuidVersion;
 use Tuxxedo\Model\Attribute\Column\Varchar;
+use Tuxxedo\Model\Behavior\UuidV7Behavior;
+use Tuxxedo\Model\Hydrator\Coercer\BinaryUlidCoercer;
+use Tuxxedo\Model\Hydrator\Coercer\BinaryUuidCoercer;
 use Tuxxedo\Validator\Rule\Boolean\BooleanRule;
 use Tuxxedo\Validator\Rule\DateTime\DateTimeRule;
 use Tuxxedo\Validator\Rule\Enum\EnumRule;
@@ -459,5 +465,52 @@ class ColumnRuleProviderTest extends TestCase
         self::assertTrue($column->primaryKey);
         self::assertTrue($column->unique);
         self::assertSame('01ARZ3NDEKTSV4RRFFQ69G5FAV', $column->default);
+    }
+
+    public function testBinaryUuidToColumnTypeProducesBinaryColumnOfLength16(): void
+    {
+        $statement = new CreateTableStatement(
+            table: 'entities',
+        );
+
+        $attribute = new BinaryUuid(
+            version: UuidVersion::V7,
+            primaryKey: true,
+        );
+
+        $column = $attribute->toColumnType(
+            statement: $statement,
+            columnName: 'id',
+        );
+
+        self::assertInstanceOf(BinaryColumn::class, $column);
+        self::assertSame('id', $column->name);
+        self::assertSame(16, $column->length);
+        self::assertTrue($column->primaryKey);
+        self::assertSame(BinaryUuidCoercer::class, $attribute->coercer);
+        self::assertSame(UuidV7Behavior::class, $attribute->behavior);
+    }
+
+    public function testBinaryUlidToColumnTypeProducesBinaryColumnOfLength16(): void
+    {
+        $statement = new CreateTableStatement(
+            table: 'records',
+        );
+
+        $attribute = new BinaryUlid(
+            name: 'record_id',
+            nullable: true,
+        );
+
+        $column = $attribute->toColumnType(
+            statement: $statement,
+            columnName: 'id',
+        );
+
+        self::assertInstanceOf(BinaryColumn::class, $column);
+        self::assertSame('record_id', $column->name);
+        self::assertSame(16, $column->length);
+        self::assertTrue($column->nullable);
+        self::assertSame(BinaryUlidCoercer::class, $attribute->coercer);
     }
 }

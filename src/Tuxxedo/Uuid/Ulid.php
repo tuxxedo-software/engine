@@ -49,6 +49,62 @@ class Ulid implements IdentifierInterface
         );
     }
 
+    /**
+     * @throws UuidException
+     */
+    public static function fromBytes(
+        string $bytes,
+    ): self {
+        if (\strlen($bytes) !== 16) {
+            throw UuidException::fromInvalidUlidByteLength(
+                actual: \strlen($bytes),
+            );
+        }
+
+        $bits = '00';
+
+        for ($i = 0; $i < 16; $i++) {
+            $bits .= \str_pad(\decbin(\ord($bytes[$i])), 8, '0', \STR_PAD_LEFT);
+        }
+
+        $value = '';
+
+        for ($i = 0; $i < 26; $i++) {
+            $value .= self::ALPHABET[(int) \bindec(\substr($bits, $i * 5, 5))];
+        }
+
+        return new self(
+            value: $value,
+        );
+    }
+
+    public function toBytes(): string
+    {
+        $bits = '';
+
+        for ($i = 0; $i < 26; $i++) {
+            $index = \strpos(self::ALPHABET, $this->value[$i]);
+
+            if ($index === false) {
+                // @codeCoverageIgnoreStart
+                throw UuidException::fromInvalidUlidFormat(
+                    value: $this->value,
+                );
+                // @codeCoverageIgnoreEnd
+            }
+
+            $bits .= \str_pad(\decbin($index), 5, '0', \STR_PAD_LEFT);
+        }
+
+        $hex = '';
+
+        for ($i = 0; $i < 32; $i++) {
+            $hex .= \dechex((int) \bindec(\substr($bits, 2 + $i * 4, 4)));
+        }
+
+        return \pack('H*', $hex);
+    }
+
     public static function generate(): self
     {
         $unixMs = (int) (\microtime(true) * 1000);

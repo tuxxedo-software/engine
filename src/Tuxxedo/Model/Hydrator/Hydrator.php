@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model\Hydrator;
 
+use Tuxxedo\Database\Binary;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Hydrator\HydratorInterface as DatabaseHydratorInterface;
 use Tuxxedo\Database\Query\FullText\FullTextRelevanceInterface;
 use Tuxxedo\Database\Query\Statement\CountStatementInterface;
@@ -30,6 +32,7 @@ use Tuxxedo\Model\Attribute\Relation\MorphMany;
 use Tuxxedo\Model\Attribute\Relation\MorphOne;
 use Tuxxedo\Model\Attribute\Relation\MorphToMany;
 use Tuxxedo\Model\Attribute\Relation\RelationKeyTupleHasher;
+use Tuxxedo\Model\Hydrator\Coercer\BinaryCoercerInterface;
 use Tuxxedo\Model\MetaData\MetaDataInterface;
 use Tuxxedo\Model\MetaData\ModelCompositeKeyInterface;
 use Tuxxedo\Model\MetaData\ModelMetaDataInterface;
@@ -219,7 +222,7 @@ class Hydrator implements HydratorInterface
                 relationProperty: $relation->property,
             );
 
-            $sourceValue = $this->keyValue(PropertyReflector::createFromObject($model, $sourcePropertyName)->getValue($model));
+            $sourceValue = $this->keyValue($metaData, $sourcePropertyName, PropertyReflector::createFromObject($model, $sourcePropertyName)->getValue($model));
 
             if ($sourceValue === null) {
                 if (!$relation->nullable) {
@@ -234,7 +237,7 @@ class Hydrator implements HydratorInterface
                 return;
             }
 
-            if (!\is_scalar($sourceValue)) {
+            if (!$sourceValue instanceof BinaryInterface && !\is_scalar($sourceValue)) {
                 // @codeCoverageIgnoreStart
                 throw ModelException::fromPropertyValueMustBeScalar(
                     modelClass: $metaData->model,
@@ -272,7 +275,7 @@ class Hydrator implements HydratorInterface
                 relationProperty: $relation->property,
             );
 
-            $value = $this->keyValue(PropertyReflector::createFromObject($model, $sourcePropertyName)->getValue($model));
+            $value = $this->keyValue($metaData, $sourcePropertyName, PropertyReflector::createFromObject($model, $sourcePropertyName)->getValue($model));
 
             if ($value === null) {
                 PropertyReflector::createFromObject($model, $relation->property)->setValue(
@@ -287,7 +290,7 @@ class Hydrator implements HydratorInterface
                 return;
             }
 
-            if (!\is_scalar($value)) {
+            if (!$value instanceof BinaryInterface && !\is_scalar($value)) {
                 // @codeCoverageIgnoreStart
                 throw ModelException::fromPropertyValueMustBeScalar(
                     modelClass: $metaData->model,
@@ -829,7 +832,7 @@ class Hydrator implements HydratorInterface
     }
 
     /**
-     * @param non-empty-list<int|string> $sourceValues
+     * @param non-empty-list<BinaryInterface|int|string> $sourceValues
      */
     private function loadHasOneThroughRelation(
         ModelMetaDataInterface $sourceMetaData,
@@ -899,7 +902,7 @@ class Hydrator implements HydratorInterface
 
     /**
      * @param array{non-empty-list<string>, non-empty-list<string>, non-empty-list<string>, non-empty-list<string>} $columns
-     * @param non-empty-list<int|string> $sourceValues
+     * @param non-empty-list<BinaryInterface|int|string> $sourceValues
      */
     private static function constrainThrough(
         WhereStatementInterface $statement,
@@ -959,7 +962,7 @@ class Hydrator implements HydratorInterface
     }
 
     /**
-     * @param non-empty-array<string, string|int|float|bool> $sourceValues
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool> $sourceValues
      */
     private function loadSingleRelation(
         ModelMetaDataInterface $sourceMetaData,
@@ -1161,7 +1164,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, array<string, non-empty-array<string, int|string>>> $tuplesByTypeAndHash */
+        /** @var array<string, array<string, non-empty-array<string, BinaryInterface|int|string>>> $tuplesByTypeAndHash */
         $tuplesByTypeAndHash = [];
 
         foreach ($parents as $parent) {
@@ -1484,7 +1487,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, non-empty-array<string, int|string>> $tuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $tuplesByHash */
         $tuplesByHash = [];
 
         foreach ($parents as $parent) {
@@ -1545,7 +1548,7 @@ class Hydrator implements HydratorInterface
      * @param class-string $relatedClass
      * @param non-empty-list<string> $sourceColumns
      * @param non-empty-list<string> $targetColumns
-     * @param non-empty-array<string, int|string>|null $sourceValues
+     * @param non-empty-array<string, BinaryInterface|int|string>|null $sourceValues
      * @param list<object> $prefetched
      * @param Relation<object>|null $shaped
      * @return Relation<object>
@@ -1636,7 +1639,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, non-empty-array<string, int|string>> $parentTuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $parentTuplesByHash */
         $parentTuplesByHash = [];
 
         foreach ($parents as $parent) {
@@ -1651,7 +1654,7 @@ class Hydrator implements HydratorInterface
 
         /** @var array<string, list<string>> $targetHashesByParent */
         $targetHashesByParent = [];
-        /** @var array<string, non-empty-array<string, int|string>> $targetTuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $targetTuplesByHash */
         $targetTuplesByHash = [];
         /** @var array<string, object> $targetsByHash */
         $targetsByHash = [];
@@ -1671,9 +1674,9 @@ class Hydrator implements HydratorInterface
             $pivotResult = $pivotQuery->execute();
 
             foreach ($pivotResult as $row) {
-                /** @var non-empty-array<string, int|string> $parentTuple */
+                /** @var non-empty-array<string, BinaryInterface|int|string> $parentTuple */
                 $parentTuple = [];
-                /** @var non-empty-array<string, int|string> $targetTuple */
+                /** @var non-empty-array<string, BinaryInterface|int|string> $targetTuple */
                 $targetTuple = [];
 
                 foreach ($pivotSourceColumns as $index => $pivotSourceColumn) {
@@ -1683,7 +1686,7 @@ class Hydrator implements HydratorInterface
                         continue 2; // @codeCoverageIgnore
                     }
 
-                    $parentTuple[$parentPkColumns[$index]] = $value;
+                    $parentTuple[$parentPkColumns[$index]] = $this->rowKeyValue($metaData, $parentPkColumns[$index], $value);
                 }
 
                 foreach ($pivotTargetColumns as $index => $pivotTargetColumn) {
@@ -1693,7 +1696,7 @@ class Hydrator implements HydratorInterface
                         continue 2; // @codeCoverageIgnore
                     }
 
-                    $targetTuple[$targetPkColumns[$index]] = $value;
+                    $targetTuple[$targetPkColumns[$index]] = $this->rowKeyValue($targetMetaData, $targetPkColumns[$index], $value);
                 }
 
                 $parentHash = RelationKeyTupleHasher::hash(\array_values($parentTuple));
@@ -1784,7 +1787,7 @@ class Hydrator implements HydratorInterface
      * @param non-empty-list<string> $pivotSourceColumns
      * @param non-empty-list<string> $pivotTargetColumns
      * @param non-empty-list<string> $parentPkColumns
-     * @param non-empty-array<string, int|string>|null $parentValues
+     * @param non-empty-array<string, BinaryInterface|int|string>|null $parentValues
      * @param list<object> $prefetched
      * @param Relation<object>|null $shaped
      * @return Relation<object>
@@ -1917,7 +1920,7 @@ class Hydrator implements HydratorInterface
     /**
      * @param class-string $relatedClass
      * @param array{non-empty-list<string>, non-empty-list<string>, non-empty-list<string>, non-empty-list<string>} $columns
-     * @param non-empty-list<int|string> $sourceValues
+     * @param non-empty-list<BinaryInterface|int|string> $sourceValues
      * @param list<object>|null $prefetched
      * @param Relation<object>|null $shaped
      * @return Relation<object>
@@ -1978,7 +1981,7 @@ class Hydrator implements HydratorInterface
         /** @var array<string, list<object>> $targetsByHash */
         $targetsByHash = [];
 
-        /** @var array<string, non-empty-array<string, int|string>> $sourceTuples */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $sourceTuples */
         $sourceTuples = [];
 
         foreach ($parents as $parent) {
@@ -2003,7 +2006,7 @@ class Hydrator implements HydratorInterface
 
         $this->applyCompositeTuplesFilter($throughQuery, $localKeyColumns, $firstKeyColumns, $sourceTuples);
 
-        /** @var array<string, non-empty-array<string, int|string>> $targetTuples */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $targetTuples */
         $targetTuples = [];
 
         foreach ($throughQuery->execute() as $row) {
@@ -2058,7 +2061,7 @@ class Hydrator implements HydratorInterface
     /**
      * @param array<array-key, mixed> $properties
      * @param non-empty-list<string> $columns
-     * @return non-empty-list<int|string>|null
+     * @return non-empty-list<BinaryInterface|int|string>|null
      */
     private static function rowValues(
         array $properties,
@@ -2118,7 +2121,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, non-empty-array<string, int|string>> $tuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $tuplesByHash */
         $tuplesByHash = [];
 
         foreach ($parents as $parent) {
@@ -2209,7 +2212,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, non-empty-array<string, int|string>> $tuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $tuplesByHash */
         $tuplesByHash = [];
 
         foreach ($parents as $parent) {
@@ -2363,7 +2366,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, non-empty-array<string, int|string>> $tuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $tuplesByHash */
         $tuplesByHash = [];
 
         foreach ($parents as $parent) {
@@ -2472,7 +2475,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, non-empty-array<string, int|string>> $tuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $tuplesByHash */
         $tuplesByHash = [];
 
         foreach ($parents as $parent) {
@@ -2534,7 +2537,7 @@ class Hydrator implements HydratorInterface
     /**
      * @param class-string $relatedClass
      * @param non-empty-list<string> $idColumns
-     * @param non-empty-list<int|string>|null $sourceValues
+     * @param non-empty-list<BinaryInterface|int|string>|null $sourceValues
      * @param list<object> $prefetched
      * @param Relation<object>|null $shaped
      * @return Relation<object>
@@ -2633,7 +2636,7 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        /** @var array<string, non-empty-array<string, int|string>> $parentTuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $parentTuplesByHash */
         $parentTuplesByHash = [];
 
         foreach ($parents as $parent) {
@@ -2648,7 +2651,7 @@ class Hydrator implements HydratorInterface
 
         /** @var array<string, list<string>> $targetHashesByParent */
         $targetHashesByParent = [];
-        /** @var array<string, non-empty-array<string, int|string>> $targetTuplesByHash */
+        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $targetTuplesByHash */
         $targetTuplesByHash = [];
         /** @var array<string, object> $targetsByHash */
         $targetsByHash = [];
@@ -2670,9 +2673,9 @@ class Hydrator implements HydratorInterface
             $pivotResult = $pivotQuery->execute();
 
             foreach ($pivotResult as $row) {
-                /** @var non-empty-array<string, int|string> $parentTuple */
+                /** @var non-empty-array<string, BinaryInterface|int|string> $parentTuple */
                 $parentTuple = [];
-                /** @var non-empty-array<string, int|string> $targetTuple */
+                /** @var non-empty-array<string, BinaryInterface|int|string> $targetTuple */
                 $targetTuple = [];
 
                 foreach ($pivotSourceColumns as $index => $pivotSourceColumn) {
@@ -2682,7 +2685,7 @@ class Hydrator implements HydratorInterface
                         continue 2; // @codeCoverageIgnore
                     }
 
-                    $parentTuple[$parentPkColumns[$index]] = $value;
+                    $parentTuple[$parentPkColumns[$index]] = $this->rowKeyValue($metaData, $parentPkColumns[$index], $value);
                 }
 
                 foreach ($pivotTargetColumns as $index => $pivotTargetColumn) {
@@ -2692,7 +2695,7 @@ class Hydrator implements HydratorInterface
                         continue 2; // @codeCoverageIgnore
                     }
 
-                    $targetTuple[$targetPkColumns[$index]] = $value;
+                    $targetTuple[$targetPkColumns[$index]] = $this->rowKeyValue($targetMetaData, $targetPkColumns[$index], $value);
                 }
 
                 $parentHash = RelationKeyTupleHasher::hash(\array_values($parentTuple));
@@ -2785,7 +2788,7 @@ class Hydrator implements HydratorInterface
      * @param non-empty-list<string> $pivotSourceColumns
      * @param non-empty-list<string> $pivotTargetColumns
      * @param non-empty-list<string> $parentPkColumns
-     * @param non-empty-array<string, int|string>|null $parentValues
+     * @param non-empty-array<string, BinaryInterface|int|string>|null $parentValues
      * @param list<object> $prefetched
      * @param Relation<object>|null $shaped
      * @return Relation<object>
@@ -3062,7 +3065,7 @@ class Hydrator implements HydratorInterface
      * @param non-empty-list<string> $targetPkColumns
      * @param non-empty-list<string> $pivotSourceColumns
      * @param non-empty-list<string> $parentPkColumns
-     * @param non-empty-array<string, int|string> $parentValues
+     * @param non-empty-array<string, BinaryInterface|int|string> $parentValues
      */
     private function applyBelongsToManyPivotJoin(
         WhereStatementInterface $statement,
@@ -3096,17 +3099,57 @@ class Hydrator implements HydratorInterface
     }
 
     private function keyValue(
+        ModelMetaDataInterface $metaData,
+        string $property,
         mixed $value,
     ): mixed {
-        return $value instanceof \BackedEnum
-            ? $value->value
-            : $value;
+        if ($value instanceof \BackedEnum) {
+            return $value->value;
+        }
+
+        $column = $metaData->columnFor($property);
+
+        if ($value !== null && $column !== null) {
+            $coercer = $this->modelsManager->getCoercerFor($column->attribute);
+
+            if ($coercer instanceof BinaryCoercerInterface) {
+                return $coercer->dehydrate($value);
+            }
+        }
+
+        return $value;
+    }
+
+    private function rowKeyValue(
+        ModelMetaDataInterface $metaData,
+        string $column,
+        int|string $value,
+    ): BinaryInterface|int|string {
+        if (!\is_string($value)) {
+            return $value;
+        }
+
+        foreach ($metaData->columns as $modelColumn) {
+            if ($modelColumn->column !== $column) {
+                continue;
+            }
+
+            if ($this->modelsManager->getCoercerFor($modelColumn->attribute) instanceof BinaryCoercerInterface) {
+                return new Binary(
+                    bytes: $value,
+                );
+            }
+
+            break;
+        }
+
+        return $value;
     }
 
     /**
      * @param non-empty-list<string> $sourceColumns
      * @param array<string, string> $sourcePropertyNames
-     * @return non-empty-array<string, int|string>|null
+     * @return non-empty-array<string, BinaryInterface|int|string>|null
      */
     private function readTupleFromModel(
         object $model,
@@ -3118,13 +3161,13 @@ class Hydrator implements HydratorInterface
 
         foreach ($sourceColumns as $sourceColumn) {
             $propertyName = $sourcePropertyNames[$sourceColumn];
-            $value = $this->keyValue(PropertyReflector::createFromObject($model, $propertyName)->getValue($model));
+            $value = $this->keyValue($metaData, $propertyName, PropertyReflector::createFromObject($model, $propertyName)->getValue($model));
 
             if ($value === null) {
                 return null;
             }
 
-            if (!\is_int($value) && !\is_string($value)) {
+            if (!$value instanceof BinaryInterface && !\is_int($value) && !\is_string($value)) {
                 // @codeCoverageIgnoreStart
                 throw ModelException::fromPropertyValueMustBeScalar(
                     modelClass: $metaData->model,
@@ -3144,7 +3187,7 @@ class Hydrator implements HydratorInterface
      * @param array<string, string> $targetPropertyNames
      * @param non-empty-list<string> $sourceColumns
      * @param non-empty-list<string> $targetColumns
-     * @return non-empty-array<string, int|string>|null
+     * @return non-empty-array<string, BinaryInterface|int|string>|null
      */
     private function readTupleFromModelByColumnMap(
         object $model,
@@ -3152,14 +3195,15 @@ class Hydrator implements HydratorInterface
         array $sourceColumns,
         array $targetColumns,
     ): ?array {
+        $metaData = $this->modelsManager->metaData->getModel($model::class);
         $tuple = [];
 
         foreach ($targetColumns as $index => $targetColumn) {
             $sourceColumn = $sourceColumns[$index];
             $propertyName = $targetPropertyNames[$targetColumn];
-            $value = $this->keyValue(PropertyReflector::createFromObject($model, $propertyName)->getValue($model));
+            $value = $this->keyValue($metaData, $propertyName, PropertyReflector::createFromObject($model, $propertyName)->getValue($model));
 
-            if (!\is_int($value) && !\is_string($value)) {
+            if (!$value instanceof BinaryInterface && !\is_int($value) && !\is_string($value)) {
                 return null; // @codeCoverageIgnore
             }
 
@@ -3172,7 +3216,7 @@ class Hydrator implements HydratorInterface
     /**
      * @param non-empty-list<string> $sourceColumns
      * @param non-empty-list<string> $targetColumns
-     * @param non-empty-array<string, non-empty-array<string, int|string>> $tuplesByHash
+     * @param non-empty-array<string, non-empty-array<string, BinaryInterface|int|string>> $tuplesByHash
      */
     private function applyCompositeTuplesFilter(
         WhereStatementInterface $statement,

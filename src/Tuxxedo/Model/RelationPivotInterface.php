@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
+use Tuxxedo\Database\BinaryInterface;
+
 interface RelationPivotInterface
 {
     /**
@@ -48,7 +50,7 @@ interface RelationPivotInterface
     }
 
     /**
-     * @var non-empty-list<string|int|float|bool>|null
+     * @var non-empty-list<BinaryInterface|string|int|float|bool>|null
      */
     public ?array $parentValues {
         get;
@@ -64,7 +66,7 @@ interface RelationPivotInterface
 
     /**
      * @param object|array<string, int|string>|int|string $item
-     * @return non-empty-array<string, string|int|float|bool>|null
+     * @return non-empty-array<string, BinaryInterface|string|int|float|bool>|null
      *
      * @throws ModelException
      */
@@ -73,14 +75,14 @@ interface RelationPivotInterface
     ): ?array;
 
     /**
-     * @param non-empty-array<string, string|int|float|bool> $key
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool> $key
      */
     public function hash(
         array $key,
     ): string;
 
     /**
-     * @param non-empty-array<string, non-empty-array<string, string|int|float|bool>> $keys
+     * @param non-empty-array<string, non-empty-array<string, BinaryInterface|string|int|float|bool>> $keys
      * @return array<string, object>
      *
      * @throws ModelException
@@ -97,7 +99,7 @@ interface RelationPivotInterface
     public function pivots(): array;
 
     /**
-     * @return array<string, non-empty-array<string, string|int|float|bool>>
+     * @return array<string, non-empty-array<string, BinaryInterface|string|int|float|bool>>
      *
      * @throws ModelException
      */
@@ -117,7 +119,7 @@ interface RelationPivotInterface
     ): void;
 
     /**
-     * @param non-empty-array<string, string|int|float|bool> $key
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool> $key
      * @param array<string, mixed> $values
      *
      * @throws ModelException

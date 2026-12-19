@@ -161,6 +161,14 @@ interface ModelSchemaProvider
 
     public function uuidV4ExplicitsSchemaSql(): string;
 
+    public function binaryOwnersSchemaSql(): string;
+
+    public function binaryChildrenSchemaSql(): string;
+
+    public function binaryTagsSchemaSql(): string;
+
+    public function binaryOwnerTagPivotSchemaSql(): string;
+
     public function enumKeyedRecordsSchemaSql(): string;
 
     public function enumKeyedEntriesSchemaSql(): string;

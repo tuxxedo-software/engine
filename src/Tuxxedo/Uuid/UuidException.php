@@ -39,6 +39,17 @@ class UuidException extends Exception
         );
     }
 
+    public static function fromInvalidUlidByteLength(
+        int $actual,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid ULID byte length %d; expected exactly 16 bytes',
+                $actual,
+            ),
+        );
+    }
+
     public static function fromInvalidUlidFormat(
         string $value,
     ): self {

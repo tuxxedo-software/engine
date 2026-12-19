@@ -13,11 +13,15 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
+use Tuxxedo\Database\Binary;
+use Tuxxedo\Database\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
 use Tuxxedo\Database\Query\Statement\WhereStatementInterface;
 use Tuxxedo\Model\Attribute\Relation\BelongsToMany;
 use Tuxxedo\Model\Attribute\Relation\MorphToMany;
 use Tuxxedo\Model\Attribute\Relation\RelationKeyTupleHasher;
+use Tuxxedo\Model\Hydrator\Coercer\BinaryCoercerInterface;
+use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Model\MetaData\ModelCompositeKeyInterface;
 use Tuxxedo\Model\MetaData\ModelMetaDataInterface;
 use Tuxxedo\Model\MetaData\ModelPrimaryKeyInterface;
@@ -31,7 +35,7 @@ class RelationPivot implements RelationPivotInterface
      * @param class-string|null $pivotClass
      * @param non-empty-list<string> $pivotSourceColumns
      * @param non-empty-list<string> $pivotTargetColumns
-     * @param non-empty-list<string|int|float|bool>|null $parentValues
+     * @param non-empty-list<BinaryInterface|string|int|float|bool>|null $parentValues
      * @param array<string, object>|null $pivots
      */
     public function __construct(
@@ -49,7 +53,7 @@ class RelationPivot implements RelationPivotInterface
     }
 
     /**
-     * @param non-empty-list<string|int|float|bool>|null $parentValues
+     * @param non-empty-list<BinaryInterface|string|int|float|bool>|null $parentValues
      * @param array<string, object>|null $pivots
      *
      * @throws ModelException
@@ -158,7 +162,7 @@ class RelationPivot implements RelationPivotInterface
                     throw $this->invalidKey($columns, $item);
                 }
 
-                $key[$column] = $value;
+                $key[$column] = $this->keyValue($metaData, $column, $value);
             }
 
             return $key;
@@ -169,7 +173,7 @@ class RelationPivot implements RelationPivotInterface
         }
 
         return [
-            $columns[0] => $item,
+            $columns[0] => $this->keyValue($metaData, $columns[0], $item),
         ];
     }
 
@@ -192,7 +196,7 @@ class RelationPivot implements RelationPivotInterface
                     $statement->whereIn(
                         $columns[0],
                         \array_map(
-                            static fn (array $key): string|int|float|bool => $key[$columns[0]],
+                            static fn (array $key): BinaryInterface|string|int|float|bool => $key[$columns[0]],
                             $keys,
                         ),
                     );
@@ -278,7 +282,8 @@ class RelationPivot implements RelationPivotInterface
             return $keys;
         }
 
-        $columns = \array_keys($this->keyProperties($this->manager->metaData->getModel($this->relatedClass)));
+        $relatedMetaData = $this->manager->metaData->getModel($this->relatedClass);
+        $columns = \array_keys($this->keyProperties($relatedMetaData));
         $statement = $this->manager->connection
             ->select($this->table)
             ->select(...$this->pivotTargetColumns);
@@ -295,10 +300,10 @@ class RelationPivot implements RelationPivotInterface
                     continue 2; // @codeCoverageIgnore
                 }
 
-                $key[$columns[$index]] = $value;
+                $key[$columns[$index]] = $this->rowKeyValue($relatedMetaData, $columns[$index], $value);
             }
 
-            /** @var non-empty-array<string, int|string> $key */
+            /** @var non-empty-array<string, BinaryInterface|int|string> $key */
             $keys[$this->hash($key)] = $key;
         }
 
@@ -416,7 +421,7 @@ class RelationPivot implements RelationPivotInterface
     }
 
     /**
-     * @return non-empty-array<string, string|int|float|bool>|null
+     * @return non-empty-array<string, BinaryInterface|string|int|float|bool>|null
      *
      * @throws ModelException
      */
@@ -470,7 +475,7 @@ class RelationPivot implements RelationPivotInterface
         ModelMetaDataInterface $metaData,
         string $property,
         mixed $value,
-    ): string|int|float|bool|null {
+    ): BinaryInterface|string|int|float|bool|null {
         if ($value === null) {
             return null;
         }
@@ -498,11 +503,52 @@ class RelationPivot implements RelationPivotInterface
         return $value;
     }
 
+    private function keyValue(
+        ModelMetaDataInterface $metaData,
+        string $column,
+        int|string $value,
+    ): BinaryInterface|int|string {
+        $coercer = $this->coercerForColumn($metaData, $column);
+
+        if ($coercer instanceof BinaryCoercerInterface) {
+            return $coercer->dehydrate($value);
+        }
+
+        return $value;
+    }
+
+    private function rowKeyValue(
+        ModelMetaDataInterface $metaData,
+        string $column,
+        int|string $value,
+    ): BinaryInterface|int|string {
+        if (\is_string($value) && $this->coercerForColumn($metaData, $column) instanceof BinaryCoercerInterface) {
+            return new Binary(
+                bytes: $value,
+            );
+        }
+
+        return $value;
+    }
+
+    private function coercerForColumn(
+        ModelMetaDataInterface $metaData,
+        string $column,
+    ): ?CoercerInterface {
+        foreach ($metaData->columns as $modelColumn) {
+            if ($modelColumn->column === $column) {
+                return $this->manager->getCoercerFor($modelColumn->attribute);
+            }
+        }
+
+        return null;
+    }
+
     private function assignColumn(
         ModelMetaDataInterface $metaData,
         object $pivot,
         string $columnName,
-        string|int|float|bool|null $value,
+        BinaryInterface|string|int|float|bool|null $value,
     ): void {
         foreach ($metaData->columns as $column) {
             if ($column->column !== $columnName) {
@@ -510,6 +556,10 @@ class RelationPivot implements RelationPivotInterface
             }
 
             $coercer = $this->manager->getCoercerFor($column->attribute);
+
+            if ($value instanceof BinaryInterface) {
+                $value = $value->bytes;
+            }
 
             PropertyReflector::createFromObject($pivot, $column->property)->setValue(
                 $pivot,

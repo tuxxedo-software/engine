@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
+use Tuxxedo\Database\BinaryInterface;
+
 /**
  * @template-covariant TModel of object
  */
@@ -26,7 +28,7 @@ interface PendingRelationEntryInterface
     }
 
     /**
-     * @var non-empty-array<string, string|int|float|bool>|null
+     * @var non-empty-array<string, BinaryInterface|string|int|float|bool>|null
      */
     public ?array $key {
         get;

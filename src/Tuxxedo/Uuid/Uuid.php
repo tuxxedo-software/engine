@@ -70,6 +70,11 @@ class Uuid implements IdentifierInterface
         );
     }
 
+    public function toBytes(): string
+    {
+        return \pack('H*', \str_replace('-', '', $this->value));
+    }
+
     public function equals(
         Uuid $other,
     ): bool {

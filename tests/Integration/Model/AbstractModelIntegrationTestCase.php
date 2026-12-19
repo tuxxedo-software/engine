@@ -335,6 +335,14 @@ abstract class AbstractModelIntegrationTestCase extends TestCase
         $this->executeSchema($this->schemaProvider->uuidV4ExplicitsSchemaSql());
     }
 
+    protected function createBinaryIdentifierTables(): void
+    {
+        $this->executeSchema($this->schemaProvider->binaryOwnersSchemaSql());
+        $this->executeSchema($this->schemaProvider->binaryChildrenSchemaSql());
+        $this->executeSchema($this->schemaProvider->binaryTagsSchemaSql());
+        $this->executeSchema($this->schemaProvider->binaryOwnerTagPivotSchemaSql());
+    }
+
     protected function createEnumKeyedRecordsTable(): void
     {
         $this->executeSchema($this->schemaProvider->enumKeyedRecordsSchemaSql());

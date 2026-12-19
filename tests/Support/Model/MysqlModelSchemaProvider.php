@@ -701,6 +701,40 @@ class MysqlModelSchemaProvider implements ModelSchemaProvider
             ')';
     }
 
+    public function binaryOwnersSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_owners (' .
+            'id BINARY(16) NOT NULL PRIMARY KEY, ' .
+            'label VARCHAR(255) NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryChildrenSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_children (' .
+            'id BINARY(16) NOT NULL PRIMARY KEY, ' .
+            'owner_id BINARY(16) NULL, ' .
+            'label VARCHAR(255) NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryTagsSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_tags (' .
+            'id BINARY(16) NOT NULL PRIMARY KEY, ' .
+            'label VARCHAR(255) NOT NULL DEFAULT \'\'' .
+            ')';
+    }
+
+    public function binaryOwnerTagPivotSchemaSql(): string
+    {
+        return 'CREATE TABLE binary_owner_tag (' .
+            'owner_id BINARY(16) NOT NULL, ' .
+            'tag_id BINARY(16) NOT NULL, ' .
+            'PRIMARY KEY (owner_id, tag_id)' .
+            ')';
+    }
+
     public function enumKeyedRecordsSchemaSql(): string
     {
         return 'CREATE TABLE enum_keyed_records (' .

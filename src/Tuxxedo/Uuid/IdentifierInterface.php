@@ -25,4 +25,13 @@ interface IdentifierInterface
     public static function fromString(
         string $value,
     ): self;
+
+    /**
+     * @throws UuidException
+     */
+    public static function fromBytes(
+        string $bytes,
+    ): self;
+
+    public function toBytes(): string;
 }
