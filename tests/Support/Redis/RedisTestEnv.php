@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-namespace Support\Cache;
+namespace Support\Redis;
 
 class RedisTestEnv
 {

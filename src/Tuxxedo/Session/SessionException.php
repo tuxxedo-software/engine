@@ -79,4 +79,72 @@ class SessionException extends Exception
             message: 'Session cookie uses SameSite=None, which browsers only accept together with Secure',
         );
     }
+
+    public static function fromMissingConfig(): self
+    {
+        return new self(
+            message: 'Unable to create Redis session: no Redis session configuration is bound',
+        );
+    }
+
+    public static function fromInvalidNamespace(): self
+    {
+        return new self(
+            message: 'Redis session namespace must not be empty',
+        );
+    }
+
+    public static function fromInvalidLifetime(
+        int $lifetime,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid session lifetime %d: it must be greater than zero',
+                $lifetime,
+            ),
+        );
+    }
+
+    public static function fromInvalidGrace(
+        int $grace,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid session grace window %d: it must not be negative',
+                $grace,
+            ),
+        );
+    }
+
+    public static function fromInvalidName(
+        string $name,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid session name "%s": it must be a non-empty HTTP token',
+                \addcslashes($name, "\0..\37\177"),
+            ),
+        );
+    }
+
+    public static function fromStorageError(
+        string $operation,
+        \Throwable $previous,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Session storage failed to %s: %s',
+                $operation,
+                $previous->getMessage(),
+            ),
+            previous: $previous,
+        );
+    }
+
+    public static function fromInvalidPayload(): self
+    {
+        return new self(
+            message: 'Unable to decode the stored session data',
+        );
+    }
 }

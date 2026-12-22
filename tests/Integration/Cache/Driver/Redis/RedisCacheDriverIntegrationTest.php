@@ -15,8 +15,8 @@ namespace Integration\Cache\Driver\Redis;
 
 use Integration\Cache\Driver\AbstractCacheDriverIntegrationTestCase;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
-use Support\Cache\RedisServerProbe;
-use Support\Cache\RedisTestEnv;
+use Support\Redis\RedisServerProbe;
+use Support\Redis\RedisTestEnv;
 use Tuxxedo\Cache\CacheException;
 use Tuxxedo\Cache\Driver\CacheDriverInterface;
 use Tuxxedo\Cache\Driver\Redis\Config\RedisCacheDriverConfig;

@@ -18,16 +18,18 @@ use Tuxxedo\Cache\Config\CacheDriverConfigInterface;
 use Tuxxedo\Cache\Driver\CacheDriverInterface;
 use Tuxxedo\Cache\Driver\Redis\Config\RedisCacheDriverConfigInterface;
 use Tuxxedo\Container\ContainerInterface;
+use Tuxxedo\Redis\Redis;
+use Tuxxedo\Redis\RedisException;
+use Tuxxedo\Redis\RedisInterface;
 use Tuxxedo\Temporal\DurationInterface;
 
 class RedisCacheDriver implements CacheDriverInterface
 {
     private const string NAME = 'redis';
     private const int SCAN_BATCH = 1000;
-    private const int PX_LIMIT = 2_147_483_647;
 
     public readonly string $namespace;
-    private ?\Redis $redis = null;
+    private readonly RedisInterface $redis;
 
     /**
      * @throws CacheException
@@ -35,11 +37,23 @@ class RedisCacheDriver implements CacheDriverInterface
     public function __construct(
         public readonly RedisCacheDriverConfigInterface $config,
     ) {
-        if (!\extension_loaded('redis')) {
+        try {
+            $this->redis = new Redis(
+                host: $config->host,
+                port: $config->port,
+                database: $config->database,
+                username: $config->username,
+                password: $config->password,
+                timeout: $config->timeout,
+                persistent: $config->persistent,
+                tls: $config->tls,
+                tlsVerifyPeer: $config->tlsVerifyPeer,
+            );
+        } catch (RedisException $exception) {
             // @codeCoverageIgnoreStart
             throw CacheException::fromDriverUnavailable(
                 driver: self::NAME,
-                reason: 'ext-redis is not loaded',
+                reason: $exception->getMessage(),
             );
             // @codeCoverageIgnoreEnd
         }
@@ -67,82 +81,18 @@ class RedisCacheDriver implements CacheDriverInterface
     /**
      * @throws CacheException
      */
-    private function redis(): \Redis
+    private function redis(): RedisInterface
     {
-        return $this->redis ??= $this->connect();
-    }
-
-    /**
-     * @throws CacheException
-     */
-    private function connect(): \Redis
-    {
-        $config = $this->config;
-        $redis = new \Redis();
-        $host = $config->tls ? 'tls://' . $config->host : $config->host;
-        $context = $config->tls
-            ? [
-                'stream' => [
-                    'verify_peer' => $config->tlsVerifyPeer,
-                    'verify_peer_name' => $config->tlsVerifyPeer,
-                ],
-            ]
-            : null;
-
         try {
-            $connected = $config->persistent
-                ? @$redis->pconnect($host, $config->port, $config->timeout, null, 0, 0.0, $context)
-                : @$redis->connect($host, $config->port, $config->timeout, null, 0, 0.0, $context);
-
-            if ($connected !== true) {
-                // @codeCoverageIgnoreStart
-                throw CacheException::fromDriverUnavailable(
-                    driver: self::NAME,
-                    reason: 'unable to connect to ' . $config->host . ':' . $config->port,
-                );
-                // @codeCoverageIgnoreEnd
-            }
-
-            if ($config->password !== null) {
-                $credentials = $config->username !== null
-                    ? [
-                        $config->username,
-                        $config->password,
-                    ]
-                    : $config->password;
-
-                if ($redis->auth($credentials) !== true) {
-                    // @codeCoverageIgnoreStart
-                    throw CacheException::fromDriverUnavailable(
-                        driver: self::NAME,
-                        reason: 'authentication failed',
-                    );
-                    // @codeCoverageIgnoreEnd
-                }
-            }
-
-            if ($config->database !== 0 && $redis->select($config->database) !== true) {
-                throw CacheException::fromDriverUnavailable(
-                    driver: self::NAME,
-                    reason: 'unable to select database ' . $config->database,
-                );
-            }
-
-            $redis->setOption(\Redis::OPT_SCAN, \Redis::SCAN_RETRY);
-        } catch (\RedisException $exception) {
+            $this->redis->connect();
+        } catch (RedisException $exception) {
             throw CacheException::fromDriverUnavailable(
                 driver: self::NAME,
                 reason: $exception->getMessage(),
             );
         }
 
-        return $redis;
-    }
-
-    private function ttlMilliseconds(
-        DurationInterface $ttl,
-    ): int {
-        return $ttl->seconds * 1000 + \intdiv($ttl->nanoseconds + 999_999, 1_000_000);
+        return $this->redis;
     }
 
     /**
@@ -195,29 +145,6 @@ class RedisCacheDriver implements CacheDriverInterface
     }
 
     /**
-     * @param array<string|int, mixed> $options
-     * @return array<string|int, mixed>
-     */
-    private function withTtl(
-        array $options,
-        ?DurationInterface $ttl,
-    ): array {
-        if ($ttl === null) {
-            return $options;
-        }
-
-        $milliseconds = $this->ttlMilliseconds($ttl);
-
-        if ($milliseconds <= self::PX_LIMIT) {
-            $options['px'] = $milliseconds;
-        } else {
-            $options['ex'] = \intdiv($milliseconds + 999, 1000);
-        }
-
-        return $options;
-    }
-
-    /**
      * @throws CacheException
      */
     private function incrementBy(
@@ -229,58 +156,39 @@ class RedisCacheDriver implements CacheDriverInterface
         $redis = $this->redis();
         $fullKey = $this->namespace . $key;
 
-        $redis->clearLastError();
-
-        if ($ttl === null) {
-            $result = $redis->incrBy($fullKey, $delta);
-        } else {
-            $redis->multi();
-            $redis->set(
-                $fullKey,
-                '0',
-                $this->withTtl(
-                    [
-                        'nx',
-                    ],
-                    $ttl,
-                ),
+        try {
+            return $redis->increment(
+                key: $fullKey,
+                by: $delta,
+                ttl: $ttl,
             );
+        } catch (RedisException $exception) {
+            $current = $redis->get($fullKey);
 
-            $redis->incrBy($fullKey, $delta);
+            if (\is_string($current)) {
+                if (\preg_match('/\A-?[0-9]+\z/', $current) === 1) {
+                    throw CacheException::fromCounterOverflow(
+                        key: $key,
+                        operation: $operation,
+                    );
+                }
 
-            $results = $redis->exec();
-            $result = \is_array($results) ? ($results[1] ?? false) : false;
-        }
-
-        if (\is_int($result)) {
-            return $result;
-        }
-
-        $current = $redis->get($fullKey);
-
-        if (\is_string($current)) {
-            if (\preg_match('/\A-?[0-9]+\z/', $current) === 1) {
-                throw CacheException::fromCounterOverflow(
+                throw CacheException::fromTypeMismatch(
                     key: $key,
-                    operation: $operation,
+                    expected: 'int',
+                    actual: 'a non-integer value',
                 );
             }
 
-            throw CacheException::fromTypeMismatch(
+            // @codeCoverageIgnoreStart
+            throw CacheException::fromDriverFailure(
+                driver: self::NAME,
+                operation: $operation,
                 key: $key,
-                expected: 'int',
-                actual: 'a non-integer value',
+                reason: $exception->getMessage(),
             );
+            // @codeCoverageIgnoreEnd
         }
-
-        // @codeCoverageIgnoreStart
-        throw CacheException::fromDriverFailure(
-            driver: self::NAME,
-            operation: $operation,
-            key: $key,
-            reason: $redis->getLastError(),
-        );
-        // @codeCoverageIgnoreEnd
     }
 
     /**
@@ -298,7 +206,7 @@ class RedisCacheDriver implements CacheDriverInterface
     ): mixed {
         try {
             return $callback();
-        } catch (\RedisException $exception) {
+        } catch (RedisException $exception) {
             // @codeCoverageIgnoreStart
             throw CacheException::fromDriverError(
                 driver: self::NAME,
@@ -319,7 +227,7 @@ class RedisCacheDriver implements CacheDriverInterface
             callback: function () use ($key): int|float|string|bool|array|object|null {
                 $payload = $this->redis()->get($this->namespace . $key);
 
-                if (!\is_string($payload)) {
+                if ($payload === null) {
                     return null;
                 }
 
@@ -337,11 +245,7 @@ class RedisCacheDriver implements CacheDriverInterface
         return $this->guard(
             operation: 'check',
             key: $key,
-            callback: function () use ($key): bool {
-                $count = $this->redis()->exists($this->namespace . $key);
-
-                return \is_int($count) && $count > 0;
-            },
+            callback: fn (): bool => $this->redis()->exists($this->namespace . $key),
         );
     }
 
@@ -350,32 +254,17 @@ class RedisCacheDriver implements CacheDriverInterface
         int|float|string|bool|array|object $value,
         ?DurationInterface $ttl,
     ): void {
-        $stored = $this->guard(
+        $this->guard(
             operation: 'store',
             key: $key,
-            callback: function () use ($key, $value, $ttl): mixed {
-                $redis = $this->redis();
-
-                $redis->clearLastError();
-
-                return $redis->set(
-                    $this->namespace . $key,
-                    $this->encode($value),
-                    $this->withTtl([], $ttl),
+            callback: function () use ($key, $value, $ttl): void {
+                $this->redis()->set(
+                    key: $this->namespace . $key,
+                    value: $this->encode($value),
+                    ttl: $ttl,
                 );
             },
         );
-
-        if ($stored !== true) {
-            // @codeCoverageIgnoreStart
-            throw CacheException::fromDriverFailure(
-                driver: self::NAME,
-                operation: 'store',
-                key: $key,
-                reason: $this->redis()->getLastError(),
-            );
-            // @codeCoverageIgnoreEnd
-        }
     }
 
     #[\NoDiscard]
@@ -387,16 +276,11 @@ class RedisCacheDriver implements CacheDriverInterface
         return $this->guard(
             operation: 'add',
             key: $key,
-            callback: fn (): bool => $this->redis()->set(
-                $this->namespace . $key,
-                $this->encode($value),
-                $this->withTtl(
-                    [
-                        'nx',
-                    ],
-                    $ttl,
-                ),
-            ) === true,
+            callback: fn (): bool => $this->redis()->add(
+                key: $this->namespace . $key,
+                value: $this->encode($value),
+                ttl: $ttl,
+            ),
         );
     }
 
@@ -440,7 +324,7 @@ class RedisCacheDriver implements CacheDriverInterface
         $this->guard(
             operation: 'remove',
             key: $key,
-            callback: fn (): mixed => $this->redis()->unlink($this->namespace . $key),
+            callback: fn (): int => $this->redis()->unlink($this->namespace . $key),
         );
     }
 
@@ -453,15 +337,10 @@ class RedisCacheDriver implements CacheDriverInterface
             callback: function () use ($prefix): void {
                 $redis = $this->redis();
                 $pattern = \addcslashes($this->namespace . $prefix, '*?[]\\') . '*';
-                $iterator = null;
 
-                do {
-                    $keys = $redis->scan($iterator, $pattern, self::SCAN_BATCH);
-
-                    if (\is_array($keys) && $keys !== []) {
-                        $redis->unlink($keys);
-                    }
-                } while ($iterator > 0);
+                foreach ($redis->scan($pattern, self::SCAN_BATCH) as $keys) {
+                    $redis->unlink(...$keys);
+                }
             },
         );
     }

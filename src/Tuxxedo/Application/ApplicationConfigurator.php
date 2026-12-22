@@ -28,6 +28,7 @@ use Tuxxedo\Http\Kernel\ErrorHandlerInterface;
 use Tuxxedo\Http\Kernel\Kernel;
 use Tuxxedo\Http\Kernel\KernelInterface;
 use Tuxxedo\Http\Request\Middleware\MiddlewareInterface;
+use Tuxxedo\Http\Request\Middleware\RedisSession;
 use Tuxxedo\Http\Response\ResponseEmitter;
 use Tuxxedo\Http\Response\ResponseEmitterInterface;
 use Tuxxedo\Http\Url\Url;
@@ -36,6 +37,9 @@ use Tuxxedo\Http\Url\UrlInterface;
 use Tuxxedo\Router\DynamicRouter;
 use Tuxxedo\Router\RouterInterface;
 use Tuxxedo\Router\StaticRouter;
+use Tuxxedo\Session\Adapter\RedisSessionAdapter;
+use Tuxxedo\Session\Config\RedisSessionConfigInterface;
+use Tuxxedo\Session\SessionException;
 
 class ApplicationConfigurator extends AbstractConfigurator implements ApplicationConfiguratorInterface
 {
@@ -52,6 +56,8 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
      * @var list<string>
      */
     public private(set) array $routeFiles = [];
+
+    public private(set) bool $useRedisSession = false;
 
     final public function __construct(
         public private(set) string $appName = '',
@@ -241,6 +247,20 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
         return $this;
     }
 
+    public function withRedisSession(): self
+    {
+        $this->useRedisSession = true;
+
+        return $this;
+    }
+
+    public function withDefaultSession(): self
+    {
+        $this->useRedisSession = false;
+
+        return $this;
+    }
+
     public function build(): KernelInterface
     {
         $container = $this->container ?? new Container();
@@ -299,6 +319,7 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
         $this->registerHttpClient($container);
         $this->registerCache($container);
         $this->registerLogger($container);
+        $this->registerSession($container);
 
         $container->singletonLazy(
             KernelInterface::class,
@@ -325,7 +346,13 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
                         'appVersion' => $this->appVersion,
                         'appEnvironment' => $this->appEnvironment,
                         'appUrl' => $this->appUrl,
-                        'middleware' => self::narrowMiddleware($container, $this->middleware),
+                        'middleware' => self::narrowMiddleware(
+                            $container,
+                            [
+                                ...$this->internalMiddleware(),
+                                ...$this->middleware,
+                            ],
+                        ),
                         'exceptionHandlers' => self::narrowExceptionHandlers($container, $this->exceptionHandlers),
                         'defaultExceptionHandlers' => self::narrowErrorHandlers($container, $defaultExceptionHandlers),
                     ],
@@ -338,6 +365,41 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
         $this->loadServiceFiles($container);
 
         return $kernel;
+    }
+
+    /**
+     * @return list<class-string<MiddlewareInterface>>
+     */
+    private function internalMiddleware(): array
+    {
+        if (!$this->useRedisSession) {
+            return [];
+        }
+
+        return [
+            RedisSession::class,
+        ];
+    }
+
+    private function registerSession(
+        ContainerInterface $container,
+    ): void {
+        if (!$this->useRedisSession) {
+            return;
+        }
+
+        $container->singletonLazy(
+            RedisSessionAdapter::class,
+            static function (ContainerInterface $container): RedisSessionAdapter {
+                if (!$container->isBound(RedisSessionConfigInterface::class)) {
+                    throw SessionException::fromMissingConfig();
+                }
+
+                return RedisSessionAdapter::createFromConfig(
+                    config: $container->resolve(RedisSessionConfigInterface::class),
+                );
+            },
+        );
     }
 
     /**
@@ -363,7 +425,7 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
 
         foreach ($middleware as $entry) {
             $narrowed[] = \is_string($entry)
-                ? static fn (): MiddlewareInterface => $container->resolve($entry)
+                ? static fn (): MiddlewareInterface => /** @var MiddlewareInterface */$container->resolve($entry)
                 : $entry;
         }
 
@@ -382,7 +444,7 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
 
         foreach ($handlers as $handler) {
             $narrowed[] = \is_string($handler)
-                ? static fn (): ErrorHandlerInterface => $container->resolve($handler)
+                ? static fn (): ErrorHandlerInterface => /** @var ErrorHandlerInterface */ $container->resolve($handler)
                 : $handler;
         }
 

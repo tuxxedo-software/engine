@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Unit\Application;
 
 use Fixture\Application\ApplicationConfigurator\ServiceMarker;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Support\Cache\InMemoryCacheDriver;
 use Support\Cache\InMemoryCacheDriverConfig;
@@ -54,6 +55,7 @@ use Tuxxedo\Http\Kernel\DispatcherInterface;
 use Tuxxedo\Http\Kernel\ErrorHandlerInterface;
 use Tuxxedo\Http\Kernel\KernelInterface;
 use Tuxxedo\Http\Request\Middleware\MiddlewareInterface;
+use Tuxxedo\Http\Request\Middleware\RedisSession;
 use Tuxxedo\Http\Request\RequestInterface;
 use Tuxxedo\Http\Response\Response;
 use Tuxxedo\Http\Response\ResponseEmitterInterface;
@@ -74,6 +76,10 @@ use Tuxxedo\Router\RouteDiscoverer;
 use Tuxxedo\Router\RouterInterface;
 use Tuxxedo\Router\StaticRouter;
 use Tuxxedo\Serializer\ArraySerializer;
+use Tuxxedo\Session\Adapter\RedisSessionAdapter;
+use Tuxxedo\Session\Config\RedisSessionConfig;
+use Tuxxedo\Session\SessionAdapterInterface;
+use Tuxxedo\Session\SessionException;
 use Tuxxedo\View\Lumi\LumiConfigurator;
 use Tuxxedo\View\Lumi\LumiConfiguratorInterface;
 use Tuxxedo\View\ViewRenderInterface;
@@ -689,6 +695,104 @@ class ApplicationConfiguratorTest extends TestCase
         $result = $configurator->withoutMiddleware();
 
         self::assertSame($configurator, $result);
+    }
+
+    public function testWithRedisSessionEnablesRedisSessionAndReturnsFluentSelf(): void
+    {
+        $configurator = $this->makeMinimalConfigurator();
+        $result = $configurator->withRedisSession();
+
+        self::assertSame($configurator, $result);
+        self::assertTrue($configurator->useRedisSession);
+    }
+
+    public function testWithDefaultSessionDisablesRedisSessionAndReturnsFluentSelf(): void
+    {
+        $configurator = $this->makeMinimalConfigurator()
+            ->withRedisSession();
+
+        $result = $configurator->withDefaultSession();
+
+        self::assertSame($configurator, $result);
+        self::assertFalse($configurator->useRedisSession);
+    }
+
+    public function testBuildPrependsRedisSessionMiddlewareToAppMiddleware(): void
+    {
+        $middleware = new RecordingMiddleware();
+
+        $kernel = $this->makeMinimalConfigurator()
+            ->withMiddleware(
+                middleware: $middleware,
+            )
+            ->withRedisSession()
+            ->build();
+
+        self::assertCount(2, $kernel->middleware);
+        self::assertInstanceOf(\Closure::class, $kernel->middleware[0]);
+        self::assertSame($middleware, $kernel->middleware[1]);
+    }
+
+    public function testWithoutMiddlewareKeepsRedisSessionMiddleware(): void
+    {
+        $kernel = $this->makeMinimalConfigurator()
+            ->withRedisSession()
+            ->withMiddleware(
+                middleware: new RecordingMiddleware(),
+            )
+            ->withoutMiddleware()
+            ->build();
+
+        self::assertCount(1, $kernel->middleware);
+        self::assertInstanceOf(\Closure::class, $kernel->middleware[0]);
+    }
+
+    public function testBuildWithDefaultSessionAttachesNoSessionMiddleware(): void
+    {
+        $kernel = $this->makeMinimalConfigurator()
+            ->withRedisSession()
+            ->withDefaultSession()
+            ->build();
+
+        self::assertSame([], $kernel->middleware);
+    }
+
+    #[RequiresPhpExtension('redis')]
+    public function testBuildRegistersRedisSessionAdapterAndMiddleware(): void
+    {
+        $configurator = $this->makeMinimalConfigurator()
+            ->withRedisSession();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        $container->singleton(
+            new RedisSessionConfig(),
+        );
+
+        $kernel = $configurator->build();
+        $adapter = $container->resolve(SessionAdapterInterface::class);
+        $middleware = $kernel->middleware[0];
+
+        self::assertInstanceOf(RedisSessionAdapter::class, $adapter);
+        self::assertSame($adapter, $container->resolve(RedisSessionAdapter::class));
+        self::assertInstanceOf(\Closure::class, $middleware);
+        self::assertInstanceOf(RedisSession::class, $middleware());
+    }
+
+    public function testBuildThrowsOnRedisSessionWithoutConfig(): void
+    {
+        $configurator = $this->makeMinimalConfigurator()
+            ->withRedisSession();
+
+        $configurator->build();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        self::expectException(SessionException::class);
+
+        $container->resolve(RedisSessionAdapter::class);
     }
 
     public function testWithExceptionHandlerKeepsInstanceAsIs(): void

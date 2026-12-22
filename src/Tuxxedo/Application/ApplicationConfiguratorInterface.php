@@ -82,6 +82,10 @@ interface ApplicationConfiguratorInterface extends AbstractConfiguratorInterface
         get;
     }
 
+    public bool $useRedisSession {
+        get;
+    }
+
     public function withAppName(
         string $name,
     ): self;
@@ -119,6 +123,10 @@ interface ApplicationConfiguratorInterface extends AbstractConfiguratorInterface
     public function withMiddleware(
         \Closure|string|MiddlewareInterface $middleware,
     ): self;
+
+    public function withRedisSession(): self;
+
+    public function withDefaultSession(): self;
 
     public function withoutExceptionHandlers(): self;
 
