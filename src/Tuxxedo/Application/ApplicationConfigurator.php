@@ -425,7 +425,7 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
 
         foreach ($middleware as $entry) {
             $narrowed[] = \is_string($entry)
-                ? static fn (): MiddlewareInterface => /** @var MiddlewareInterface */$container->resolve($entry)
+                ? static fn (): MiddlewareInterface => /** @var MiddlewareInterface */ $container->resolve($entry)
                 : $entry;
         }
 

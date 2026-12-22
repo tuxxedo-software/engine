@@ -212,11 +212,33 @@ class Config implements ConfigInterface
         array $typedConfigs,
         array $deferredArrayClosures,
     ): void {
+        $entries = [];
+
         foreach (\array_keys($typedConfigs) as $interfaceName) {
+            $object = $container->resolve($interfaceName);
+            $class = new \ReflectionClass($object);
+            $namespace = self::readConfigNamespace($class);
+
+            if ($namespace !== null) {
+                $entries[] = [
+                    'object' => $object,
+                    'class' => $class,
+                    'namespace' => $namespace,
+                ];
+            }
+        }
+
+        \usort(
+            $entries,
+            static fn (array $left, array $right): int => \substr_count($left['namespace'], '.') <=> \substr_count($right['namespace'], '.'),
+        );
+
+        foreach ($entries as $entry) {
             self::flattenTypedConfig(
-                container: $container,
                 directives: $directives,
-                interfaceName: $interfaceName,
+                object: $entry['object'],
+                class: $entry['class'],
+                namespace: $entry['namespace'],
             );
         }
 
@@ -239,21 +261,14 @@ class Config implements ConfigInterface
 
     /**
      * @param array<mixed> $directives
-     * @param class-string $interfaceName
+     * @param \ReflectionClass<object> $class
      */
     private static function flattenTypedConfig(
-        ContainerInterface $container,
         array &$directives,
-        string $interfaceName,
+        object $object,
+        \ReflectionClass $class,
+        string $namespace,
     ): void {
-        $object = $container->resolve($interfaceName);
-        $class = new \ReflectionClass($object);
-        $namespace = self::readConfigNamespace($class);
-
-        if ($namespace === null) {
-            return;
-        }
-
         $values = [];
 
         foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {

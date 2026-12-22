@@ -266,4 +266,20 @@ class ConfigTest extends TestCase
 
         Config::createFromDirectory(new Container(), self::LOADER . '/LeafCollision');
     }
+
+    public function testCreateFromDirectoryFlattensChildNamespaceLoadedBeforeParent(): void
+    {
+        $config = Config::createFromDirectory(new Container(), self::LOADER . '/NestedNamespaceChildFirst');
+
+        self::assertSame('parent-value', $config->path('family.name'));
+        self::assertSame('child-value', $config->path('family.child.label'));
+    }
+
+    public function testCreateFromDirectoryFlattensChildNamespaceLoadedAfterParent(): void
+    {
+        $config = Config::createFromDirectory(new Container(), self::LOADER . '/NestedNamespaceParentFirst');
+
+        self::assertSame('parent-value', $config->path('family.name'));
+        self::assertSame('child-value', $config->path('family.child.label'));
+    }
 }
