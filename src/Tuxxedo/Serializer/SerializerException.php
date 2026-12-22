@@ -134,13 +134,13 @@ class SerializerException extends Exception
     /**
      * @param class-string $className
      */
-    public static function fromCsvNestedValue(
+    public static function fromTabularNestedValue(
         string $className,
         string $property,
     ): self {
         return new self(
             message: \sprintf(
-                'Property "%s::$%s" holds a list or map, which cannot be written to a CSV cell',
+                'Property "%s::$%s" holds a list or map, which cannot be written to a cell',
                 $className,
                 $property,
             ),
@@ -218,6 +218,90 @@ class SerializerException extends Exception
     {
         return new self(
             message: 'Invalid value, expected a period in the format "start/end"',
+        );
+    }
+
+    public static function fromXlsxSheetName(
+        string $name,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid XLSX sheet name "%s": it must be 1 to 31 characters without []:*?/\\ and must not start or end with an apostrophe',
+                $name,
+            ),
+        );
+    }
+
+    public static function fromXlsxSheetIndex(
+        int $index,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid XLSX sheet index %d: it must not be negative',
+                $index,
+            ),
+        );
+    }
+
+    public static function fromXlsxRange(
+        string $range,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid XLSX cell range "%s": expected a range such as "B2:F100" with the start before the end',
+                $range,
+            ),
+        );
+    }
+
+    public static function fromXlsxMixedClasses(
+        string $expected,
+        string $actual,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Unable to write "%s" to an XLSX sheet of "%s": every value must be of the same class',
+                $actual,
+                $expected,
+            ),
+        );
+    }
+
+    /**
+     * @codeCoverageIgnore
+     */
+    public static function fromXlsxTooLarge(
+        string $name,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Unable to write "%s": XLSX parts and workbooks are limited to 4 GiB',
+                $name,
+            ),
+        );
+    }
+
+    /**
+     * @codeCoverageIgnore
+     */
+    public static function fromXlsxCompression(
+        string $name,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Unable to compress or decompress "%s"',
+                $name,
+            ),
+        );
+    }
+
+    /**
+     * @codeCoverageIgnore
+     */
+    public static function fromXlsxTemporaryFile(): self
+    {
+        return new self(
+            message: 'Unable to create a temporary file for reading the XLSX sheet',
         );
     }
 }

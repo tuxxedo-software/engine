@@ -1,0 +1,597 @@
+<?php
+
+/**
+ * Tuxxedo Engine
+ *
+ * This file is part of the Tuxxedo Engine framework and is licensed under
+ * the MIT license.
+ *
+ * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
+ */
+
+declare(strict_types=1);
+
+namespace Unit\Serializer;
+
+use Fixture\Serializer\Address;
+use Fixture\Serializer\Contact;
+use Fixture\Serializer\Delivery;
+use Fixture\Serializer\EmptyObject;
+use Fixture\Serializer\Parcel;
+use Fixture\Serializer\Status;
+use PHPUnit\Framework\TestCase;
+use Tuxxedo\Container\Container;
+use Tuxxedo\Serializer\SerializerException;
+use Tuxxedo\Serializer\SerializerInputException;
+use Tuxxedo\Serializer\SerializerManager;
+use Tuxxedo\Serializer\Xlsx\ZipReader;
+use Tuxxedo\Serializer\XlsxErrorCells;
+use Tuxxedo\Serializer\XlsxSerializer;
+use Tuxxedo\Temporal\Instant;
+use Tuxxedo\Temporal\LocalDate;
+use Tuxxedo\Temporal\LocalTime;
+use Tuxxedo\Validator\Validator;
+
+class XlsxSerializerTest extends TestCase
+{
+    private const string FIXTURES = __DIR__ . '/../../Fixture/Serializer/Xlsx';
+
+    private function serializer(
+        string $sheetName = 'Sheet1',
+        string|int|null $sheet = null,
+        ?string $range = null,
+        bool $skipEmptyCells = false,
+        XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
+    ): XlsxSerializer {
+        return new XlsxSerializer(
+            validator: new Validator(new Container()),
+            sheetName: $sheetName,
+            sheet: $sheet,
+            range: $range,
+            skipEmptyCells: $skipEmptyCells,
+            errorCells: $errorCells,
+        );
+    }
+
+    private static function fixture(
+        string $name,
+    ): string {
+        return (string) \file_get_contents(self::FIXTURES . '/' . $name);
+    }
+
+    private static function part(
+        string $xlsx,
+        string $name,
+    ): string {
+        $stream = \fopen('php://memory', 'r+');
+
+        self::assertIsResource($stream);
+
+        \fwrite($stream, $xlsx);
+
+        return (new ZipReader($stream))->contents($name);
+    }
+
+    private static function text(
+        string $reference,
+        string $value,
+    ): string {
+        return '<c r="' . $reference . '" t="inlineStr"><is><t xml:space="preserve">' . $value . '</t></is></c>';
+    }
+
+    private static function delivery(): Delivery
+    {
+        return new Delivery(
+            id: 1,
+            label: 'Box',
+            weight: 2.5,
+            signed: true,
+            status: Status::BLOCKED,
+            day: LocalDate::of(
+                year: 2026,
+                month: 12,
+                day: 22,
+            ),
+            window: LocalTime::of(
+                hour: 12,
+            ),
+            at: Instant::parse('2026-12-22T12:00:00Z'),
+            address: new Address('Main 1', 'Prague'),
+        );
+    }
+
+    public function testEncodeWritesTypedCells(): void
+    {
+        $header = '';
+        $columns = [
+            'id',
+            'label',
+            'weight',
+            'signed',
+            'status',
+            'day',
+            'window',
+            'at',
+            'address.street',
+            'address.city',
+            'note',
+        ];
+
+        foreach ($columns as $index => $column) {
+            $header .= self::text(\chr(65 + $index) . '1', $column);
+        }
+
+        self::assertSame(
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+            . '<row r="1">' . $header . '</row>'
+            . '<row r="2">'
+            . '<c r="A2"><v>1</v></c>'
+            . self::text('B2', 'Box')
+            . '<c r="C2"><v>2.5</v></c>'
+            . '<c r="D2" t="b"><v>1</v></c>'
+            . self::text('E2', 'blocked')
+            . '<c r="F2" s="1"><v>46378</v></c>'
+            . '<c r="G2" s="2"><v>0.5</v></c>'
+            . '<c r="H2" s="3"><v>46378.5</v></c>'
+            . self::text('I2', 'Main 1')
+            . self::text('J2', 'Prague')
+            . '</row>'
+            . '</sheetData></worksheet>',
+            self::part(
+                xlsx: $this->serializer()->encode(
+                    [
+                        self::delivery(),
+                    ],
+                ),
+                name: 'xl/worksheets/sheet1.xml',
+            ),
+        );
+    }
+
+    public function testEncodeWritesTheSheetName(): void
+    {
+        self::assertStringContainsString(
+            '<sheet name="Q4 &amp; more" sheetId="1" r:id="rId1"/>',
+            self::part(
+                xlsx: $this->serializer(
+                    sheetName: 'Q4 & more',
+                )->encode([]),
+                name: 'xl/workbook.xml',
+            ),
+        );
+    }
+
+    public function testEncodeEscapesTextAndControlCharacters(): void
+    {
+        self::assertStringContainsString(
+            self::text('B2', 'A_x005F_x0041__x0001_&lt;&amp;&gt;'),
+            self::part(
+                xlsx: $this->serializer()->encode(
+                    [
+                        new Parcel(
+                            id: 1,
+                            label: "A_x0041_\x01<&>",
+                        ),
+                    ],
+                ),
+                name: 'xl/worksheets/sheet1.xml',
+            ),
+        );
+    }
+
+    public function testEncodeWritesDatesBefore1900AsText(): void
+    {
+        self::assertStringContainsString(
+            self::text('C2', '1899-12-31'),
+            self::part(
+                xlsx: $this->serializer()->encode(
+                    [
+                        new Parcel(
+                            id: 1,
+                            label: 'Old',
+                            shippedOn: LocalDate::of(
+                                year: 1899,
+                                month: 12,
+                                day: 31,
+                            ),
+                        ),
+                    ],
+                ),
+                name: 'xl/worksheets/sheet1.xml',
+            ),
+        );
+    }
+
+    public function testEncodeStreamYieldsTheSameWorkbookAsEncode(): void
+    {
+        $serializer = $this->serializer();
+        $chunks = \iterator_to_array(
+            iterator: $serializer->encodeStream(
+                [
+                    self::delivery(),
+                ],
+            ),
+            preserve_keys: false,
+        );
+
+        self::assertGreaterThan(1, \sizeof($chunks));
+        self::assertSame(
+            $serializer->encode(
+                [
+                    self::delivery(),
+                ],
+            ),
+            \implode('', $chunks),
+        );
+    }
+
+    public function testEncodeRejectsMixedClasses(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('every value must be of the same class');
+
+        $this->serializer()->encode(
+            [
+                new Parcel(
+                    id: 1,
+                    label: 'Box',
+                ),
+                new Address('Main 1', 'Prague'),
+            ],
+        );
+    }
+
+    public function testEncodeRejectsNonFiniteNumbers(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('a finite number');
+
+        $this->serializer()->encode(
+            [
+                new Parcel(
+                    id: 1,
+                    label: 'Box',
+                    weight: \INF,
+                ),
+            ],
+        );
+    }
+
+    public function testRoundTrip(): void
+    {
+        $deliveries = [
+            self::delivery(),
+            new Delivery(
+                id: 2,
+                label: "Crate_x0041_\x01<&>",
+                weight: 0.25,
+                signed: false,
+                status: Status::ACTIVE,
+                day: LocalDate::of(
+                    year: 1899,
+                    month: 12,
+                    day: 31,
+                ),
+                window: LocalTime::of(
+                    hour: 18,
+                    minute: 30,
+                ),
+                at: Instant::parse('1999-01-02T03:04:05Z'),
+                note: 'fragile',
+            ),
+        ];
+
+        $serializer = $this->serializer();
+
+        self::assertEquals($deliveries, $serializer->decode($serializer->encode($deliveries), Delivery::class));
+    }
+
+    public function testEmptyWorkbookRoundTripsToNothing(): void
+    {
+        $serializer = $this->serializer();
+
+        self::assertSame([], $serializer->decode($serializer->encode([]), Contact::class));
+    }
+
+    public function testDecodeReadsTheFirstSheetByDefault(): void
+    {
+        self::assertSame([], $this->serializer()->decode(self::fixture('workbook.xlsx'), Parcel::class));
+    }
+
+    public function testDecodeReadsANamedSheetInsideARange(): void
+    {
+        self::assertEquals(
+            [
+                new Parcel(
+                    id: 1,
+                    label: 'Box',
+                    shippedOn: LocalDate::of(
+                        year: 2026,
+                        month: 12,
+                        day: 22,
+                    ),
+                    note: 'fragile',
+                    weight: 2.5,
+                    fragile: true,
+                ),
+                new Parcel(
+                    id: 2,
+                    label: 'Crate!',
+                    shippedOn: LocalDate::of(
+                        year: 2026,
+                        month: 12,
+                        day: 23,
+                    ),
+                    weight: 10.0,
+                    fragile: false,
+                ),
+                new Parcel(
+                    id: 3,
+                    label: 'Pallet',
+                    shippedOn: LocalDate::of(
+                        year: 2026,
+                        month: 12,
+                        day: 24,
+                    ),
+                ),
+            ],
+            $this->serializer(
+                sheet: 'Shipments',
+                range: 'E5:J9',
+                errorCells: XlsxErrorCells::EMPTY,
+            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+        );
+    }
+
+    public function testDecodeReadsASheetByIndex(): void
+    {
+        $parcels = $this->serializer(
+            sheet: 1,
+            range: 'A3:Z100',
+            skipEmptyCells: true,
+            errorCells: XlsxErrorCells::EMPTY,
+        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+
+        self::assertCount(4, $parcels);
+        self::assertSame('Beyond', $parcels[3]->label);
+    }
+
+    public function testDecodeSkippingEmptyCellsSkipsRowsEmptyInsideTheRange(): void
+    {
+        self::assertCount(
+            3,
+            $this->serializer(
+                sheet: 'Shipments',
+                range: 'F2:J9',
+                skipEmptyCells: true,
+                errorCells: XlsxErrorCells::EMPTY,
+            )->decode(self::fixture('workbook.xlsx'), EmptyObject::class),
+        );
+    }
+
+    public function testDecodeClipsColumnsToTheRange(): void
+    {
+        self::assertEquals(
+            [
+                new Parcel(
+                    id: 1,
+                    label: 'Box',
+                ),
+            ],
+            $this->serializer(
+                sheet: 'Shipments',
+                range: 'E5:F6',
+            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+        );
+    }
+
+    public function testDecodeWithoutSkippingEmptyCellsNeedsTheHeaderInTheFirstRow(): void
+    {
+        self::assertSame(
+            [],
+            $this->serializer(
+                sheet: 'Shipments',
+                errorCells: XlsxErrorCells::EMPTY,
+            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+        );
+    }
+
+    public function testDecodeSkippingEmptyCellsFindsPaddedData(): void
+    {
+        self::assertEquals(
+            [
+                new Parcel(
+                    id: 7,
+                    label: 'Bag',
+                ),
+            ],
+            $this->serializer(
+                sheet: 'Padded',
+                skipEmptyCells: true,
+            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+        );
+    }
+
+    public function testDecodeThrowsOnErrorCellsByDefault(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('The XLSX cell H7 holds the error #N/A');
+
+        $this->serializer(
+            sheet: 'Shipments',
+            range: 'E5:J9',
+        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+    }
+
+    public function testDecodeHonoursTheDate1904SystemAndCellsWithoutReferences(): void
+    {
+        self::assertEquals(
+            [
+                new Parcel(
+                    id: 9,
+                    label: 'Tube',
+                    shippedOn: LocalDate::of(
+                        year: 2026,
+                        month: 12,
+                        day: 22,
+                    ),
+                ),
+            ],
+            $this->serializer()->decode(self::fixture('date1904.xlsx'), Parcel::class),
+        );
+    }
+
+    public function testDecodeStreamHydratesRowByRow(): void
+    {
+        $stream = \fopen(self::FIXTURES . '/workbook.xlsx', 'rb');
+
+        self::assertIsResource($stream);
+
+        $parcels = \iterator_to_array(
+            $this->serializer(
+                sheet: 'Padded',
+                skipEmptyCells: true,
+            )->decodeStream($stream, Parcel::class),
+        );
+
+        \fclose($stream);
+
+        self::assertEquals(
+            [
+                0 => new Parcel(
+                    id: 7,
+                    label: 'Bag',
+                ),
+            ],
+            $parcels,
+        );
+    }
+
+    public function testDecodeRejectsUnknownSheetNames(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('The XLSX workbook has no sheet named "Missing"');
+
+        $this->serializer(
+            sheet: 'Missing',
+        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+    }
+
+    public function testDecodeRejectsUnknownSheetIndexes(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('The XLSX workbook has no sheet at index 5');
+
+        $this->serializer(
+            sheet: 5,
+        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+    }
+
+    public function testDecodeRejectsMissingSharedStrings(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('cell A1 refers to a shared string that does not exist');
+
+        $this->serializer()->decode(self::fixture('shared-string.xlsx'), Parcel::class);
+    }
+
+    public function testDecodeRejectsDoctypes(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('XML input must not contain a DOCTYPE');
+
+        $this->serializer()->decode(self::fixture('doctype.xlsx'), Parcel::class);
+    }
+
+    public function testDecodeRejectsMalformedSheets(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('Malformed XML input');
+
+        $this->serializer()->decode(self::fixture('malformed.xlsx'), Parcel::class);
+    }
+
+    public function testDecodeRejectsWorkbooksWithoutRelationships(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('the part "xl/workbook.xml" is missing');
+
+        $this->serializer()->decode(self::fixture('no-relationships.xlsx'), Parcel::class);
+    }
+
+    public function testDecodeRejectsSheetsWithoutAPart(): void
+    {
+        self::expectException(SerializerInputException::class);
+        self::expectExceptionMessage('the part "Orphan" is missing');
+
+        $this->serializer()->decode(self::fixture('missing-sheet.xlsx'), Parcel::class);
+    }
+
+    public function testSheetNamesAreValidated(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Invalid XLSX sheet name "a/b"');
+
+        $this->serializer(
+            sheetName: 'a/b',
+        );
+    }
+
+    public function testSheetNamesMustNotStartWithAnApostrophe(): void
+    {
+        self::expectException(SerializerException::class);
+
+        $this->serializer(
+            sheetName: "'quoted",
+        );
+    }
+
+    public function testSheetIndexesMustNotBeNegative(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Invalid XLSX sheet index -1');
+
+        $this->serializer(
+            sheet: -1,
+        );
+    }
+
+    public function testRangesMustBeWellFormed(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Invalid XLSX cell range "B2"');
+
+        $this->serializer(
+            range: 'B2',
+        );
+    }
+
+    public function testRangesMustStartBeforeTheyEnd(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Invalid XLSX cell range "F2:B100"');
+
+        $this->serializer(
+            range: 'F2:B100',
+        );
+    }
+
+    public function testManagerPassesOptionsThrough(): void
+    {
+        $xlsx = new SerializerManager(new Validator(new Container()))->xlsx(
+            sheetName: 'Report',
+            sheet: 'Data',
+            range: 'A1:C10',
+            skipEmptyCells: true,
+            errorCells: XlsxErrorCells::EMPTY,
+        );
+
+        self::assertInstanceOf(XlsxSerializer::class, $xlsx);
+        self::assertSame('Report', $xlsx->sheetName);
+        self::assertSame('Data', $xlsx->sheet);
+        self::assertSame('A1:C10', $xlsx->range);
+        self::assertTrue($xlsx->skipEmptyCells);
+        self::assertSame(XlsxErrorCells::EMPTY, $xlsx->errorCells);
+    }
+}

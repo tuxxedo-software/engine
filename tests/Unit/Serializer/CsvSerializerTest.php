@@ -229,17 +229,32 @@ class CsvSerializerTest extends TestCase
         );
     }
 
-    public function testEncodeWithoutNestedValues(): void
+    public function testEncodeWritesNestedColumnsFromMetadataWithoutNestedValues(): void
     {
         self::assertSame(
-            "id,full_name,phone,active,balance,status,home_address\n" .
-            "2,Bob,,1,0,active,\n",
+            "id,full_name,phone,active,balance,status,home_address.street,home_address.city\n" .
+            "2,Bob,,1,0,active,,\n",
             $this->serializer()->encode(
                 [
                     new Contact(
                         id: 2,
                         fullName: 'Bob',
                     ),
+                ],
+            ),
+        );
+    }
+
+    public function testEncodeUnionsColumnsOfEveryClassInOrder(): void
+    {
+        self::assertSame(
+            "street,city,name,suffixed\n" .
+            "\"Main 1\",Prague,,\n" .
+            ",,Ada,Ada!\n",
+            $this->serializer()->encode(
+                [
+                    new Address('Main 1', 'Prague'),
+                    new ClassicConstructor('Ada'),
                 ],
             ),
         );
@@ -278,8 +293,8 @@ class CsvSerializerTest extends TestCase
 
         self::assertSame(
             "\xEF\xBB\xBF" .
-            "id,full_name,phone,active,balance,status,home_address\n" .
-            "2,Bob,,1,0,active,\n",
+            "id,full_name,phone,active,balance,status,home_address.street,home_address.city\n" .
+            "2,Bob,,1,0,active,,\n",
             $csv,
         );
 

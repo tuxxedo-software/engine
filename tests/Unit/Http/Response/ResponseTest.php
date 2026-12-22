@@ -865,6 +865,54 @@ class ResponseTest extends TestCase
         self::assertSame('/home', $response->headers[0]->value);
     }
 
+    public function testStreamXlsxStreamsTheGeneratorWithTheXlsxContentType(): void
+    {
+        $response = Response::streamXlsx(
+            generator: static function (): \Generator {
+                yield 'PK';
+                yield 'zip';
+            },
+            responseCode: ResponseCode::ACCEPTED,
+        );
+
+        /** @var StreamInterface $body */
+        $body = $response->body;
+
+        self::assertSame(ResponseCode::ACCEPTED, $response->responseCode);
+        self::assertTrue($response->hasHeader('Content-Type'));
+        self::assertFalse($response->hasHeader('Content-Disposition'));
+        self::assertSame('PKzip', $body->getContents());
+
+        foreach ($response->headers as $header) {
+            if (\strcasecmp($header->name, 'Content-Type') === 0) {
+                self::assertSame('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $header->value);
+            }
+        }
+    }
+
+    public function testStreamXlsxSetsDownloadFilenameAndMergesHeaders(): void
+    {
+        $response = Response::streamXlsx(
+            generator: (static function (): \Generator {
+                yield 'PK';
+            })(),
+            filename: 'report.xlsx',
+            headers: [
+                new Header('X-Custom', 'value'),
+            ],
+        );
+
+        $values = [];
+
+        foreach ($response->headers as $header) {
+            $values[$header->name] = $header->value;
+        }
+
+        self::assertSame('attachment; filename="report.xlsx"', $values['Content-Disposition'] ?? null);
+        self::assertSame('value', $values['X-Custom'] ?? null);
+        self::assertSame(ResponseCode::OK, $response->responseCode);
+    }
+
     public function testStreamCsvWithClosureReturnsStreamBody(): void
     {
         $response = Response::streamCsv(

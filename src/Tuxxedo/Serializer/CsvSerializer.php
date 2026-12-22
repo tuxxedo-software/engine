@@ -14,13 +14,14 @@ declare(strict_types=1);
 namespace Tuxxedo\Serializer;
 
 use Tuxxedo\Serializer\Converter\TemporalConverter;
-use Tuxxedo\Serializer\MetaData\ClassMetaData;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Validator\ValidatorInterface;
 
 class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
 {
     private const string BOM = "\xEF\xBB\xBF";
+
+    private readonly TabularMapper $tabular;
 
     /**
      * @throws SerializerException
@@ -56,6 +57,8 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
             metaData: $metaData,
             temporalConverter: $temporalConverter,
         );
+
+        $this->tabular = new TabularMapper($this->metaData);
     }
 
     public function decode(
@@ -101,26 +104,27 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
     ): string {
         $rows = [];
         $columns = [];
+        $classes = [];
 
         foreach ($values as $value) {
-            $row = $this->flatten(
-                data: $this->extractObject($value),
-                metaData: $this->metaData->read($value::class),
-                prefix: '',
-            );
+            $metaData = $this->metaData->read($value::class);
 
-            foreach (\array_keys($row) as $column) {
-                $columns[$column] = true;
+            if (!isset($classes[$value::class])) {
+                $classes[$value::class] = true;
+                $columns += $this->tabular->columns($metaData);
             }
 
-            $rows[] = $row;
+            $rows[] = $this->tabular->flatten(
+                data: $this->extractObject($value),
+                metaData: $metaData,
+            );
         }
 
         if (\sizeof($rows) === 0) {
             return '';
         }
 
-        $header = self::header(\array_map(\strval(...), \array_keys($columns)));
+        $header = \array_map(\strval(...), \array_keys($columns));
         $handle = $this->buffer();
 
         try {
@@ -200,7 +204,7 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
                 );
             }
 
-            yield $index++ => self::unflatten(
+            yield $index++ => $this->tabular->unflatten(
                 header: $header,
                 fields: $fields,
             );
@@ -274,137 +278,6 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
             escape: '',
             eol: "\n",
         );
-    }
-
-    /**
-     * @param array<mixed> $data
-     * @return array<string, mixed>
-     *
-     * @throws SerializerException
-     */
-    private function flatten(
-        array $data,
-        ClassMetaData $metaData,
-        string $prefix,
-    ): array {
-        $row = [];
-
-        foreach ($metaData->properties as $property) {
-            if (!\array_key_exists($property->key, $data)) {
-                continue;
-            }
-
-            $value = $data[$property->key];
-            $column = $prefix . $property->key;
-
-            if (!\is_array($value)) {
-                $row[$column] = $value;
-
-                continue;
-            }
-
-            if (
-                $property->typeName === null ||
-                $property->builtin ||
-                $property->converter !== null ||
-                $property->listOf !== null ||
-                $property->mapOf !== null ||
-                !\class_exists($property->typeName)
-            ) {
-                throw SerializerException::fromCsvNestedValue(
-                    className: $metaData->reflection->name,
-                    property: $property->name,
-                );
-            }
-
-            $row += $this->flatten(
-                data: $value,
-                metaData: $this->metaData->read($property->typeName),
-                prefix: $column . '.',
-            );
-        }
-
-        return $row;
-    }
-
-    /**
-     * @param list<string|null> $header
-     * @param list<string|null> $fields
-     * @return array<mixed>
-     */
-    private static function unflatten(
-        array $header,
-        array $fields,
-    ): array {
-        $row = [];
-
-        foreach ($header as $index => $column) {
-            $value = $fields[$index];
-
-            if ($value === null || $value === '') {
-                continue;
-            }
-
-            $row = self::assign(
-                target: $row,
-                segments: \explode('.', (string) $column),
-                value: $value,
-            );
-        }
-
-        return $row;
-    }
-
-    /**
-     * @param array<mixed> $target
-     * @param non-empty-list<string> $segments
-     * @return array<mixed>
-     */
-    private static function assign(
-        array $target,
-        array $segments,
-        string $value,
-    ): array {
-        $segment = \array_shift($segments);
-
-        if (\sizeof($segments) === 0) {
-            $target[$segment] = $value;
-
-            return $target;
-        }
-
-        $child = $target[$segment] ?? [];
-        $target[$segment] = self::assign(
-            target: \is_array($child)
-                ? $child
-                : [],
-            segments: $segments,
-            value: $value,
-        );
-
-        return $target;
-    }
-
-    /**
-     * @param list<string> $columns
-     * @return list<string>
-     */
-    private static function header(
-        array $columns,
-    ): array {
-        $header = [];
-
-        foreach ($columns as $column) {
-            foreach ($columns as $other) {
-                if (\str_starts_with($other, $column . '.')) {
-                    continue 2;
-                }
-            }
-
-            $header[] = $column;
-        }
-
-        return $header;
     }
 
     /**

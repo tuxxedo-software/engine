@@ -90,4 +90,26 @@ class SerializerManager implements SerializerManagerInterface
             metaData: $this->metaData,
         );
     }
+
+    public function xlsx(
+        bool $skipUnknownKeys = true,
+        bool $skipValidation = false,
+        string $sheetName = 'Sheet1',
+        string|int|null $sheet = null,
+        ?string $range = null,
+        bool $skipEmptyCells = false,
+        XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
+    ): XlsxSerializerInterface {
+        return new XlsxSerializer(
+            validator: $this->validator,
+            skipUnknownKeys: $skipUnknownKeys,
+            skipValidation: $skipValidation,
+            sheetName: $sheetName,
+            sheet: $sheet,
+            range: $range,
+            skipEmptyCells: $skipEmptyCells,
+            errorCells: $errorCells,
+            metaData: $this->metaData,
+        );
+    }
 }

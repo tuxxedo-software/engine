@@ -392,6 +392,35 @@ class Response implements ResponseInterface, ResponsableInterface
     }
 
     /**
+     * @param \Closure(): \Generator<string>|\Generator<string> $generator
+     * @param HeaderInterface[] $headers
+     */
+    #[\NoDiscard]
+    public static function streamXlsx(
+        \Closure|\Generator $generator,
+        ?string $filename = null,
+        array $headers = [],
+        ResponseCode|int $responseCode = ResponseCode::OK,
+    ): static {
+        $response = new static(
+            headers: [
+                new Header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+            ],
+            responseCode: $responseCode,
+            body: Stream::fromGenerator(
+                generator: $generator,
+            ),
+        )->withHeaders(
+            headers: $headers,
+            replace: \sizeof($headers) > 0,
+        );
+
+        return $filename !== null
+            ? $response->withDownload($filename)
+            : $response;
+    }
+
+    /**
      * @param \Closure(): \Generator<SseEventInterface>|\Generator<SseEventInterface> $generator
      * @param HeaderInterface[] $headers
      */
