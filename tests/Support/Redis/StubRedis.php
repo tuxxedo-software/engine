@@ -105,11 +105,11 @@ class StubRedis implements RedisInterface
             return false;
         }
 
-        $this->set(
-            key: $key,
-            value: $value,
-            ttl: $ttl,
-        );
+        $this->values[$key] = $value;
+
+        if ($ttl !== null) {
+            $this->ttls[$key] = $ttl;
+        }
 
         return true;
     }
