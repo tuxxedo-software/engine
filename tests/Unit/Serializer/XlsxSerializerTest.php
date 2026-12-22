@@ -38,16 +38,12 @@ class XlsxSerializerTest extends TestCase
 
     private function serializer(
         string $sheetName = 'Sheet1',
-        string|int|null $sheet = null,
-        ?string $range = null,
         bool $skipEmptyCells = false,
         XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
     ): XlsxSerializer {
         return new XlsxSerializer(
             validator: new Validator(new Container()),
             sheetName: $sheetName,
-            sheet: $sheet,
-            range: $range,
             skipEmptyCells: $skipEmptyCells,
             errorCells: $errorCells,
         );
@@ -337,21 +333,27 @@ class XlsxSerializerTest extends TestCase
                 ),
             ],
             $this->serializer(
+                errorCells: XlsxErrorCells::EMPTY,
+            )->decode(
+                xlsx: self::fixture('workbook.xlsx'),
+                className: Parcel::class,
                 sheet: 'Shipments',
                 range: 'E5:J9',
-                errorCells: XlsxErrorCells::EMPTY,
-            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+            ),
         );
     }
 
     public function testDecodeReadsASheetByIndex(): void
     {
         $parcels = $this->serializer(
-            sheet: 1,
-            range: 'A3:Z100',
             skipEmptyCells: true,
             errorCells: XlsxErrorCells::EMPTY,
-        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+        )->decode(
+            xlsx: self::fixture('workbook.xlsx'),
+            className: Parcel::class,
+            sheet: 1,
+            range: 'A3:Z100',
+        );
 
         self::assertCount(4, $parcels);
         self::assertSame('Beyond', $parcels[3]->label);
@@ -362,11 +364,14 @@ class XlsxSerializerTest extends TestCase
         self::assertCount(
             3,
             $this->serializer(
-                sheet: 'Shipments',
-                range: 'F2:J9',
                 skipEmptyCells: true,
                 errorCells: XlsxErrorCells::EMPTY,
-            )->decode(self::fixture('workbook.xlsx'), EmptyObject::class),
+            )->decode(
+                xlsx: self::fixture('workbook.xlsx'),
+                className: EmptyObject::class,
+                sheet: 'Shipments',
+                range: 'F2:J9',
+            ),
         );
     }
 
@@ -379,10 +384,12 @@ class XlsxSerializerTest extends TestCase
                     label: 'Box',
                 ),
             ],
-            $this->serializer(
+            $this->serializer()->decode(
+                xlsx: self::fixture('workbook.xlsx'),
+                className: Parcel::class,
                 sheet: 'Shipments',
                 range: 'E5:F6',
-            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+            ),
         );
     }
 
@@ -391,9 +398,12 @@ class XlsxSerializerTest extends TestCase
         self::assertSame(
             [],
             $this->serializer(
-                sheet: 'Shipments',
                 errorCells: XlsxErrorCells::EMPTY,
-            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+            )->decode(
+                xlsx: self::fixture('workbook.xlsx'),
+                className: Parcel::class,
+                sheet: 'Shipments',
+            ),
         );
     }
 
@@ -407,9 +417,12 @@ class XlsxSerializerTest extends TestCase
                 ),
             ],
             $this->serializer(
-                sheet: 'Padded',
                 skipEmptyCells: true,
-            )->decode(self::fixture('workbook.xlsx'), Parcel::class),
+            )->decode(
+                xlsx: self::fixture('workbook.xlsx'),
+                className: Parcel::class,
+                sheet: 'Padded',
+            ),
         );
     }
 
@@ -418,10 +431,12 @@ class XlsxSerializerTest extends TestCase
         self::expectException(SerializerInputException::class);
         self::expectExceptionMessage('The XLSX cell H7 holds the error #N/A');
 
-        $this->serializer(
+        $this->serializer()->decode(
+            xlsx: self::fixture('workbook.xlsx'),
+            className: Parcel::class,
             sheet: 'Shipments',
             range: 'E5:J9',
-        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+        );
     }
 
     public function testDecodeHonoursTheDate1904SystemAndCellsWithoutReferences(): void
@@ -450,9 +465,12 @@ class XlsxSerializerTest extends TestCase
 
         $parcels = \iterator_to_array(
             $this->serializer(
-                sheet: 'Padded',
                 skipEmptyCells: true,
-            )->decodeStream($stream, Parcel::class),
+            )->decodeStream(
+                stream: $stream,
+                className: Parcel::class,
+                sheet: 'Padded',
+            ),
         );
 
         \fclose($stream);
@@ -473,9 +491,11 @@ class XlsxSerializerTest extends TestCase
         self::expectException(SerializerInputException::class);
         self::expectExceptionMessage('The XLSX workbook has no sheet named "Missing"');
 
-        $this->serializer(
+        $this->serializer()->decode(
+            xlsx: self::fixture('workbook.xlsx'),
+            className: Parcel::class,
             sheet: 'Missing',
-        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+        );
     }
 
     public function testDecodeRejectsUnknownSheetIndexes(): void
@@ -483,9 +503,11 @@ class XlsxSerializerTest extends TestCase
         self::expectException(SerializerInputException::class);
         self::expectExceptionMessage('The XLSX workbook has no sheet at index 5');
 
-        $this->serializer(
+        $this->serializer()->decode(
+            xlsx: self::fixture('workbook.xlsx'),
+            className: Parcel::class,
             sheet: 5,
-        )->decode(self::fixture('workbook.xlsx'), Parcel::class);
+        );
     }
 
     public function testDecodeRejectsMissingSharedStrings(): void
@@ -552,7 +574,9 @@ class XlsxSerializerTest extends TestCase
         self::expectException(SerializerException::class);
         self::expectExceptionMessage('Invalid XLSX sheet index -1');
 
-        $this->serializer(
+        $this->serializer()->decode(
+            xlsx: self::fixture('workbook.xlsx'),
+            className: Parcel::class,
             sheet: -1,
         );
     }
@@ -562,7 +586,9 @@ class XlsxSerializerTest extends TestCase
         self::expectException(SerializerException::class);
         self::expectExceptionMessage('Invalid XLSX cell range "B2"');
 
-        $this->serializer(
+        $this->serializer()->decode(
+            xlsx: self::fixture('workbook.xlsx'),
+            className: Parcel::class,
             range: 'B2',
         );
     }
@@ -572,7 +598,9 @@ class XlsxSerializerTest extends TestCase
         self::expectException(SerializerException::class);
         self::expectExceptionMessage('Invalid XLSX cell range "F2:B100"');
 
-        $this->serializer(
+        $this->serializer()->decode(
+            xlsx: self::fixture('workbook.xlsx'),
+            className: Parcel::class,
             range: 'F2:B100',
         );
     }
@@ -581,16 +609,12 @@ class XlsxSerializerTest extends TestCase
     {
         $xlsx = new SerializerManager(new Validator(new Container()))->xlsx(
             sheetName: 'Report',
-            sheet: 'Data',
-            range: 'A1:C10',
             skipEmptyCells: true,
             errorCells: XlsxErrorCells::EMPTY,
         );
 
         self::assertInstanceOf(XlsxSerializer::class, $xlsx);
         self::assertSame('Report', $xlsx->sheetName);
-        self::assertSame('Data', $xlsx->sheet);
-        self::assertSame('A1:C10', $xlsx->range);
         self::assertTrue($xlsx->skipEmptyCells);
         self::assertSame(XlsxErrorCells::EMPTY, $xlsx->errorCells);
     }

@@ -26,11 +26,6 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
     private readonly XlsxWriter $writer;
 
     /**
-     * @var array{firstColumn: int, firstRow: int, lastColumn: int, lastRow: int}|null
-     */
-    private readonly ?array $bounds;
-
-    /**
      * @throws SerializerException
      */
     public function __construct(
@@ -38,8 +33,6 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         bool $skipUnknownKeys = true,
         bool $skipValidation = false,
         public readonly string $sheetName = 'Sheet1',
-        public readonly string|int|null $sheet = null,
-        public readonly ?string $range = null,
         public readonly bool $skipEmptyCells = false,
         public readonly XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
         ?MetaDataReaderInterface $metaData = null,
@@ -48,14 +41,6 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         if (\preg_match('/\A[^\[\]:*?\/\\\\]{1,31}\z/u', $sheetName) !== 1 || \str_starts_with($sheetName, "'") || \str_ends_with($sheetName, "'")) {
             throw SerializerException::fromXlsxSheetName($sheetName);
         }
-
-        if (\is_int($sheet) && $sheet < 0) {
-            throw SerializerException::fromXlsxSheetIndex($sheet);
-        }
-
-        $this->bounds = $range !== null
-            ? self::parseRange($range)
-            : null;
 
         parent::__construct(
             validator: $validator,
@@ -98,6 +83,8 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
     public function decode(
         string $xlsx,
         string $className,
+        string|int|null $sheet = null,
+        ?string $range = null,
     ): array {
         $handle = \fopen('php://temp', 'r+');
 
@@ -109,7 +96,11 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
             \fwrite($handle, $xlsx);
 
             $data = \iterator_to_array(
-                iterator: $this->records($handle),
+                iterator: $this->records(
+                    stream: $handle,
+                    sheet: $sheet,
+                    range: $range,
+                ),
                 preserve_keys: false,
             );
         } finally {
@@ -122,8 +113,16 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
     public function decodeStream(
         mixed $stream,
         string $className,
+        string|int|null $sheet = null,
+        ?string $range = null,
     ): \Generator {
-        foreach ($this->records($stream) as $index => $row) {
+        $records = $this->records(
+            stream: $stream,
+            sheet: $sheet,
+            range: $range,
+        );
+
+        foreach ($records as $index => $row) {
             yield $index => $this->hydrateObject(
                 data: $row,
                 className: $className,
@@ -204,22 +203,32 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
      */
     private function records(
         mixed $stream,
+        string|int|null $sheet,
+        ?string $range,
     ): \Generator {
+        if (\is_int($sheet) && $sheet < 0) {
+            throw SerializerException::fromXlsxSheetIndex($sheet);
+        }
+
+        $bounds = $range !== null
+            ? self::parseRange($range)
+            : null;
+
         $reader = new XlsxReader(
             zip: new ZipReader($stream),
             errorCells: $this->errorCells,
         );
 
-        $firstRow = $this->bounds['firstRow'] ?? 1;
+        $firstRow = $bounds['firstRow'] ?? 1;
         $header = null;
         $index = 0;
 
         $rows = $reader->rows(
-            sheet: $this->sheet,
+            sheet: $sheet,
             firstRow: $firstRow,
-            firstColumn: $this->bounds['firstColumn'] ?? 1,
-            lastRow: $this->bounds['lastRow'] ?? \PHP_INT_MAX,
-            lastColumn: $this->bounds['lastColumn'] ?? \PHP_INT_MAX,
+            firstColumn: $bounds['firstColumn'] ?? 1,
+            lastRow: $bounds['lastRow'] ?? \PHP_INT_MAX,
+            lastColumn: $bounds['lastColumn'] ?? \PHP_INT_MAX,
         );
 
         foreach ($rows as $number => $cells) {

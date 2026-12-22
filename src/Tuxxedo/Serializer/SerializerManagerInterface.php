@@ -66,8 +66,6 @@ interface SerializerManagerInterface
         bool $skipUnknownKeys = true,
         bool $skipValidation = false,
         string $sheetName = 'Sheet1',
-        string|int|null $sheet = null,
-        ?string $range = null,
         bool $skipEmptyCells = false,
         XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
     ): XlsxSerializerInterface;

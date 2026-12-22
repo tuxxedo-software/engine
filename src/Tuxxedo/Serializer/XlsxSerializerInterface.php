@@ -22,14 +22,6 @@ interface XlsxSerializerInterface
         get;
     }
 
-    public string|int|null $sheet {
-        get;
-    }
-
-    public ?string $range {
-        get;
-    }
-
     public bool $skipEmptyCells {
         get;
     }
@@ -49,6 +41,8 @@ interface XlsxSerializerInterface
     public function decode(
         string $xlsx,
         string $className,
+        string|int|null $sheet = null,
+        ?string $range = null,
     ): array;
 
     /**
@@ -63,6 +57,8 @@ interface XlsxSerializerInterface
     public function decodeStream(
         mixed $stream,
         string $className,
+        string|int|null $sheet = null,
+        ?string $range = null,
     ): \Generator;
 
     /**
