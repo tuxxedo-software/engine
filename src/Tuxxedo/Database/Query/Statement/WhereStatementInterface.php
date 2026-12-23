@@ -98,7 +98,7 @@ interface WhereStatementInterface extends StatementInterface
      * @throws SqlException
      */
     public function innerJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -112,7 +112,7 @@ interface WhereStatementInterface extends StatementInterface
      * @throws SqlException
      */
     public function leftJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -126,7 +126,7 @@ interface WhereStatementInterface extends StatementInterface
      * @throws SqlException
      */
     public function rightJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -134,8 +134,11 @@ interface WhereStatementInterface extends StatementInterface
         ?\Closure $on = null,
     ): static;
 
+    /**
+     * @throws SqlException
+     */
     public function crossJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $alias = null,
     ): static;
 

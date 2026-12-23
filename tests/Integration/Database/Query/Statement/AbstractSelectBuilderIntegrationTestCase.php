@@ -1015,6 +1015,172 @@ abstract class AbstractSelectBuilderIntegrationTestCase extends AbstractWhereCla
         );
     }
 
+    public function testInnerJoinOnSubquery(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+        $this->createPostsSchema();
+        $this->seedPosts();
+
+        $subquery = $this->connection->select(
+            table: 'posts',
+        )
+            ->select('posts.user_id')
+            ->where('posts.title', 'Another Bob post');
+
+        self::assertSame(
+            [
+                'Bob',
+            ],
+            $this->names(
+                $this->connection->select(
+                    table: 'users',
+                )
+                    ->select('users.name')
+                    ->innerJoin(
+                        table: $subquery,
+                        first: 'bp.user_id',
+                        second: 'users.id',
+                        alias: 'bp',
+                    )
+                    ->where('users.email', 'bob@example.test'),
+            ),
+        );
+    }
+
+    public function testLeftJoinOnSubqueryKeepsUnmatchedRows(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+        $this->createPostsSchema();
+        $this->seedPosts();
+
+        $subquery = $this->connection->select(
+            table: 'posts',
+        )
+            ->select('posts.user_id')
+            ->selectAggregate(
+                function: AggregateFunction::COUNT,
+                alias: 'total',
+            )
+            ->groupBy('posts.user_id');
+
+        $totals = [];
+
+        foreach (
+            $this->connection->select(
+                table: 'users',
+            )
+                ->select(
+                    'users.name',
+                    'pc.total',
+                )
+                ->leftJoin(
+                    table: $subquery,
+                    on: static function (JoinConditionInterface $on): void {
+                        $on->whereColumn('pc.user_id', 'users.id');
+                    },
+                    alias: 'pc',
+                )
+                ->execute() as $row
+        ) {
+            /** @var string $name */
+            $name = $row->properties['name'];
+            $totals[$name] = $row->properties['total'];
+        }
+
+        self::assertCount(
+            3,
+            $totals,
+        );
+
+        self::assertEquals(1, $totals['Alice']);
+        self::assertEquals(2, $totals['Bob']);
+        self::assertNull($totals['Charlie']);
+    }
+
+    public function testCrossJoinOnSubquery(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+        $this->createPostsSchema();
+        $this->seedPosts();
+
+        self::assertCount(
+            3,
+            $this->connection->select(
+                table: 'users',
+            )
+                ->crossJoin(
+                    table: $this->connection->select(
+                        table: 'posts',
+                    )->selectAggregate(
+                        function: AggregateFunction::COUNT,
+                        alias: 'total',
+                    ),
+                    alias: 'pc',
+                )
+                ->execute(),
+        );
+    }
+
+    public function testJoinOnSubqueryRequiresAlias(): void
+    {
+        $subquery = $this->connection->select(
+            table: 'posts',
+        );
+
+        foreach (
+            [
+                static fn (SelectStatementInterface $select): SelectStatementInterface => $select->innerJoin(
+                    table: $subquery,
+                    first: 'p.user_id',
+                    second: 'users.id',
+                ),
+                static fn (SelectStatementInterface $select): SelectStatementInterface => $select->leftJoin(
+                    table: $subquery,
+                    first: 'p.user_id',
+                    second: 'users.id',
+                ),
+                static fn (SelectStatementInterface $select): SelectStatementInterface => $select->rightJoin(
+                    table: $subquery,
+                    first: 'p.user_id',
+                    second: 'users.id',
+                ),
+                static fn (SelectStatementInterface $select): SelectStatementInterface => $select->crossJoin(
+                    table: $subquery,
+                ),
+            ] as $join
+        ) {
+            try {
+                $join(
+                    $this->connection->select(
+                        table: 'users',
+                    ),
+                );
+
+                self::fail('Expected SqlException for a subquery join without an alias');
+            } catch (SqlException $exception) {
+                self::assertStringContainsString('alias', $exception->getMessage());
+            }
+        }
+    }
+
+    public function testJoinOnSubqueryReportsAliasForInvalidCondition(): void
+    {
+        $this->expectException(SqlException::class);
+        $this->expectExceptionMessage('`p`');
+
+        $this->connection->select(
+            table: 'users',
+        )->innerJoin(
+            table: $this->connection->select(
+                table: 'posts',
+            ),
+            alias: 'p',
+        );
+    }
+
     public function testSelectRawWithAlias(): void
     {
         $this->createUsersSchema();

@@ -479,7 +479,7 @@ abstract class AbstractQueryable implements QueryableInterface
      */
     #[\NoDiscard]
     public function innerJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -505,7 +505,7 @@ abstract class AbstractQueryable implements QueryableInterface
      */
     #[\NoDiscard]
     public function leftJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -531,7 +531,7 @@ abstract class AbstractQueryable implements QueryableInterface
      */
     #[\NoDiscard]
     public function rightJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -554,7 +554,7 @@ abstract class AbstractQueryable implements QueryableInterface
 
     #[\NoDiscard]
     public function crossJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $alias = null,
     ): static {
         return $this->extend(

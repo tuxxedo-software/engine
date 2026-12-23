@@ -24,6 +24,7 @@ use Tuxxedo\Database\Query\Statement\Condition\PatternCondition;
 use Tuxxedo\Database\Query\Statement\Condition\RawCondition;
 use Tuxxedo\Database\Query\Statement\Condition\SubqueryComparisonCondition;
 use Tuxxedo\Database\Query\Statement\Condition\SubqueryCondition;
+use Tuxxedo\Database\Query\Statement\SubqueryRenderableInterface;
 
 interface JoinInterface
 {
@@ -31,7 +32,7 @@ interface JoinInterface
         get;
     }
 
-    public string $identifier {
+    public SubqueryRenderableInterface|string $identifier {
         get;
     }
 

@@ -179,6 +179,13 @@ class SqlException extends Exception
         );
     }
 
+    public static function fromJoinSubqueryWithoutAlias(): self
+    {
+        return new self(
+            message: 'Joining on a subquery requires an alias',
+        );
+    }
+
     public static function fromAggregateRequiresColumn(
         AggregateFunction $function,
     ): self {

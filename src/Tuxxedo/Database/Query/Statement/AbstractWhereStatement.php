@@ -59,7 +59,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     protected array $conditions = [];
 
     /**
-     * @var JoinInterface[]
+     * @var list<JoinInterface>
      */
     protected array $joins = [];
 
@@ -135,7 +135,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     ): string {
         $sql = '';
 
-        foreach ($this->joins as $join) {
+        foreach ($this->joins as $index => $join) {
             $type = match ($join->type) {
                 JoinType::INNER => 'INNER JOIN',
                 JoinType::LEFT  => 'LEFT JOIN',
@@ -143,7 +143,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
                 JoinType::CROSS => 'CROSS JOIN',
             };
 
-            $sql .= ' ' . $type . ' ' . $this->tableReference($dialect, $join->identifier, $join->alias);
+            $sql .= ' ' . $type . ' ' . $this->joinReference($dialect, $join, $index);
 
             if (\sizeof($join->conditions) > 0) {
                 $sql .= ' ON' . $this->renderConditions($join->conditions, $dialect);
@@ -638,7 +638,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     public function innerJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -657,7 +657,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     public function leftJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -676,7 +676,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     public function rightJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first = null,
         ?string $second = null,
         ConditionOperator|string $operator = ConditionOperator::EQUALS,
@@ -695,9 +695,13 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
     }
 
     public function crossJoin(
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $alias = null,
     ): static {
+        if ($table instanceof SubqueryRenderableInterface && $alias === null) {
+            throw SqlException::fromJoinSubqueryWithoutAlias();
+        }
+
         $this->joins[] = new Join(
             type: JoinType::CROSS,
             identifier: $table,
@@ -1188,13 +1192,21 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
      */
     private function buildJoin(
         JoinType $type,
-        string $table,
+        SubqueryRenderableInterface|string $table,
         ?string $first,
         ?string $second,
         ConditionOperator|string $operator,
         ?string $alias,
         ?\Closure $on,
     ): static {
+        if ($table instanceof SubqueryRenderableInterface && $alias === null) {
+            throw SqlException::fromJoinSubqueryWithoutAlias();
+        }
+
+        $name = $table instanceof SubqueryRenderableInterface
+            ? $alias
+            : $table;
+
         if (\is_string($operator)) {
             $operator = ConditionOperator::fromInput($operator);
         }
@@ -1202,7 +1214,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
         if ($on !== null) {
             if ($first !== null || $second !== null) {
                 throw SqlException::fromInvalidJoinCondition(
-                    table: $table,
+                    table: $name,
                 );
             }
 
@@ -1227,7 +1239,7 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
 
         if (\sizeof($conditions) === 0) {
             throw SqlException::fromInvalidJoinCondition(
-                table: $table,
+                table: $name,
             );
         }
 
@@ -1328,6 +1340,22 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
             ],
             $value,
         );
+    }
+
+    private function joinReference(
+        DialectInterface $dialect,
+        JoinInterface $join,
+        int $index,
+    ): string {
+        if (!$join->identifier instanceof SubqueryRenderableInterface) {
+            return $this->tableReference($dialect, $join->identifier, $join->alias);
+        }
+
+        return '(' . $this->mergeSubquery(
+            subquery: $join->identifier,
+            prefix: 'jsq_' . $index . '_',
+            dialect: $dialect,
+        ) . ') AS ' . $dialect->identifier((string) $join->alias);
     }
 
     protected function tableReference(

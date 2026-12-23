@@ -24,6 +24,7 @@ use Tuxxedo\Database\Query\Statement\Condition\PatternCondition;
 use Tuxxedo\Database\Query\Statement\Condition\RawCondition;
 use Tuxxedo\Database\Query\Statement\Condition\SubqueryComparisonCondition;
 use Tuxxedo\Database\Query\Statement\Condition\SubqueryCondition;
+use Tuxxedo\Database\Query\Statement\SubqueryRenderableInterface;
 
 readonly class Join implements JoinInterface
 {
@@ -32,7 +33,7 @@ readonly class Join implements JoinInterface
      */
     public function __construct(
         public JoinType $type,
-        public string $identifier,
+        public SubqueryRenderableInterface|string $identifier,
         public ?string $alias = null,
         public array $conditions = [],
     ) {
