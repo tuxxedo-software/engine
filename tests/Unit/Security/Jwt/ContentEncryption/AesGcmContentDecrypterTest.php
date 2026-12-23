@@ -126,7 +126,7 @@ class AesGcmContentDecrypterTest extends TestCase
         $tag = \substr(\str_pad($result->authenticationTag, $length, "\x00"), 0, $length);
 
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('JWE authentication tag has invalid length: expected 16 bytes, got ' . $length);
+        $this->expectExceptionMessage('requires an authentication tag of 16 bytes, got ' . $length);
 
         (new AesGcmContentDecrypter(
             algorithm: ContentEncryptionAlgorithm::A128GCM,
@@ -212,7 +212,7 @@ class AesGcmContentDecrypterTest extends TestCase
         $iv = \substr(\str_pad($result->initializationVector, $length, "\x00"), 0, $length);
 
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('JWE initialization vector has invalid length: expected 12 bytes, got ' . $length);
+        $this->expectExceptionMessage('requires a nonce of 12 bytes, got ' . $length);
 
         (new AesGcmContentDecrypter(
             algorithm: ContentEncryptionAlgorithm::A128GCM,

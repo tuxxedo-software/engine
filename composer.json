@@ -44,7 +44,7 @@
     "ext-curl": "For the HTTP client",
     "ext-fileinfo": "For better file type detection in uploaded files",
     "ext-mysqli": "For database connections to mysql",
-    "ext-openssl": "For crypto support in JWT, Email signing, and SMTP over TLS",
+    "ext-openssl": "For crypto support in JWT, Email signing, SMTP over TLS, and AES encryption",
     "ext-pdo": "For database connections using PDO",
     "ext-pdo-mysql": "For database connections to mysql using PDO",
     "ext-pdo-pgsql": "For database connections to postgres using PDO",
@@ -52,7 +52,7 @@
     "ext-pgsql": "For database connections to postgres",
     "ext-redis": "For Redis, the Redis cache driver and Redis sessions",
     "ext-session": "For session support",
-    "ext-sodium": "For crypto support in JWT, and Email signing",
+    "ext-sodium": "For crypto support in JWT, Email signing, and XChaCha20-Poly1305 encryption",
     "ext-sqlite3": "For database connections to sqlite",
     "ext-xmlreader": "For reading XML and XLSX in the serializer",
     "ext-zlib": "For DEFLATE payload compression in JWE and for XLSX in the serializer"

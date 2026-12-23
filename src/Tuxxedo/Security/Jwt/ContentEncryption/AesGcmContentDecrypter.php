@@ -13,16 +13,14 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Security\Jwt\ContentEncryption;
 
+use Tuxxedo\Security\Crypto\Aead\AesGcm;
+use Tuxxedo\Security\Crypto\CryptoException;
 use Tuxxedo\Security\Jwt\ContentEncryptionAlgorithm;
 use Tuxxedo\Security\Jwt\JwtException;
 
 class AesGcmContentDecrypter implements ContentDecrypterInterface
 {
-    private const int IV_LENGTH_BYTES = 12;
-    private const int TAG_LENGTH_BYTES = 16;
-
-    private readonly string $cipher;
-    private readonly int $keyLengthBytes;
+    private readonly ContentEncryptionAlgorithm $algorithm;
 
     /**
      * @throws JwtException
@@ -30,17 +28,13 @@ class AesGcmContentDecrypter implements ContentDecrypterInterface
     public function __construct(
         ContentEncryptionAlgorithm $algorithm,
     ) {
-        $this->cipher = match ($algorithm) {
-            ContentEncryptionAlgorithm::A128GCM => 'aes-128-gcm',
-            ContentEncryptionAlgorithm::A192GCM => 'aes-192-gcm',
-            ContentEncryptionAlgorithm::A256GCM => 'aes-256-gcm',
+        $this->algorithm = match ($algorithm) {
+            ContentEncryptionAlgorithm::A128GCM, ContentEncryptionAlgorithm::A192GCM, ContentEncryptionAlgorithm::A256GCM => $algorithm,
             default => throw JwtException::fromUnexpectedAlgorithm(
                 context: self::class,
                 algorithm: $algorithm->identifier(),
             ),
         };
-
-        $this->keyLengthBytes = $algorithm->keyLengthBytes();
     }
 
     public function decrypt(
@@ -52,50 +46,26 @@ class AesGcmContentDecrypter implements ContentDecrypterInterface
     ): string {
         $actual = \strlen($contentEncryptionKey);
 
-        if ($actual !== $this->keyLengthBytes) {
+        if ($actual !== $this->algorithm->keyLengthBytes()) {
             throw JwtException::fromInvalidSymmetricKeyLength(
-                algorithm: $this->cipher,
-                expectedBytes: \strval($this->keyLengthBytes),
+                algorithm: $this->algorithm->identifier(),
+                expectedBytes: \strval($this->algorithm->keyLengthBytes()),
                 actualBytes: $actual,
             );
         }
 
-        $ivLength = \strlen($initializationVector);
-
-        if ($ivLength !== self::IV_LENGTH_BYTES) {
-            throw JwtException::fromInvalidInitializationVectorLength(
-                expectedBytes: self::IV_LENGTH_BYTES,
-                actualBytes: $ivLength,
+        try {
+            return AesGcm::decrypt(
+                key: $contentEncryptionKey,
+                nonce: $initializationVector,
+                ciphertext: $ciphertext,
+                tag: $authenticationTag,
+                additionalData: $additionalAuthenticatedData,
+            );
+        } catch (CryptoException $exception) {
+            throw JwtException::fromCryptoFailure(
+                previous: $exception,
             );
         }
-
-        $tagLength = \strlen($authenticationTag);
-
-        if ($tagLength !== self::TAG_LENGTH_BYTES) {
-            throw JwtException::fromInvalidAuthenticationTagLength(
-                expectedBytes: self::TAG_LENGTH_BYTES,
-                actualBytes: $tagLength,
-            );
-        }
-
-        $plaintext = \openssl_decrypt(
-            data: $ciphertext,
-            cipher_algo: $this->cipher,
-            passphrase: $contentEncryptionKey,
-            options: \OPENSSL_RAW_DATA,
-            iv: $initializationVector,
-            tag: $authenticationTag,
-            aad: $additionalAuthenticatedData,
-        );
-
-        if ($plaintext === false) {
-            // @codeCoverageIgnoreStart
-            throw JwtException::fromContentDecryptionFailed(
-                cipher: $this->cipher,
-            );
-            // @codeCoverageIgnoreEnd
-        }
-
-        return $plaintext;
     }
 }

@@ -13,17 +13,14 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Security\Jwt\ContentEncryption;
 
+use Tuxxedo\Security\Crypto\Aead\AesCbcHmac;
+use Tuxxedo\Security\Crypto\CryptoException;
 use Tuxxedo\Security\Jwt\ContentEncryptionAlgorithm;
 use Tuxxedo\Security\Jwt\JwtException;
 
 class AesCbcHmacContentEncrypter implements ContentEncrypterInterface
 {
-    private readonly string $cipher;
-    private readonly string $hashAlgorithm;
-    private readonly int $keyLengthBytes;
-    private readonly int $halfKeyLengthBytes;
-    private readonly int $ivLengthBytes;
-    private readonly int $tagLengthBytes;
+    private readonly ContentEncryptionAlgorithm $algorithm;
 
     /**
      * @throws JwtException
@@ -31,34 +28,13 @@ class AesCbcHmacContentEncrypter implements ContentEncrypterInterface
     public function __construct(
         ContentEncryptionAlgorithm $algorithm,
     ) {
-        [$cipher, $hash, $tagLength] = match ($algorithm) {
-            ContentEncryptionAlgorithm::A128CBC_HS256 => [
-                'aes-128-cbc',
-                'sha256',
-                16,
-            ],
-            ContentEncryptionAlgorithm::A192CBC_HS384 => [
-                'aes-192-cbc',
-                'sha384',
-                24,
-            ],
-            ContentEncryptionAlgorithm::A256CBC_HS512 => [
-                'aes-256-cbc',
-                'sha512',
-                32,
-            ],
+        $this->algorithm = match ($algorithm) {
+            ContentEncryptionAlgorithm::A128CBC_HS256, ContentEncryptionAlgorithm::A192CBC_HS384, ContentEncryptionAlgorithm::A256CBC_HS512 => $algorithm,
             default => throw JwtException::fromUnexpectedAlgorithm(
                 context: self::class,
                 algorithm: $algorithm->identifier(),
             ),
         };
-
-        $this->cipher = $cipher;
-        $this->hashAlgorithm = $hash;
-        $this->tagLengthBytes = $tagLength;
-        $this->keyLengthBytes = $algorithm->keyLengthBytes();
-        $this->halfKeyLengthBytes = \intdiv($this->keyLengthBytes, 2);
-        $this->ivLengthBytes = $algorithm->ivLengthBytes();
     }
 
     public function encrypt(
@@ -68,47 +44,35 @@ class AesCbcHmacContentEncrypter implements ContentEncrypterInterface
     ): ContentEncryptionResult {
         $actual = \strlen($contentEncryptionKey);
 
-        if ($actual !== $this->keyLengthBytes) {
+        if ($actual !== $this->algorithm->keyLengthBytes()) {
             throw JwtException::fromInvalidSymmetricKeyLength(
-                algorithm: $this->cipher,
-                expectedBytes: \strval($this->keyLengthBytes),
+                algorithm: $this->algorithm->identifier(),
+                expectedBytes: \strval($this->algorithm->keyLengthBytes()),
                 actualBytes: $actual,
             );
         }
 
-        $macKey = \substr($contentEncryptionKey, 0, $this->halfKeyLengthBytes);
-        $encKey = \substr($contentEncryptionKey, $this->halfKeyLengthBytes);
-        $iv = \random_bytes($this->ivLengthBytes);
+        $iv = \random_bytes($this->algorithm->ivLengthBytes());
 
-        $ciphertext = \openssl_encrypt(
-            data: $plaintext,
-            cipher_algo: $this->cipher,
-            passphrase: $encKey,
-            options: \OPENSSL_RAW_DATA,
-            iv: $iv,
-        );
-
-        if ($ciphertext === false) {
+        try {
+            $result = AesCbcHmac::encrypt(
+                key: $contentEncryptionKey,
+                nonce: $iv,
+                plaintext: $plaintext,
+                additionalData: $additionalAuthenticatedData,
+            );
+        } catch (CryptoException $exception) {
             // @codeCoverageIgnoreStart
-            throw JwtException::fromEncryptionFailure(
-                context: self::class,
+            throw JwtException::fromCryptoFailure(
+                previous: $exception,
             );
             // @codeCoverageIgnoreEnd
         }
 
-        $aadLengthBits = \strlen($additionalAuthenticatedData) * 8;
-        $al = \pack('J', $aadLengthBits);
-        $mac = \hash_hmac(
-            algo: $this->hashAlgorithm,
-            data: $additionalAuthenticatedData . $iv . $ciphertext . $al,
-            key: $macKey,
-            binary: true,
-        );
-
         return new ContentEncryptionResult(
-            ciphertext: $ciphertext,
+            ciphertext: $result->ciphertext,
             initializationVector: $iv,
-            authenticationTag: \substr($mac, 0, $this->tagLengthBytes),
+            authenticationTag: $result->tag,
         );
     }
 }

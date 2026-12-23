@@ -534,53 +534,6 @@ class JwtException extends Exception
         );
     }
 
-    public static function fromInvalidInitializationVectorLength(
-        int $expectedBytes,
-        int $actualBytes,
-    ): self {
-        return new self(
-            message: \sprintf(
-                'JWE initialization vector has invalid length: expected %d bytes, got %d',
-                $expectedBytes,
-                $actualBytes,
-            ),
-        );
-    }
-
-    public static function fromInvalidAuthenticationTagLength(
-        int $expectedBytes,
-        int $actualBytes,
-    ): self {
-        return new self(
-            message: \sprintf(
-                'JWE authentication tag has invalid length: expected %d bytes, got %d',
-                $expectedBytes,
-                $actualBytes,
-            ),
-        );
-    }
-
-    public static function fromAuthenticationTagMismatch(): self
-    {
-        return new self(
-            message: 'Authentication tag mismatch during content decryption',
-        );
-    }
-
-    /**
-     * @codeCoverageIgnore
-     */
-    public static function fromContentDecryptionFailed(
-        string $cipher,
-    ): self {
-        return new self(
-            message: \sprintf(
-                'Content decryption with "%s" failed',
-                $cipher,
-            ),
-        );
-    }
-
     public static function fromMissingEncryptionConstraint(): self
     {
         return new self(
@@ -645,19 +598,4 @@ class JwtException extends Exception
             message: 'Nested JWT structure exceeds the supported depth of one JWS inside one JWE',
         );
     }
-
-    // @codeCoverageIgnoreStart
-    public static function fromEncryptionFailure(
-        string $context,
-        ?\Throwable $previous = null,
-    ): self {
-        return new self(
-            message: \sprintf(
-                'JWT encryption in "%s" failed',
-                $context,
-            ),
-            previous: $previous,
-        );
-    }
-    // @codeCoverageIgnoreEnd
 }

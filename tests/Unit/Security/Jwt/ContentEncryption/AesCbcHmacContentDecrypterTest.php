@@ -63,7 +63,7 @@ class AesCbcHmacContentDecrypterTest extends TestCase
             self::fail('Expected JwtException');
         } catch (JwtException $exception) {
             self::assertStringContainsString(
-                'Authentication tag mismatch',
+                'Authenticated decryption with',
                 $exception->getMessage(),
             );
         }
@@ -163,7 +163,7 @@ class AesCbcHmacContentDecrypterTest extends TestCase
         $iv = \substr(\str_pad($result->initializationVector, $length, "\x00"), 0, $length);
 
         $this->expectException(JwtException::class);
-        $this->expectExceptionMessage('JWE initialization vector has invalid length: expected 16 bytes, got ' . $length);
+        $this->expectExceptionMessage('requires a nonce of 16 bytes, got ' . $length);
 
         (new AesCbcHmacContentDecrypter(
             algorithm: ContentEncryptionAlgorithm::A128CBC_HS256,

@@ -75,6 +75,12 @@ use Tuxxedo\Router\DynamicRouter;
 use Tuxxedo\Router\RouteDiscoverer;
 use Tuxxedo\Router\RouterInterface;
 use Tuxxedo\Router\StaticRouter;
+use Tuxxedo\Security\Crypto\Base64Url;
+use Tuxxedo\Security\Encryption\Config\EncryptionConfig;
+use Tuxxedo\Security\Encryption\Config\EncryptionKeyConfig;
+use Tuxxedo\Security\Encryption\Encrypter;
+use Tuxxedo\Security\Encryption\EncrypterInterface;
+use Tuxxedo\Security\Encryption\EncryptionException;
 use Tuxxedo\Serializer\ArraySerializer;
 use Tuxxedo\Session\Adapter\RedisSessionAdapter;
 use Tuxxedo\Session\Config\RedisSessionConfig;
@@ -793,6 +799,71 @@ class ApplicationConfiguratorTest extends TestCase
         self::expectException(SessionException::class);
 
         $container->resolve(RedisSessionAdapter::class);
+    }
+
+    public function testWithEncryptionEnablesEncryptionAndReturnsFluentSelf(): void
+    {
+        $configurator = $this->makeMinimalConfigurator();
+        $result = $configurator->withEncryption();
+
+        self::assertSame($configurator, $result);
+        self::assertTrue($configurator->useEncryption);
+    }
+
+    public function testBuildWithoutEncryptionDoesNotRegisterAnEncrypter(): void
+    {
+        $configurator = $this->makeMinimalConfigurator();
+
+        $configurator->build();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        self::assertFalse($container->isBound(EncrypterInterface::class));
+    }
+
+    public function testBuildRegistersEncrypterFromConfig(): void
+    {
+        $configurator = $this->makeMinimalConfigurator()
+            ->withEncryption();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        $container->singleton(
+            new EncryptionConfig(
+                current: 1,
+                keys: [
+                    new EncryptionKeyConfig(
+                        id: 1,
+                        key: Base64Url::encode(\random_bytes(32)),
+                    ),
+                ],
+            ),
+        );
+
+        $configurator->build();
+
+        $encrypter = $container->resolve(EncrypterInterface::class);
+
+        self::assertInstanceOf(Encrypter::class, $encrypter);
+        self::assertSame($encrypter, $container->resolve(EncrypterInterface::class));
+        self::assertSame(1, $encrypter->keyRing->current->id);
+    }
+
+    public function testBuildThrowsOnEncryptionWithoutConfig(): void
+    {
+        $configurator = $this->makeMinimalConfigurator()
+            ->withEncryption();
+
+        $configurator->build();
+
+        /** @var Container $container */
+        $container = $configurator->container;
+
+        self::expectException(EncryptionException::class);
+
+        $container->resolve(EncrypterInterface::class);
     }
 
     public function testWithExceptionHandlerKeepsInstanceAsIs(): void

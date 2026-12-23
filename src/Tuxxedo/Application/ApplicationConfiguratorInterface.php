@@ -86,6 +86,10 @@ interface ApplicationConfiguratorInterface extends AbstractConfiguratorInterface
         get;
     }
 
+    public bool $useEncryption {
+        get;
+    }
+
     public function withAppName(
         string $name,
     ): self;
@@ -127,6 +131,8 @@ interface ApplicationConfiguratorInterface extends AbstractConfiguratorInterface
     public function withRedisSession(): self;
 
     public function withDefaultSession(): self;
+
+    public function withEncryption(): self;
 
     public function withoutExceptionHandlers(): self;
 

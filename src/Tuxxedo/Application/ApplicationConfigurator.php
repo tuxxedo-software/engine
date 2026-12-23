@@ -37,6 +37,10 @@ use Tuxxedo\Http\Url\UrlInterface;
 use Tuxxedo\Router\DynamicRouter;
 use Tuxxedo\Router\RouterInterface;
 use Tuxxedo\Router\StaticRouter;
+use Tuxxedo\Security\Encryption\Config\EncryptionConfigInterface;
+use Tuxxedo\Security\Encryption\Encrypter;
+use Tuxxedo\Security\Encryption\EncrypterInterface;
+use Tuxxedo\Security\Encryption\EncryptionException;
 use Tuxxedo\Session\Adapter\RedisSessionAdapter;
 use Tuxxedo\Session\Config\RedisSessionConfigInterface;
 use Tuxxedo\Session\SessionException;
@@ -58,6 +62,7 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
     public private(set) array $routeFiles = [];
 
     public private(set) bool $useRedisSession = false;
+    public private(set) bool $useEncryption = false;
 
     final public function __construct(
         public private(set) string $appName = '',
@@ -261,6 +266,13 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
         return $this;
     }
 
+    public function withEncryption(): self
+    {
+        $this->useEncryption = true;
+
+        return $this;
+    }
+
     public function build(): KernelInterface
     {
         $container = $this->container ?? new Container();
@@ -320,6 +332,7 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
         $this->registerCache($container);
         $this->registerLogger($container);
         $this->registerSession($container);
+        $this->registerEncryption($container);
 
         $container->singletonLazy(
             KernelInterface::class,
@@ -397,6 +410,27 @@ class ApplicationConfigurator extends AbstractConfigurator implements Applicatio
 
                 return RedisSessionAdapter::createFromConfig(
                     config: $container->resolve(RedisSessionConfigInterface::class),
+                );
+            },
+        );
+    }
+
+    private function registerEncryption(
+        ContainerInterface $container,
+    ): void {
+        if (!$this->useEncryption) {
+            return;
+        }
+
+        $container->singletonLazy(
+            EncrypterInterface::class,
+            static function (ContainerInterface $container): EncrypterInterface {
+                if (!$container->isBound(EncryptionConfigInterface::class)) {
+                    throw EncryptionException::fromMissingConfig();
+                }
+
+                return Encrypter::createFromConfig(
+                    config: $container->resolve(EncryptionConfigInterface::class),
                 );
             },
         );

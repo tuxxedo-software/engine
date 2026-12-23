@@ -115,6 +115,47 @@ class CryptoException extends Exception
         );
     }
 
+    public static function fromInvalidNonceLength(
+        string $algorithm,
+        int $expectedBytes,
+        int $actualBytes,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Algorithm "%s" requires a nonce of %d bytes, got %d',
+                $algorithm,
+                $expectedBytes,
+                $actualBytes,
+            ),
+        );
+    }
+
+    public static function fromInvalidTagLength(
+        string $algorithm,
+        int $expectedBytes,
+        int $actualBytes,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Algorithm "%s" requires an authentication tag of %d bytes, got %d',
+                $algorithm,
+                $expectedBytes,
+                $actualBytes,
+            ),
+        );
+    }
+
+    public static function fromDecryptionFailed(
+        string $algorithm,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Authenticated decryption with "%s" failed',
+                $algorithm,
+            ),
+        );
+    }
+
     public static function fromInvalidCekLength(
         int $bytes,
     ): self {
