@@ -119,6 +119,10 @@ interface AbstractConfiguratorInterface
         get;
     }
 
+    public bool $useEncryption {
+        get;
+    }
+
     /**
      * @var list<string>
      */
@@ -187,6 +191,8 @@ interface AbstractConfiguratorInterface
     ): static;
 
     public function withDefaultLogger(): static;
+
+    public function withEncryption(): static;
 
     public function withServiceFile(
         string $file,

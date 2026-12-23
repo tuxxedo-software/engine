@@ -37,6 +37,10 @@ use Tuxxedo\Logger\LoggerInterface;
 use Tuxxedo\Mail\MailConfigurator;
 use Tuxxedo\Mail\MailConfiguratorInterface;
 use Tuxxedo\Mail\MailManagerInterface;
+use Tuxxedo\Security\Encryption\Config\EncryptionConfigInterface;
+use Tuxxedo\Security\Encryption\Encrypter;
+use Tuxxedo\Security\Encryption\EncrypterInterface;
+use Tuxxedo\Security\Encryption\EncryptionException;
 use Tuxxedo\View\Lumi\LumiConfigurator;
 use Tuxxedo\View\Lumi\LumiConfiguratorInterface;
 use Tuxxedo\View\Lumi\LumiViewRenderInterface;
@@ -82,6 +86,7 @@ abstract class AbstractConfigurator implements AbstractConfiguratorInterface
     public private(set) bool $useDefaultCache = false;
     public private(set) ?LoggerInterface $logger = null;
     public private(set) bool $useDefaultLogger = false;
+    public private(set) bool $useEncryption = false;
 
     /**
      * @var list<string>
@@ -245,6 +250,13 @@ abstract class AbstractConfigurator implements AbstractConfiguratorInterface
     {
         $this->useDefaultLogger = true;
         $this->logger = null;
+
+        return $this;
+    }
+
+    public function withEncryption(): static
+    {
+        $this->useEncryption = true;
 
         return $this;
     }
@@ -503,6 +515,27 @@ abstract class AbstractConfigurator implements AbstractConfiguratorInterface
         $container->alias(
             CacheInterface::class,
             CacheManagerInterface::class,
+        );
+    }
+
+    protected function registerEncryption(
+        ContainerInterface $container,
+    ): void {
+        if (!$this->useEncryption) {
+            return;
+        }
+
+        $container->singletonLazy(
+            EncrypterInterface::class,
+            static function (ContainerInterface $container): EncrypterInterface {
+                if (!$container->isBound(EncryptionConfigInterface::class)) {
+                    throw EncryptionException::fromMissingConfig();
+                }
+
+                return Encrypter::createFromConfig(
+                    config: $container->resolve(EncryptionConfigInterface::class),
+                );
+            },
         );
     }
 

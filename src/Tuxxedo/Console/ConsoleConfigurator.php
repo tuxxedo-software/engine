@@ -419,6 +419,7 @@ class ConsoleConfigurator extends AbstractConfigurator implements ConsoleConfigu
         $this->registerHttpClient($container);
         $this->registerCache($container);
         $this->registerLogger($container);
+        $this->registerEncryption($container);
         $this->loadServiceFiles($container);
 
         $discoverer = new CommandDiscoverer(
