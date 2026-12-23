@@ -81,10 +81,6 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
         CompilerInterface $compiler,
         NodeStreamInterface $stream,
     ): string {
-        if (!$node->name instanceof IdentifierNode) {
-            throw CompilerException::fromFunctionCallNotIdentifier();
-        }
-
         [$positional, $named] = $this->splitArguments($node->arguments);
 
         $positional = \array_map(
@@ -100,12 +96,12 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
         if ($node->dispatch === CallDispatch::NATIVE) {
             return \sprintf(
                 '\\%s(%s)',
-                $node->name->name,
+                $node->name,
                 $this->joinCallArguments($positional, $named),
             );
         }
 
-        $name = \mb_strtolower($node->name->name);
+        $name = \mb_strtolower($node->name);
 
         if (
             $named !== [] &&
@@ -464,7 +460,7 @@ class ExpressionCompilerProvider implements CompilerProviderInterface
             return \sprintf(
                 '((%s) | (%s))',
                 $compiler->compileExpression($node->left),
-                $compiler->compileExpression($node->right),
+                $compiler->compileExpression($node->variable ?? $node->right),
             );
         }
 

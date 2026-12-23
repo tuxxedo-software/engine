@@ -55,10 +55,7 @@ class RangeExpressionTest extends TestCase
         self::assertSame(CallDispatch::NATIVE, $node->dispatch);
         self::assertCount(2, $node->arguments);
 
-        $this->assertIdentifierNode(
-            node: $node->name,
-            expectedName: 'range',
-        );
+        self::assertSame('range', $node->name);
 
         return [
             $node->arguments[0],

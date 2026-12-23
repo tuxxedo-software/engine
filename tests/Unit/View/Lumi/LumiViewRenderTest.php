@@ -853,4 +853,82 @@ class LumiViewRenderTest extends TestCase
             ),
         );
     }
+
+    /**
+     * @return \Generator<string, array{0: string, 1: string}>
+     */
+    public static function letScopingDataProvider(): \Generator
+    {
+        yield 'let shadows inside a branch' => [
+            '{% set name = \'outer\' %}{% if true %}{% let name = \'inner\' %}{! name !}{% endif %}{! name !}',
+            'innerouter',
+        ];
+
+        yield 'set inside the scope assigns the binding' => [
+            '{% set n = 1 %}{% if true %}{% let n = 2 %}{% set n = 3 %}{! n !}{% endif %}{! n !}',
+            '31',
+        ];
+
+        yield 'reading before the declaration reads the outer variable' => [
+            '{% set x = \'o\' %}{% if true %}{! x !}{% let x = \'i\' %}{! x !}{% endif %}',
+            'oi',
+        ];
+
+        yield 'top-level let behaves like set' => [
+            '{% let x = 1 %}{% if true %}{! x !}{% endif %}',
+            '1',
+        ];
+
+        yield 'loop variables do not leak' => [
+            '{% set item = \'kept\' %}{% for item in 1..2 %}{! item !}{% endfor %}{! item !}',
+            '12kept',
+        ];
+
+        yield 'let is fresh in every iteration' => [
+            '{% for i in 1..3 %}{% let total = i * 10 %}{! total !},{% endfor %}',
+            '10,20,30,',
+        ];
+    }
+
+    #[DataProvider('letScopingDataProvider')]
+    public function testLetScoping(
+        string $source,
+        string $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            $this->renderCompiledSource(
+                source: $source,
+                functionPolicy: RuntimeFunctionPolicy::ALLOW_ALL,
+            ),
+        );
+    }
+
+    public function testLetBindingsOfAChildBlockAndItsLayoutDoNotCollide(): void
+    {
+        $engine = LumiEngine::createDefault();
+        $base = '{% if show %}{% let label = \'base\' %}{% yield content %}{! label !}{% endif %}';
+        $page = '{% layout \'scoped_base\' %}{% block content %}{% let label = \'child\' %}{! label !}{% endblock %}';
+
+        $this->writeView('scoped_base');
+        $this->writeView('scoped_page');
+        $this->writeCachedFile('scoped_base', $engine->compileString($base));
+        $this->writeCachedFile('scoped_page', $engine->compileString($page));
+
+        self::assertSame(
+            'childbase',
+            \trim(
+                $this->createRender(
+                    runtime: $this->createRuntime(),
+                )->render(
+                    view: new View(
+                        name: 'scoped_page',
+                        scope: [
+                            'show' => true,
+                        ],
+                    ),
+                ),
+            ),
+        );
+    }
 }

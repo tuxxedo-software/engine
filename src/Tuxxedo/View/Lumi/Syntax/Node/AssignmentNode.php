@@ -23,6 +23,7 @@ readonly class AssignmentNode implements NodeInterface
         public IdentifierNode|PropertyAccessNode|ArrayAccessNode $name,
         public ExpressionNodeInterface $value,
         public AssignmentSymbol $operator,
+        public bool $declaration = false,
     ) {
         $this->scopes = [
             NodeScope::STATEMENT,

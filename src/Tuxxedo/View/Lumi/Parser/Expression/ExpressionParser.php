@@ -238,9 +238,7 @@ class ExpressionParser implements ExpressionParserInterface
                 $stream->consume();
 
                 return new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'range',
-                    ),
+                    name: 'range',
                     arguments: [
                         $left,
                         $this->parseExpression($stream, Precedence::RANGE),
@@ -252,6 +250,12 @@ class ExpressionParser implements ExpressionParserInterface
             if ($token->op1 === CharacterSymbol::LEFT_PARENTHESIS->symbol()) {
                 $stream->consume();
 
+                if (!$left instanceof IdentifierNode) {
+                    throw ParserException::fromFunctionCallNotIdentifier(
+                        line: $token->line,
+                    );
+                }
+
                 $arguments = $this->parseArgumentList($stream);
 
                 $this->expectCharacter(
@@ -260,7 +264,7 @@ class ExpressionParser implements ExpressionParserInterface
                 );
 
                 return new FunctionCallNode(
-                    name: $left,
+                    name: $left->name,
                     arguments: $arguments,
                 );
             }

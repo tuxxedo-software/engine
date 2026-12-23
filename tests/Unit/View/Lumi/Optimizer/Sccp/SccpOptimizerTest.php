@@ -1660,9 +1660,7 @@ class SccpOptimizerTest extends TestCase
     public function testNativeRangeCallWithConstantBoundsIsNotFolded(): void
     {
         $range = new FunctionCallNode(
-            name: new IdentifierNode(
-                name: 'range',
-            ),
+            name: 'range',
             arguments: [
                 LiteralNode::createInt(1),
                 LiteralNode::createInt(3),

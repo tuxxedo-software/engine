@@ -812,4 +812,148 @@ class AssignmentParserHandlerTest extends TestCase
             expectedName: 'b',
         );
     }
+
+    public function testParsesLetAsADeclaration(): void
+    {
+        $nodes = $this->handler->parse(
+            parser: $this->parser,
+            stream: new TokenStream(
+                tokens: [
+                    new AssignToken(
+                        line: 1,
+                        declaration: true,
+                    ),
+                    new IdentifierToken(
+                        line: 1,
+                        op1: 'count',
+                    ),
+                    new OperatorToken(
+                        line: 1,
+                        op1: AssignmentSymbol::ASSIGN->symbol(),
+                    ),
+                    new LiteralToken(
+                        line: 1,
+                        op1: '5',
+                        op2: Type::INT->name,
+                    ),
+                    new EndToken(
+                        line: 1,
+                    ),
+                ],
+            ),
+        );
+
+        self::assertCount(1, $nodes);
+        self::assertInstanceOf(AssignmentNode::class, $nodes[0]);
+        self::assertTrue($nodes[0]->declaration);
+    }
+
+    public function testSetIsNotADeclaration(): void
+    {
+        $nodes = $this->handler->parse(
+            parser: $this->parser,
+            stream: new TokenStream(
+                tokens: [
+                    new AssignToken(
+                        line: 1,
+                    ),
+                    new IdentifierToken(
+                        line: 1,
+                        op1: 'count',
+                    ),
+                    new OperatorToken(
+                        line: 1,
+                        op1: AssignmentSymbol::ASSIGN->symbol(),
+                    ),
+                    new LiteralToken(
+                        line: 1,
+                        op1: '5',
+                        op2: Type::INT->name,
+                    ),
+                    new EndToken(
+                        line: 1,
+                    ),
+                ],
+            ),
+        );
+
+        self::assertInstanceOf(AssignmentNode::class, $nodes[0]);
+        self::assertFalse($nodes[0]->declaration);
+    }
+
+    public function testLetWithACompoundOperatorThrows(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('let declares a plain variable');
+
+        $this->handler->parse(
+            parser: $this->parser,
+            stream: new TokenStream(
+                tokens: [
+                    new AssignToken(
+                        line: 3,
+                        declaration: true,
+                    ),
+                    new IdentifierToken(
+                        line: 3,
+                        op1: 'count',
+                    ),
+                    new OperatorToken(
+                        line: 3,
+                        op1: AssignmentSymbol::ADD->symbol(),
+                    ),
+                    new LiteralToken(
+                        line: 3,
+                        op1: '1',
+                        op2: Type::INT->name,
+                    ),
+                    new EndToken(
+                        line: 3,
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testLetWithAPropertyPathThrows(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('let declares a plain variable');
+
+        $this->handler->parse(
+            parser: $this->parser,
+            stream: new TokenStream(
+                tokens: [
+                    new AssignToken(
+                        line: 1,
+                        declaration: true,
+                    ),
+                    new IdentifierToken(
+                        line: 1,
+                        op1: 'user',
+                    ),
+                    new CharacterToken(
+                        line: 1,
+                        op1: CharacterSymbol::DOT->symbol(),
+                    ),
+                    new IdentifierToken(
+                        line: 1,
+                        op1: 'name',
+                    ),
+                    new OperatorToken(
+                        line: 1,
+                        op1: AssignmentSymbol::ASSIGN->symbol(),
+                    ),
+                    new LiteralToken(
+                        line: 1,
+                        op1: 'foo',
+                        op2: Type::STRING->name,
+                    ),
+                    new EndToken(
+                        line: 1,
+                    ),
+                ],
+            ),
+        );
+    }
 }

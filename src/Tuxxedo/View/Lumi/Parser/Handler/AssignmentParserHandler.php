@@ -40,8 +40,7 @@ class AssignmentParserHandler implements ParserHandlerInterface
         ParserInterface $parser,
         TokenStreamInterface $stream,
     ): array {
-        $stream->consume();
-
+        $assignToken = $stream->expect(AssignToken::class);
         $variableToken = $stream->expect(IdentifierToken::class);
 
         if ($stream->currentIs(CharacterToken::class, CharacterSymbol::DOT->symbol())) {
@@ -83,6 +82,12 @@ class AssignmentParserHandler implements ParserHandlerInterface
             );
         }
 
+        if ($assignToken->declaration && (!$accessor instanceof IdentifierNode || $assignmentOperator !== AssignmentSymbol::ASSIGN)) {
+            throw ParserException::fromInvalidLetDeclaration(
+                line: $assignToken->line,
+            );
+        }
+
         $expressionTokens = [];
 
         while (
@@ -106,6 +111,7 @@ class AssignmentParserHandler implements ParserHandlerInterface
                     startingLine: $stream->tokens[$stream->position - 1]->line,
                 ),
                 operator: $assignmentOperator,
+                declaration: $assignToken->declaration,
             ),
         ];
     }

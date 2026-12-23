@@ -100,6 +100,7 @@ class SccpOptimizer extends AbstractOptimizer
                             name: $node->name,
                             value: LiteralNode::createFromNativeType($variable->computedValue),
                             operator: AssignmentSymbol::ASSIGN,
+                            declaration: $node->declaration,
                         ),
                     ];
                 }

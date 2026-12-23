@@ -240,7 +240,7 @@ class Highlighter implements HighlighterInterface
         AssignmentNode $node,
     ): string {
         return $this->dye(ColorSlot::DELIMITER, '{% ') .
-            $this->dye(ColorSlot::KEYWORD, 'set') . ' ' .
+            $this->dye(ColorSlot::KEYWORD, $node->declaration ? 'let' : 'set') . ' ' .
             $this->highlightNode($node->name) . ' ' .
             $this->dye(ColorSlot::OPERATOR, $this->escaper->html($node->operator->symbol())) . ' ' .
             $this->highlightNode($node->value) .
@@ -529,9 +529,7 @@ class Highlighter implements HighlighterInterface
     private function highlightFunctionCallNode(
         FunctionCallNode $node,
     ): string {
-        $name = $node->name instanceof IdentifierNode
-            ? $this->dye(ColorSlot::FUNCTION_NAME, $node->name->name)
-            : $this->highlightNode($node->name);
+        $name = $this->dye(ColorSlot::FUNCTION_NAME, $node->name);
         $arguments = $this->highlightArguments($node->arguments);
 
         return $name .

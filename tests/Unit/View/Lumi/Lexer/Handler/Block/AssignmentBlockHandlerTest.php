@@ -21,6 +21,7 @@ use Tuxxedo\View\Lumi\Lexer\Handler\Block\BlockHandlerState;
 use Tuxxedo\View\Lumi\Lexer\Handler\Block\LetBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\Handler\Block\SetBlockHandler;
 use Tuxxedo\View\Lumi\Lexer\LexerState;
+use Tuxxedo\View\Lumi\Syntax\Token\AssignToken;
 
 class AssignmentBlockHandlerTest extends TestCase
 {
@@ -143,5 +144,22 @@ class AssignmentBlockHandlerTest extends TestCase
             token: $tokens[2],
             expectedLine: 7,
         );
+    }
+
+    #[DataProvider('handlerDataProvider')]
+    public function testOnlyLetMarksTheAssignmentAsADeclaration(
+        string $verb,
+        SetBlockHandler|LetBlockHandler $handler,
+    ): void {
+        $tokens = $handler->lex(
+            startingLine: 1,
+            expression: 'var = 1',
+            expressionLexer: $this->expressionLexer,
+            state: $this->state,
+            blockState: BlockHandlerState::EXPRESSIVE,
+        );
+
+        self::assertInstanceOf(AssignToken::class, $tokens[0]);
+        self::assertSame($verb === 'let', $tokens[0]->declaration);
     }
 }

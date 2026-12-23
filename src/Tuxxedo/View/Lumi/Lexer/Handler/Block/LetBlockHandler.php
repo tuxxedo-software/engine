@@ -32,6 +32,7 @@ class LetBlockHandler implements BlockHandlerInterface, AlwaysExpressiveInterfac
         return [
             new AssignToken(
                 line: $startingLine,
+                declaration: true,
             ),
             ...$expressionLexer->lex(
                 startingLine: $startingLine,

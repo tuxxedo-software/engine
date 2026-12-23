@@ -26,6 +26,8 @@ use Tuxxedo\View\Lumi\Compiler\Provider\PostNodeCompilerHandlerInterface;
 use Tuxxedo\View\Lumi\Compiler\Provider\StagedNodeCompilerHandler;
 use Tuxxedo\View\Lumi\Compiler\Provider\StagedNodeCompilerHandlerInterface;
 use Tuxxedo\View\Lumi\Compiler\Provider\TextCompilerProvider;
+use Tuxxedo\View\Lumi\Compiler\Resolver\ScopeResolver;
+use Tuxxedo\View\Lumi\Compiler\Resolver\ScopeResolverInterface;
 use Tuxxedo\View\Lumi\Highlight\Highlighter;
 use Tuxxedo\View\Lumi\Highlight\HighlighterInterface;
 use Tuxxedo\View\Lumi\Optimizer\OptimizerPipeline;
@@ -58,6 +60,7 @@ class Compiler implements CompilerInterface
     public readonly OptimizerPipelineInterface $optimizerPipeline;
     public readonly HighlighterInterface $highlighter;
     public readonly RuntimeIntrospectorInterface $introspector;
+    public readonly ScopeResolverInterface $scopeResolver;
 
     /**
      * @param CompilerProviderInterface[] $providers
@@ -70,6 +73,7 @@ class Compiler implements CompilerInterface
         ?OptimizerPipelineInterface $optimizerPipeline = null,
         ?HighlighterInterface $highlighter = null,
         ?RuntimeIntrospectorInterface $introspector = null,
+        ?ScopeResolverInterface $scopeResolver = null,
     ) {
         $compilerHandlers = [];
         $postCompilerHandlers = [];
@@ -89,6 +93,7 @@ class Compiler implements CompilerInterface
         $this->optimizerPipeline = $optimizerPipeline ?? new OptimizerPipeline();
         $this->highlighter = $highlighter ?? new Highlighter();
         $this->introspector = $introspector ?? new RuntimeIntrospector();
+        $this->scopeResolver = $scopeResolver ?? new ScopeResolver();
     }
 
     /**
@@ -130,6 +135,7 @@ class Compiler implements CompilerInterface
         ?OptimizerPipelineInterface $optimizerPipeline = null,
         ?HighlighterInterface $highlighter = null,
         ?RuntimeIntrospectorInterface $introspector = null,
+        ?ScopeResolverInterface $scopeResolver = null,
     ): static {
         return new static(
             providers: \array_merge(
@@ -142,6 +148,7 @@ class Compiler implements CompilerInterface
             optimizerPipeline: $optimizerPipeline,
             highlighter: $highlighter,
             introspector: $introspector,
+            scopeResolver: $scopeResolver,
         );
     }
 
@@ -156,6 +163,7 @@ class Compiler implements CompilerInterface
         ?OptimizerPipelineInterface $optimizerPipeline = null,
         ?HighlighterInterface $highlighter = null,
         ?RuntimeIntrospectorInterface $introspector = null,
+        ?ScopeResolverInterface $scopeResolver = null,
     ): static {
         return new static(
             providers: $providers,
@@ -165,6 +173,7 @@ class Compiler implements CompilerInterface
             optimizerPipeline: $optimizerPipeline,
             highlighter: $highlighter,
             introspector: $introspector,
+            scopeResolver: $scopeResolver,
         );
     }
 
@@ -173,6 +182,7 @@ class Compiler implements CompilerInterface
     ): string {
         $this->state->reset();
 
+        $stream = $this->scopeResolver->resolve($stream);
         $stream = $this->optimizerPipeline->run(
             stream: $stream,
             directives: $this->state->directives,

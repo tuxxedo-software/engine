@@ -824,6 +824,30 @@ class HighlighterTest extends TestCase
         );
     }
 
+    #[DataProvider('provideThemes')]
+    public function testHighlightLetDeclaration(
+        ThemeInterface $theme,
+    ): void {
+        self::assertStringContainsString(
+            $this->dye(
+                theme: $theme,
+                slot: ColorSlot::KEYWORD,
+                text: 'let',
+            ),
+            $this->highlight(
+                theme: $theme,
+                node: new AssignmentNode(
+                    name: new IdentifierNode(
+                        name: 'x',
+                    ),
+                    value: LiteralNode::createInt(1),
+                    operator: AssignmentSymbol::ASSIGN,
+                    declaration: true,
+                ),
+            ),
+        );
+    }
+
     /**
      * @return \Generator<array{0: ThemeInterface, 1: BinarySymbol, 2: ColorSlot}>
      */
@@ -1670,9 +1694,7 @@ class HighlighterTest extends TestCase
             $this->highlight(
                 theme: $theme,
                 node: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'foo',
-                    ),
+                    name: 'foo',
                     arguments: [
                         LiteralNode::createInt(1),
                         LiteralNode::createInt(2),
@@ -1695,72 +1717,16 @@ class HighlighterTest extends TestCase
             $this->highlight(
                 theme: $theme,
                 node: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'range',
-                    ),
+                    name: 'range',
                     arguments: $arguments,
                 ),
             ),
             $this->highlight(
                 theme: $theme,
                 node: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'range',
-                    ),
+                    name: 'range',
                     arguments: $arguments,
                     dispatch: CallDispatch::NATIVE,
-                ),
-            ),
-        );
-    }
-
-    #[DataProvider('provideThemes')]
-    public function testHighlightFunctionCallWithArrayDereference(
-        ThemeInterface $theme,
-    ): void {
-        $expected = $this->dye(
-            theme: $theme,
-            slot: ColorSlot::IDENTIFIER,
-            text: 'arr',
-        ) .
-            $this->dye(
-                theme: $theme,
-                slot: ColorSlot::DELIMITER,
-                text: '[',
-            ) .
-            $this->dye(
-                theme: $theme,
-                slot: ColorSlot::NUMBER,
-                text: '0',
-            ) .
-            $this->dye(
-                theme: $theme,
-                slot: ColorSlot::DELIMITER,
-                text: ']',
-            ) .
-            $this->dye(
-                theme: $theme,
-                slot: ColorSlot::DELIMITER,
-                text: '(',
-            ) .
-            $this->dye(
-                theme: $theme,
-                slot: ColorSlot::DELIMITER,
-                text: ')',
-            );
-
-        self::assertSame(
-            $expected,
-            $this->highlight(
-                theme: $theme,
-                node: new FunctionCallNode(
-                    name: new ArrayAccessNode(
-                        array: new IdentifierNode(
-                            name: 'arr',
-                        ),
-                        key: LiteralNode::createInt(0),
-                    ),
-                    arguments: [],
                 ),
             ),
         );
@@ -1791,9 +1757,7 @@ class HighlighterTest extends TestCase
             $this->highlight(
                 theme: $theme,
                 node: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'foo',
-                    ),
+                    name: 'foo',
                     arguments: [],
                 ),
             ),
@@ -2645,9 +2609,7 @@ class HighlighterTest extends TestCase
             $this->highlight(
                 theme: $theme,
                 node: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'date_local',
-                    ),
+                    name: 'date_local',
                     arguments: [
                         new IdentifierNode(
                             name: 'when',

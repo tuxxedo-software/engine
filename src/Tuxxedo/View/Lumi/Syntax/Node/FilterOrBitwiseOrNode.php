@@ -20,6 +20,7 @@ readonly class FilterOrBitwiseOrNode implements ExpressionNodeInterface
     public function __construct(
         public ExpressionNodeInterface $left,
         public ExpressionNodeInterface $right,
+        public ?IdentifierNode $variable = null,
     ) {
         $this->scopes = [
             NodeScope::EXPRESSION,

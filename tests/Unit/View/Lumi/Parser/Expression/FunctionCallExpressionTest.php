@@ -16,6 +16,7 @@ namespace Unit\View\Lumi\Parser\Expression;
 use PHPUnit\Framework\TestCase;
 use Support\View\Lumi\Parser\ExpressionParserHelper;
 use Support\View\Lumi\Parser\NodeAssertionsTrait;
+use Tuxxedo\View\Lumi\Parser\ParserException;
 use Tuxxedo\View\Lumi\Syntax\Node\FunctionCallNode;
 use Tuxxedo\View\Lumi\Syntax\Type;
 
@@ -41,10 +42,7 @@ class FunctionCallExpressionTest extends TestCase
 
         self::assertInstanceOf(FunctionCallNode::class, $node);
 
-        $this->assertIdentifierNode(
-            node: $node->name,
-            expectedName: 'now',
-        );
+        self::assertSame('now', $node->name);
     }
 
     public function testParsesSingleArgumentFunctionCall(): void
@@ -58,10 +56,7 @@ class FunctionCallExpressionTest extends TestCase
 
         self::assertInstanceOf(FunctionCallNode::class, $node);
 
-        $this->assertIdentifierNode(
-            node: $node->name,
-            expectedName: 'upper',
-        );
+        self::assertSame('upper', $node->name);
 
         $this->assertIdentifierNode(
             node: $node->arguments[0],
@@ -80,10 +75,7 @@ class FunctionCallExpressionTest extends TestCase
 
         self::assertInstanceOf(FunctionCallNode::class, $node);
 
-        $this->assertIdentifierNode(
-            node: $node->name,
-            expectedName: 'format',
-        );
+        self::assertSame('format', $node->name);
 
         $this->assertIdentifierNode(
             node: $node->arguments[0],
@@ -101,5 +93,13 @@ class FunctionCallExpressionTest extends TestCase
             expectedOperand: 'usd',
             expectedType: Type::STRING,
         );
+    }
+
+    public function testCallingAnExpressionThatIsNotAFunctionNameThrows(): void
+    {
+        self::expectException(ParserException::class);
+        self::expectExceptionMessage('only functions can be called by name');
+
+        $this->helper->parse('items[0](1)');
     }
 }

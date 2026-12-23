@@ -339,6 +339,28 @@ class ParserException extends LumiException
         );
     }
 
+    public static function fromInvalidLetDeclaration(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: let declares a plain variable with "=", it cannot assign to a property, an array key or use a compound operator',
+                self::formatLocation($line),
+            ),
+        );
+    }
+
+    public static function fromFunctionCallNotIdentifier(
+        int $line,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Syntax error%s: only functions can be called by name',
+                self::formatLocation($line),
+            ),
+        );
+    }
+
     public static function fromInvalidIncludeSyntax(
         int $line,
     ): self {

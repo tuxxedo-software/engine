@@ -113,13 +113,6 @@ class CompilerException extends LumiException
         );
     }
 
-    public static function fromFunctionCallNotIdentifier(): self
-    {
-        return new self(
-            message: 'Function calls must only use identifiers',
-        );
-    }
-
     public static function fromUnknownFilterCall(
         string $filter,
     ): self {
@@ -233,6 +226,17 @@ class CompilerException extends LumiException
                     ? 'argument'
                     : 'arguments',
                 $given,
+            ),
+        );
+    }
+
+    public static function fromDuplicateLetDeclaration(
+        string $name,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Variable "%s" is already declared with let in this scope',
+                $name,
             ),
         );
     }

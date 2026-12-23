@@ -20,7 +20,6 @@ use Tuxxedo\View\Lumi\Parser\ParserInterface;
 use Tuxxedo\View\Lumi\Syntax\Node\ArrayNode;
 use Tuxxedo\View\Lumi\Syntax\Node\ExpressionNodeInterface;
 use Tuxxedo\View\Lumi\Syntax\Node\FunctionCallNode;
-use Tuxxedo\View\Lumi\Syntax\Node\IdentifierNode;
 use Tuxxedo\View\Lumi\Syntax\Node\IncludeNode;
 use Tuxxedo\View\Lumi\Syntax\Node\NodeInterface;
 use Tuxxedo\View\Lumi\Syntax\Token\EndToken;
@@ -61,13 +60,7 @@ class IncludeParserHandler implements ParserHandlerInterface
             startingLine: $include->line,
         );
 
-        if (
-            !$expr instanceof FunctionCallNode ||
-            (
-                !$expr->name instanceof IdentifierNode ||
-                \mb_strtolower($expr->name->name) !== 'include'
-            )
-        ) {
+        if (!$expr instanceof FunctionCallNode || \mb_strtolower($expr->name) !== 'include') {
             throw ParserException::fromInvalidIncludeSyntax(
                 line: $include->line,
             );

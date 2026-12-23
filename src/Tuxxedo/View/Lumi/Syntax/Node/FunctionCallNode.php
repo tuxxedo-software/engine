@@ -21,7 +21,7 @@ readonly class FunctionCallNode implements IterableExpressionNodeInterface
      * @param array<int|string, ExpressionNodeInterface> $arguments
      */
     public function __construct(
-        public ExpressionNodeInterface $name,
+        public string $name,
         public array $arguments,
         public CallDispatch $dispatch = CallDispatch::RUNTIME,
     ) {

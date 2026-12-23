@@ -20,6 +20,7 @@ readonly class AssignToken extends AbstractToken
 
     public function __construct(
         public int $line,
+        public bool $declaration = false,
     ) {
         $this->op1 = null;
         $this->op2 = null;

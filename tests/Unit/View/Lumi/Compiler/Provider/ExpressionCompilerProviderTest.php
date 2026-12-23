@@ -696,9 +696,7 @@ class ExpressionCompilerProviderTest extends TestCase
         $output = $this->compiler->compileExpression(
             new GroupNode(
                 operand: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'upper',
-                    ),
+                    name: 'upper',
                     arguments: [
                         new IdentifierNode(
                             name: 'name',
@@ -971,9 +969,7 @@ class ExpressionCompilerProviderTest extends TestCase
             new ConcatNode(
                 operands: [
                     new FunctionCallNode(
-                        name: new IdentifierNode(
-                            name: 'upper',
-                        ),
+                        name: 'upper',
                         arguments: [
                             new IdentifierNode(
                                 name: 'name',
@@ -2107,9 +2103,7 @@ class ExpressionCompilerProviderTest extends TestCase
                     name: 'name',
                 ),
                 value: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'upper',
-                    ),
+                    name: 'upper',
                     arguments: [
                         new IdentifierNode(
                             name: 'raw',
@@ -2351,9 +2345,7 @@ class ExpressionCompilerProviderTest extends TestCase
         $output = $this->compiler->compileExpression(
             new MethodCallNode(
                 caller: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'service',
-                    ),
+                    name: 'service',
                     arguments: [
                         LiteralNode::createString('db'),
                     ],
@@ -2674,6 +2666,28 @@ class ExpressionCompilerProviderTest extends TestCase
 
         self::assertSame(
             '$this->resolveInstance(\\stdClass::class)->record($__lumiVariables[\'name\'], new \\Tuxxedo\\View\\Lumi\\Runtime\\RuntimeContext($this))',
+            $output,
+        );
+    }
+
+    public function testCompileFilterOrBitwiseOrUsesTheResolvedVariableForTheBitwiseFallback(): void
+    {
+        $output = $this->compiler->compileExpression(
+            new FilterOrBitwiseOrNode(
+                left: new IdentifierNode(
+                    name: 'name',
+                ),
+                right: new IdentifierNode(
+                    name: 'flags',
+                ),
+                variable: new IdentifierNode(
+                    name: 'flags#0123abcd#0',
+                ),
+            ),
+        );
+
+        self::assertSame(
+            '(($__lumiVariables[\'name\']) | ($__lumiVariables[\'flags#0123abcd#0\']))',
             $output,
         );
     }
@@ -3482,9 +3496,7 @@ class ExpressionCompilerProviderTest extends TestCase
                     name: 'items',
                 ),
                 key: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'first',
-                    ),
+                    name: 'first',
                     arguments: [],
                 ),
             ),
@@ -3602,9 +3614,7 @@ class ExpressionCompilerProviderTest extends TestCase
         $output = $this->compiler->compileExpression(
             new ArrayAccessNode(
                 array: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'all',
-                    ),
+                    name: 'all',
                     arguments: [],
                 ),
                 key: LiteralNode::createInt(0),
@@ -3874,9 +3884,7 @@ class ExpressionCompilerProviderTest extends TestCase
             new ArrayItemNode(
                 value: LiteralNode::createInt(1),
                 key: new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'slug',
-                    ),
+                    name: 'slug',
                     arguments: [
                         LiteralNode::createString('hello'),
                     ],
@@ -3933,18 +3941,6 @@ class ExpressionCompilerProviderTest extends TestCase
         self::assertSame(
             '$__lumiVariables[\'keys\'][0] => $__lumiVariables[\'values\'][0]',
             $output,
-        );
-    }
-
-    public function testCompileFunctionCallThrowsWhenNameIsNotIdentifier(): void
-    {
-        self::expectException(CompilerException::class);
-
-        $this->compiler->compileExpression(
-            new FunctionCallNode(
-                name: LiteralNode::createString('upper'),
-                arguments: [],
-            ),
         );
     }
 
@@ -4013,9 +4009,7 @@ class ExpressionCompilerProviderTest extends TestCase
         yield 'nested native call' => [
             [
                 new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'range',
-                    ),
+                    name: 'range',
                     arguments: [
                         LiteralNode::createInt(1),
                         LiteralNode::createInt(2),
@@ -4040,9 +4034,7 @@ class ExpressionCompilerProviderTest extends TestCase
             $expected,
             $this->compiler->compileExpression(
                 new FunctionCallNode(
-                    name: new IdentifierNode(
-                        name: 'range',
-                    ),
+                    name: 'range',
                     arguments: $arguments,
                     dispatch: CallDispatch::NATIVE,
                 ),
@@ -4053,9 +4045,7 @@ class ExpressionCompilerProviderTest extends TestCase
     public function testCompileRuntimeFunctionCallIsTheDefaultDispatch(): void
     {
         $node = new FunctionCallNode(
-            name: new IdentifierNode(
-                name: 'range',
-            ),
+            name: 'range',
             arguments: [
                 LiteralNode::createInt(1),
                 LiteralNode::createInt(3),
@@ -4073,9 +4063,7 @@ class ExpressionCompilerProviderTest extends TestCase
             $this->compiler->compileExpression(
                 new GroupNode(
                     operand: new FunctionCallNode(
-                        name: new IdentifierNode(
-                            name: 'range',
-                        ),
+                        name: 'range',
                         arguments: [
                             LiteralNode::createInt(1),
                             LiteralNode::createInt(3),
@@ -4083,37 +4071,6 @@ class ExpressionCompilerProviderTest extends TestCase
                         dispatch: CallDispatch::NATIVE,
                     ),
                 ),
-            ),
-        );
-    }
-
-    public function testCompileNativeFunctionCallThrowsWhenNameIsNotIdentifier(): void
-    {
-        self::expectException(CompilerException::class);
-
-        $this->compiler->compileExpression(
-            new FunctionCallNode(
-                name: LiteralNode::createString('range'),
-                arguments: [],
-                dispatch: CallDispatch::NATIVE,
-            ),
-        );
-    }
-
-    public function testCompileFunctionCallThrowsWhenNameIsMethodCall(): void
-    {
-        self::expectException(CompilerException::class);
-
-        $this->compiler->compileExpression(
-            new FunctionCallNode(
-                name: new MethodCallNode(
-                    caller: new IdentifierNode(
-                        name: 'registry',
-                    ),
-                    name: 'resolver',
-                    arguments: [],
-                ),
-                arguments: [],
             ),
         );
     }
@@ -4190,9 +4147,7 @@ class ExpressionCompilerProviderTest extends TestCase
     {
         $output = $this->createNamedArgumentCompiler()->compileExpression(
             new FunctionCallNode(
-                name: new IdentifierNode(
-                    name: 'date_local',
-                ),
+                name: 'date_local',
                 arguments: [
                     new IdentifierNode(
                         name: 'when',
@@ -4220,9 +4175,7 @@ class ExpressionCompilerProviderTest extends TestCase
 
         $output = $compiler->compileExpression(
             new FunctionCallNode(
-                name: new IdentifierNode(
-                    name: 'wrap',
-                ),
+                name: 'wrap',
                 arguments: [
                     LiteralNode::createString('x'),
                     'suffix' => LiteralNode::createString(']'),
@@ -4251,9 +4204,7 @@ class ExpressionCompilerProviderTest extends TestCase
 
         $compiler->compileExpression(
             new FunctionCallNode(
-                name: new IdentifierNode(
-                    name: 'wrap',
-                ),
+                name: 'wrap',
                 arguments: [
                     LiteralNode::createString('x'),
                     'style' => LiteralNode::createString('long'),
@@ -4277,9 +4228,7 @@ class ExpressionCompilerProviderTest extends TestCase
 
         $compiler->compileExpression(
             new FunctionCallNode(
-                name: new IdentifierNode(
-                    name: 'wrap',
-                ),
+                name: 'wrap',
                 arguments: [
                     'suffix' => LiteralNode::createString(']'),
                 ],
