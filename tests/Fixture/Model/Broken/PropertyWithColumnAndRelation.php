@@ -1,0 +1,29 @@
+<?php
+
+/**
+ * Tuxxedo Engine
+ *
+ * This file is part of the Tuxxedo Engine framework and is licensed under
+ * the MIT license.
+ *
+ * Copyright (C) 2026 Kalle Sommer Nielsen <kalle@php.net>
+ */
+
+declare(strict_types=1);
+
+namespace Fixture\Model\Broken;
+
+use Tuxxedo\Model\Attribute\Column\Integer;
+use Tuxxedo\Model\Attribute\Relation\HasOne;
+use Tuxxedo\Model\Attribute\Table;
+
+#[Table(name: 'property_with_column_and_relation')]
+class PropertyWithColumnAndRelation
+{
+    #[Integer(primaryKey: true, autoIncrement: true)]
+    public ?int $id = null;
+
+    #[Integer(name: 'target_id')]
+    #[HasOne(related: ValidTarget::class, foreignKey: 'owner_id')]
+    public ?int $target = null;
+}

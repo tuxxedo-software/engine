@@ -28,6 +28,7 @@ use Fixture\Model\Broken\MorphOneTypeMapEntryNotAModel;
 use Fixture\Model\Broken\MorphToIdColumnUnknown;
 use Fixture\Model\Broken\MorphToManyNoSourcePrimaryKey;
 use Fixture\Model\Broken\MorphToManyTargetNotAModel;
+use Fixture\Model\Broken\MorphToOnDeleteCascade;
 use Fixture\Model\Broken\MorphToOnDeleteRestrict;
 use Fixture\Model\Broken\MorphToPropertyIsClassNotObject;
 use Fixture\Model\Broken\MorphToPropertyMustBeObject;
@@ -398,5 +399,13 @@ class ReflectionMetaDataAdapterPolymorphicTest extends TestCase
                 $exception->getMessage(),
             );
         }
+    }
+
+    public function testRejectsMorphToWithOnDeleteCascade(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: MorphToOnDeleteCascade::class,
+            needle: 'not a valid configuration',
+        );
     }
 }

@@ -1423,4 +1423,149 @@ class ModelException extends Exception
             ),
         );
     }
+
+    /**
+     * @param class-string $modelClass
+     */
+    public static function fromPropertyHasColumnAndRelation(
+        string $modelClass,
+        string $property,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%1$s": property "%1$s::$%2$s" has both a #[Column] and a relation attribute',
+                $modelClass,
+                $property,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     */
+    public static function fromPropertyMayOnlyHaveOneAggregate(
+        string $modelClass,
+        string $property,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%1$s": property "%1$s::$%2$s" has more than one relation aggregate attribute',
+                $modelClass,
+                $property,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     */
+    public static function fromAggregateAliasCollidesWithColumn(
+        string $modelClass,
+        string $property,
+        string $alias,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Relation aggregate on "%s::$%s" uses alias "%s", which is also a column of the model',
+                $modelClass,
+                $property,
+                $alias,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     */
+    public static function fromAggregateCallbackReservedParameter(
+        string $modelClass,
+        string $property,
+        string $parameter,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Relation aggregate callback on "%s::$%s" may not name a parameter "$%s", it collides with a named argument of the aggregate query methods',
+                $modelClass,
+                $property,
+                $parameter,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     * @param class-string $attributeClass
+     */
+    public static function fromConstraintWithoutColumns(
+        string $modelClass,
+        string $attributeClass,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%s": a #[%s] attribute must name at least one column',
+                $modelClass,
+                $attributeClass,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     * @param class-string $attributeClass
+     */
+    public static function fromConstraintReferencesUnknownColumn(
+        string $modelClass,
+        string $attributeClass,
+        string $column,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%s": #[%s] references column "%s", which is not a column of the model',
+                $modelClass,
+                $attributeClass,
+                $column,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     */
+    public static function fromUnixFormatOnTemporalColumn(
+        string $modelClass,
+        string $property,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%1$s": column "%1$s::$%2$s" uses the UNIX format, which a date or time column cannot store',
+                $modelClass,
+                $property,
+            ),
+        );
+    }
+
+    public static function fromInvalidChunkSize(
+        int $chunkSize,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Chunk size must be at least 1, got %d',
+                $chunkSize,
+            ),
+        );
+    }
+
+    public static function fromJsonCoercionFailure(
+        string $coercerClass,
+        \JsonException $previous,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Coercer "%s" failed to convert JSON: %s',
+                $coercerClass,
+                $previous->getMessage(),
+            ),
+            previous: $previous,
+        );
+    }
 }

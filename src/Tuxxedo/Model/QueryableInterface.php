@@ -419,6 +419,8 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
         string $relationName,
         ?\Closure $callback = null,
         bool $includeDeleted = false,
+        ConditionOperator|string $operator = ConditionOperator::GREATER_THAN_OR_EQUAL,
+        int $count = 1,
     ): static;
 
     /**

@@ -532,6 +532,44 @@ abstract class AbstractRelationAggregateIntegrationTestCase extends AbstractMode
         );
     }
 
+    public function testOrWhereHasWithCountThreshold(): void
+    {
+        self::assertSame(
+            [
+                'one',
+                'empty',
+            ],
+            $this->labels(
+                $this->modelsManager
+                    ->query(AggregateOwner::class)
+                    ->where('label', 'empty')
+                    ->orWhereHas(
+                        relationName: 'orders',
+                        count: 3,
+                    )
+                    ->orderBy('id'),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'one',
+                'two',
+            ],
+            $this->labels(
+                $this->modelsManager
+                    ->query(AggregateOwner::class)
+                    ->where('label', 'one')
+                    ->orWhereHas(
+                        relationName: 'orders',
+                        operator: '=',
+                        count: 2,
+                    )
+                    ->orderBy('id'),
+            ),
+        );
+    }
+
     public function testWhereHasCountThresholdAppliesCallback(): void
     {
         self::assertSame(

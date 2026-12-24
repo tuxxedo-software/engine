@@ -13,11 +13,18 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Uuid;
 
+use Tuxxedo\Temporal\ClockInterface;
+use Tuxxedo\Temporal\SystemClock;
+
 class UuidV7
 {
-    public static function generate(): Uuid
-    {
-        $unixMs = (int) (\microtime(true) * 1000);
+    public static function generate(
+        ?ClockInterface $clock = null,
+    ): Uuid {
+        $now = ($clock ?? new SystemClock())->now();
+        $unixMs = $now->toUnixTimestamp() * 1000 + (int) $now->dateTime->format(
+            format: 'v',
+        );
 
         $timestamp = \pack('J', $unixMs);
         $random = \random_bytes(10);

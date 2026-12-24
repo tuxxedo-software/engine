@@ -53,6 +53,7 @@ use Tuxxedo\Validator\Rule\Integer\IntegerRule;
 use Tuxxedo\Validator\Rule\Json\JsonRule;
 use Tuxxedo\Validator\Rule\Length\LengthRule;
 use Tuxxedo\Validator\Rule\Numeric\NumericRule;
+use Tuxxedo\Validator\Rule\Range\RangeRule;
 use Tuxxedo\Validator\Rule\Uuid\UuidRule;
 use Tuxxedo\Validator\Rule\UuidV4\UuidV4Rule;
 use Tuxxedo\Validator\Rule\UuidV7\UuidV7Rule;
@@ -73,16 +74,6 @@ class ColumnRuleProviderTest extends TestCase
 
         yield 'BigInteger emits IntegerRule' => [
             new BigInteger(),
-            IntegerRule::class,
-        ];
-
-        yield 'SmallInteger emits IntegerRule' => [
-            new SmallInteger(),
-            IntegerRule::class,
-        ];
-
-        yield 'TinyInteger emits IntegerRule' => [
-            new TinyInteger(),
             IntegerRule::class,
         ];
 
@@ -327,6 +318,44 @@ class ColumnRuleProviderTest extends TestCase
         self::assertCount(1, $rules);
         self::assertInstanceOf(IntegerRule::class, $rules[0]);
         self::assertTrue($rules[0]->strict);
+    }
+
+    /**
+     * @return \Generator<string, array{RuleProviderInterface, int, int}>
+     */
+    public static function boundedIntegerDataProvider(): \Generator
+    {
+        yield 'TinyInteger' => [
+            new TinyInteger(),
+            -128,
+            127,
+        ];
+
+        yield 'SmallInteger' => [
+            new SmallInteger(),
+            -32768,
+            32767,
+        ];
+    }
+
+    #[DataProvider('boundedIntegerDataProvider')]
+    public function testBoundedIntegerEmitsStrictIntegerRuleAndRange(
+        RuleProviderInterface $column,
+        int $min,
+        int $max,
+    ): void {
+        $rules = \iterator_to_array(
+            $column->toRules(),
+            false,
+        );
+
+        self::assertCount(2, $rules);
+        self::assertInstanceOf(IntegerRule::class, $rules[0]);
+        self::assertTrue($rules[0]->strict);
+        self::assertInstanceOf(RangeRule::class, $rules[1]);
+        self::assertSame($min, $rules[1]->min);
+        self::assertSame($max, $rules[1]->max);
+        self::assertTrue($rules[1]->inclusive);
     }
 
     public function testDecimalEmitsLenientNumericRule(): void

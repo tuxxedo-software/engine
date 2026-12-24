@@ -19,6 +19,7 @@ use Tuxxedo\Model\Attribute\ColumnInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Validator\Rule\Integer\IntegerRule;
+use Tuxxedo\Validator\Rule\Range\RangeRule;
 use Tuxxedo\Validator\RuleProviderInterface;
 
 #[\Attribute(flags: \Attribute::TARGET_PROPERTY)]
@@ -50,6 +51,11 @@ readonly class SmallInteger implements ColumnInterface, RuleProviderInterface
     {
         yield new IntegerRule(
             strict: true,
+        );
+
+        yield new RangeRule(
+            min: -32768,
+            max: 32767,
         );
     }
 

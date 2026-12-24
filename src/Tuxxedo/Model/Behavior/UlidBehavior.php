@@ -15,10 +15,16 @@ namespace Tuxxedo\Model\Behavior;
 
 use Tuxxedo\Model\MetaData\ModelColumnInterface;
 use Tuxxedo\Reflection\PropertyReflector;
+use Tuxxedo\Temporal\ClockInterface;
 use Tuxxedo\Uuid\Ulid;
 
 class UlidBehavior implements BeforeInsertBehaviorInterface
 {
+    public function __construct(
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
     public function beforeInsert(
         object $model,
         ModelColumnInterface $column,
@@ -29,6 +35,11 @@ class UlidBehavior implements BeforeInsertBehaviorInterface
             return;
         }
 
-        $reflector->setValue($model, Ulid::generate()->value);
+        $reflector->setValue(
+            $model,
+            Ulid::generate(
+                clock: $this->clock,
+            )->value,
+        );
     }
 }

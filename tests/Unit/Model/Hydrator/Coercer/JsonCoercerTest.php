@@ -128,15 +128,34 @@ class JsonCoercerTest extends TestCase
 
     public function testHydrateMalformedJsonThrows(): void
     {
-        $this->expectException(\JsonException::class);
+        try {
+            (new JsonCoercer())->hydrate(value: '{not: valid json');
 
-        (new JsonCoercer())->hydrate(value: '{not: valid json');
+            self::fail('Expected ModelException for malformed JSON');
+        } catch (ModelException $exception) {
+            self::assertStringContainsString('failed to convert JSON', $exception->getMessage());
+            self::assertInstanceOf(\JsonException::class, $exception->getPrevious());
+        }
     }
 
     public function testDehydrateUnencodableValueThrows(): void
     {
-        $this->expectException(\JsonException::class);
+        $this->expectException(ModelException::class);
 
         (new JsonCoercer())->dehydrate(value: \NAN);
+    }
+
+    public function testHydrateThrowsEvenWhenFlagsOmitThrowOnError(): void
+    {
+        $this->expectException(ModelException::class);
+
+        (new JsonCoercer(flags: 0))->hydrate(value: '{not: valid json');
+    }
+
+    public function testDehydrateThrowsEvenWhenFlagsOmitThrowOnError(): void
+    {
+        $this->expectException(ModelException::class);
+
+        (new JsonCoercer(flags: 0))->dehydrate(value: \NAN);
     }
 }

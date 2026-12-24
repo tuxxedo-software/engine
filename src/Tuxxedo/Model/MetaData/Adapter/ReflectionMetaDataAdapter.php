@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Model\MetaData\Adapter;
 
 use Tuxxedo\Model\Attribute\Aggregate\RelationAggregate;
+use Tuxxedo\Model\Attribute\ColumnFormatInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;
 use Tuxxedo\Model\Attribute\CompositeKey;
 use Tuxxedo\Model\Attribute\Filter;
@@ -70,6 +71,12 @@ use Tuxxedo\Text\KeyCase;
 
 class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
 {
+    private const array RESERVED_AGGREGATE_CALLBACK_PARAMETERS = [
+        'property',
+        'direction',
+        'callback',
+    ];
+
     /**
      * @param class-string $model
      *
@@ -97,6 +104,7 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
             );
         }
 
+        $table = $this->getTable($class);
         $primaryKey = null;
         $identifiers = [];
         $columns = $this->getColumns($class, $primaryKey, $identifiers);
@@ -148,13 +156,14 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
 
         $aggregates = $this->getAggregates(
             class: $class,
+            columns: $columns,
             relations: $relations,
             morphToRelations: $morphToRelations,
         );
 
         return new ModelMetaData(
             model: $model,
-            table: $this->getTable($class),
+            table: $table,
             key: $primaryKey ?? $compositeKey,
             columns: $columns,
             identifiers: $identifiers,
@@ -163,8 +172,16 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
             morphToRelations: $morphToRelations,
             aggregates: $aggregates,
             behaviors: $behaviors,
-            uniques: $this->getUniques($class),
-            indexes: $this->getIndexes($class),
+            uniques: $this->getConstraintColumns(
+                class: $class,
+                columns: $columns,
+                attributeClass: Unique::class,
+            ),
+            indexes: $this->getConstraintColumns(
+                class: $class,
+                columns: $columns,
+                attributeClass: Index::class,
+            ),
             connection: $this->getConnection($class),
             filters: $this->getFilters($class),
         );
@@ -246,13 +263,19 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
 
         foreach ($class->properties() as $property) {
             $columnAttributes = \iterator_to_array($property->getAttributes(ColumnInterface::class));
-
-            if (\sizeof($columnAttributes) !== 0) {
-                continue;
-            }
-
             $relationAttributes = \iterator_to_array($property->getAttributes(RelationAttributeInterface::class));
             $relationAttributesCount = \sizeof($relationAttributes);
+
+            if (\sizeof($columnAttributes) !== 0) {
+                if ($relationAttributesCount !== 0) {
+                    throw ModelException::fromPropertyHasColumnAndRelation(
+                        modelClass: $class->name,
+                        property: $property->name,
+                    );
+                }
+
+                continue;
+            }
 
             if ($relationAttributesCount === 0) {
                 continue;
@@ -902,8 +925,8 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
         }
 
         if (
-            ($attribute instanceof MorphTo || $attribute instanceof MorphToMany) &&
-            ($attribute->onDelete === CascadeAction::RESTRICT || $attribute->onDelete === CascadeAction::SET_NULL)
+            ($attribute instanceof MorphTo && $attribute->onDelete !== CascadeAction::NO_ACTION) ||
+            ($attribute instanceof MorphToMany && ($attribute->onDelete === CascadeAction::RESTRICT || $attribute->onDelete === CascadeAction::SET_NULL))
         ) {
             throw ModelException::fromInvalidCascadeConfiguration(
                 modelClass: $modelClass,
@@ -1063,6 +1086,32 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
                 behaviorClass: $attribute->behavior,
             );
             // @codeCoverageIgnoreEnd
+        }
+    }
+
+    /**
+     * @param class-string $modelClass
+     *
+     * @throws ModelException
+     */
+    private function validateColumnFormat(
+        string $modelClass,
+        string $property,
+        ColumnInterface $attribute,
+    ): void {
+        if (!$attribute instanceof ColumnFormatInterface || !\property_exists($attribute, 'format')) {
+            return;
+        }
+
+        $format = $attribute->format instanceof \BackedEnum
+            ? $attribute->format->value
+            : $attribute->format;
+
+        if ($format === 'U') {
+            throw ModelException::fromUnixFormatOnTemporalColumn(
+                modelClass: $modelClass,
+                property: $property,
+            );
         }
     }
 
@@ -1981,6 +2030,12 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
                 attribute: $columnAttribute,
             );
 
+            $this->validateColumnFormat(
+                modelClass: $class->name,
+                property: $property->name,
+                attribute: $columnAttribute,
+            );
+
             $columns[] = new ModelColumn(
                 property: $property->name,
                 column: $columnName,
@@ -2005,6 +2060,7 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
     }
 
     /**
+     * @param non-empty-array<ModelColumnInterface> $columns
      * @param ModelRelationInterface[] $relations
      * @param list<MorphToRelationMetaDataInterface> $morphToRelations
      * @return list<ModelRelationAggregateInterface>
@@ -2013,17 +2069,30 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
      */
     private function getAggregates(
         ClassReflector $class,
+        array $columns,
         array $relations,
         array $morphToRelations,
     ): array {
         $aggregates = [];
         $seenAliases = [];
+        $columnNames = \array_map(
+            static fn (ModelColumnInterface $column): string => $column->column,
+            $columns,
+        );
 
         foreach ($class->properties() as $property) {
             $attributes = \iterator_to_array($property->getAttributes(RelationAggregate::class));
+            $attributesCount = \sizeof($attributes);
 
-            if (\sizeof($attributes) === 0) {
+            if ($attributesCount === 0) {
                 continue;
+            }
+
+            if ($attributesCount > 1) {
+                throw ModelException::fromPropertyMayOnlyHaveOneAggregate(
+                    modelClass: $class->name,
+                    property: $property->name,
+                );
             }
 
             foreach ($attributes as $attribute) {
@@ -2076,6 +2145,14 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
                 $alias = $attribute->alias ?? $this->defaultAggregateAlias(
                     property: $property->name,
                 );
+
+                if (\in_array($alias, $columnNames, true)) {
+                    throw ModelException::fromAggregateAliasCollidesWithColumn(
+                        modelClass: $class->name,
+                        property: $property->name,
+                        alias: $alias,
+                    );
+                }
 
                 if (isset($seenAliases[$alias])) {
                     throw ModelException::fromAggregateDuplicateAlias(
@@ -2223,6 +2300,14 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
                 continue;
             }
 
+            if (\in_array($parameter->name, self::RESERVED_AGGREGATE_CALLBACK_PARAMETERS, true)) {
+                throw ModelException::fromAggregateCallbackReservedParameter(
+                    modelClass: $class->name,
+                    property: $property,
+                    parameter: $parameter->name,
+                );
+            }
+
             $named[$parameter->name] = !$parameter->isOptional();
         }
 
@@ -2300,19 +2385,48 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
     }
 
     /**
+     * @param non-empty-array<ModelColumnInterface> $columns
+     * @param class-string<Unique|Index> $attributeClass
      * @return list<list<string>>
+     *
+     * @throws ModelException
      */
-    private function getUniques(
+    private function getConstraintColumns(
         ClassReflector $class,
+        array $columns,
+        string $attributeClass,
     ): array {
-        $uniques = [];
+        $columnNames = \array_map(
+            static fn (ModelColumnInterface $column): string => $column->column,
+            $columns,
+        );
 
-        foreach ($class->reflector->getAttributes(Unique::class) as $attribute) {
+        $constraints = [];
+
+        foreach ($class->reflector->getAttributes($attributeClass) as $attribute) {
             $instance = $attribute->newInstance();
-            $uniques[] = $instance->columns;
+
+            if (\sizeof($instance->columns) === 0) {
+                throw ModelException::fromConstraintWithoutColumns(
+                    modelClass: $class->name,
+                    attributeClass: $attributeClass,
+                );
+            }
+
+            foreach ($instance->columns as $column) {
+                if (!\in_array($column, $columnNames, true)) {
+                    throw ModelException::fromConstraintReferencesUnknownColumn(
+                        modelClass: $class->name,
+                        attributeClass: $attributeClass,
+                        column: $column,
+                    );
+                }
+            }
+
+            $constraints[] = $instance->columns;
         }
 
-        return $uniques;
+        return $constraints;
     }
 
     /**
@@ -2347,21 +2461,5 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
         }
 
         return $filters;
-    }
-
-    /**
-     * @return list<list<string>>
-     */
-    private function getIndexes(
-        ClassReflector $class,
-    ): array {
-        $indexes = [];
-
-        foreach ($class->reflector->getAttributes(Index::class) as $attribute) {
-            $instance = $attribute->newInstance();
-            $indexes[] = $instance->columns;
-        }
-
-        return $indexes;
     }
 }

@@ -27,6 +27,8 @@ use Fixture\Model\Broken\BulkDeleteRequiresCascade;
 use Fixture\Model\Broken\CascadeBareTarget;
 use Fixture\Model\Broken\CompositeKeyThroughArityMismatch;
 use Fixture\Model\Broken\CompositeKeyUnknownColumn;
+use Fixture\Model\Broken\DateTimeUnixFormat;
+use Fixture\Model\Broken\DateUnixFormat;
 use Fixture\Model\Broken\DuplicatePrimaryKey;
 use Fixture\Model\Broken\HardParentSoftChildCascadeMismatch;
 use Fixture\Model\Broken\HasManyForeignKeyUnknown;
@@ -36,6 +38,7 @@ use Fixture\Model\Broken\HasOneForeignKeyUnknown;
 use Fixture\Model\Broken\HasOneLocalKeyUnknown;
 use Fixture\Model\Broken\HasOneNoPrimaryKey;
 use Fixture\Model\Broken\IdentifierWithExplicitColumn;
+use Fixture\Model\Broken\IndexByPropertyName;
 use Fixture\Model\Broken\InvalidCascadeDelete;
 use Fixture\Model\Broken\InvalidCascadeSave;
 use Fixture\Model\Broken\InvalidRelatedClass;
@@ -43,12 +46,14 @@ use Fixture\Model\Broken\InvalidThroughClass;
 use Fixture\Model\Broken\MultipleSoftDelete;
 use Fixture\Model\Broken\NoColumns;
 use Fixture\Model\Broken\NoTable;
+use Fixture\Model\Broken\NoTableNoColumns;
 use Fixture\Model\Broken\PivotClassInvalid;
 use Fixture\Model\Broken\PivotClassNotAModel;
 use Fixture\Model\Broken\PivotMissingKeyColumn;
 use Fixture\Model\Broken\PivotTableMismatch;
 use Fixture\Model\Broken\PivotTableRequired;
 use Fixture\Model\Broken\PivotWithoutPrimaryKey;
+use Fixture\Model\Broken\PropertyWithColumnAndRelation;
 use Fixture\Model\Broken\PropertyWithTwoColumns;
 use Fixture\Model\Broken\PropertyWithTwoRelations;
 use Fixture\Model\Broken\RelatedClassNotAModel;
@@ -67,6 +72,9 @@ use Fixture\Model\Broken\ThroughNoSourcePrimaryKey;
 use Fixture\Model\Broken\ThroughNoThroughPrimaryKey;
 use Fixture\Model\Broken\ThroughSecondKeyUnknown;
 use Fixture\Model\Broken\ThroughSecondLocalKeyUnknown;
+use Fixture\Model\Broken\TimeUnixFormatString;
+use Fixture\Model\Broken\UniqueUnknownColumn;
+use Fixture\Model\Broken\UniqueWithoutColumns;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Model\MetaData\Adapter\ReflectionMetaDataAdapter;
 use Tuxxedo\Model\ModelException;
@@ -548,6 +556,70 @@ class ReflectionMetaDataAdapterValidationTest extends TestCase
         self::assertSame(
             'external_name',
             $metaData->identifiers[0]->column,
+        );
+    }
+
+    public function testRejectsUniqueReferencingUnknownColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: UniqueUnknownColumn::class,
+            needle: 'references column "missing"',
+        );
+    }
+
+    public function testRejectsIndexReferencingPropertyNameInsteadOfColumnName(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: IndexByPropertyName::class,
+            needle: 'references column "ownerId"',
+        );
+    }
+
+    public function testRejectsUniqueWithoutColumns(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: UniqueWithoutColumns::class,
+            needle: 'at least one column',
+        );
+    }
+
+    public function testRejectsPropertyWithColumnAndRelation(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: PropertyWithColumnAndRelation::class,
+            needle: 'both a #[Column] and a relation',
+        );
+    }
+
+    public function testChecksTableAttributeBeforeColumns(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: NoTableNoColumns::class,
+            needle: '#[Table]',
+        );
+    }
+
+    public function testRejectsUnixFormatOnDateTimeColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: DateTimeUnixFormat::class,
+            needle: 'uses the UNIX format',
+        );
+    }
+
+    public function testRejectsUnixFormatOnDateColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: DateUnixFormat::class,
+            needle: 'uses the UNIX format',
+        );
+    }
+
+    public function testRejectsRawUnixFormatOnTimeColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: TimeUnixFormatString::class,
+            needle: 'uses the UNIX format',
         );
     }
 }

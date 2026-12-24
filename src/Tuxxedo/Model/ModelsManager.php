@@ -2620,6 +2620,12 @@ class ModelsManager implements ModelsManagerInterface
         ?array $with = null,
         int $chunkSize = self::DEFAULT_EAGER_CHUNK_SIZE,
     ): \Generator {
+        if ($chunkSize < 1) {
+            throw ModelException::fromInvalidChunkSize(
+                chunkSize: $chunkSize,
+            );
+        }
+
         $metaData = $this->metaData->getModel($class);
         $query = $this->connection->select($metaData->table);
 

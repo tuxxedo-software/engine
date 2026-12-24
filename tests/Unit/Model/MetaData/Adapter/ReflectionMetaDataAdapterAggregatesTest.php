@@ -15,8 +15,10 @@ namespace Unit\Model\MetaData\Adapter;
 
 use Fixture\Model\Aggregate\AggregateOwner;
 use Fixture\Model\Aggregate\AggregateRegion;
+use Fixture\Model\Broken\AggregateAliasCollidesWithColumn;
 use Fixture\Model\Broken\AggregateCallbackIntersectionFirstParameter;
 use Fixture\Model\Broken\AggregateCallbackLooseFirstParameter;
+use Fixture\Model\Broken\AggregateCallbackReservedParameter;
 use Fixture\Model\Broken\AggregateCallbackVariadicSubquery;
 use Fixture\Model\Broken\AggregateCallbackWithoutParameters;
 use Fixture\Model\Broken\AggregateCallbackWrongFirstParameter;
@@ -29,6 +31,7 @@ use Fixture\Model\Broken\AggregateNonNullableSlot;
 use Fixture\Model\Broken\AggregateNonNumericSlot;
 use Fixture\Model\Broken\AggregateOnMorphTo;
 use Fixture\Model\Broken\AggregateSumMissingColumn;
+use Fixture\Model\Broken\AggregateTwoOnOneProperty;
 use Fixture\Model\Broken\AggregateUnknownRelation;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Model\MetaData\Adapter\ReflectionMetaDataAdapter;
@@ -237,5 +240,29 @@ class ReflectionMetaDataAdapterAggregatesTest extends TestCase
             $aggregates['ordersAverageOf']->callbackParameters,
         );
         self::assertTrue($aggregates['ordersAverageOf']->callbackVariadic);
+    }
+
+    public function testRejectsTwoAggregatesOnOneProperty(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: AggregateTwoOnOneProperty::class,
+            needle: 'more than one relation aggregate',
+        );
+    }
+
+    public function testRejectsAggregateAliasThatIsAlsoAColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: AggregateAliasCollidesWithColumn::class,
+            needle: '"items_count", which is also a column',
+        );
+    }
+
+    public function testRejectsAggregateCallbackWithReservedParameterName(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: AggregateCallbackReservedParameter::class,
+            needle: 'may not name a parameter "$direction"',
+        );
     }
 }

@@ -33,19 +33,33 @@ class JsonCoercer implements CoercerInterface
             );
         }
 
-        return \json_decode(
-            json: $value,
-            associative: true,
-            flags: $this->flags,
-        );
+        try {
+            return \json_decode(
+                json: $value,
+                associative: true,
+                flags: $this->flags | \JSON_THROW_ON_ERROR,
+            );
+        } catch (\JsonException $exception) {
+            throw ModelException::fromJsonCoercionFailure(
+                coercerClass: self::class,
+                previous: $exception,
+            );
+        }
     }
 
     public function dehydrate(
         mixed $value,
     ): string|int|float|bool {
-        return \json_encode(
-            value: $value,
-            flags: $this->flags,
-        );
+        try {
+            return \json_encode(
+                value: $value,
+                flags: $this->flags | \JSON_THROW_ON_ERROR,
+            );
+        } catch (\JsonException $exception) {
+            throw ModelException::fromJsonCoercionFailure(
+                coercerClass: self::class,
+                previous: $exception,
+            );
+        }
     }
 }

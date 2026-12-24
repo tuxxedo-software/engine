@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Uuid;
 
+use Tuxxedo\Temporal\ClockInterface;
+use Tuxxedo\Temporal\SystemClock;
+
 class Ulid implements IdentifierInterface
 {
     private const string ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -105,9 +108,13 @@ class Ulid implements IdentifierInterface
         return \pack('H*', $hex);
     }
 
-    public static function generate(): self
-    {
-        $unixMs = (int) (\microtime(true) * 1000);
+    public static function generate(
+        ?ClockInterface $clock = null,
+    ): self {
+        $now = ($clock ?? new SystemClock())->now();
+        $unixMs = $now->toUnixTimestamp() * 1000 + (int) $now->dateTime->format(
+            format: 'v',
+        );
 
         $timePart = '';
 

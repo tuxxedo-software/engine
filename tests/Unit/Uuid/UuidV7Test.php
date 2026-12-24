@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Unit\Uuid;
 
 use PHPUnit\Framework\TestCase;
+use Tuxxedo\Temporal\FixedClock;
+use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Uuid\UuidV7;
 
 class UuidV7Test extends TestCase
@@ -26,6 +28,19 @@ class UuidV7Test extends TestCase
             '/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/',
             $uuid->value,
         );
+    }
+
+    public function testGenerateTakesTheTimestampFromTheClock(): void
+    {
+        $uuid = UuidV7::generate(
+            clock: new FixedClock(
+                instant: Instant::parse(
+                    input: '2026-07-16T10:30:45.123Z',
+                ),
+            ),
+        );
+
+        self::assertStringStartsWith('019f6a7a-9083-7', $uuid->value);
     }
 
     public function testGenerateAdvertisesVersion7(): void

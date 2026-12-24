@@ -714,6 +714,7 @@ abstract class AbstractQueryable implements QueryableInterface
         );
     }
 
+    #[\NoDiscard]
     public function orderByFullTextRelevance(
         string $column,
         string $search,
@@ -872,9 +873,29 @@ abstract class AbstractQueryable implements QueryableInterface
         string $relationName,
         ?\Closure $callback = null,
         bool $includeDeleted = false,
+        ConditionOperator|string $operator = ConditionOperator::GREATER_THAN_OR_EQUAL,
+        int $count = 1,
     ): static {
-        return $this->orWhereExists(
-            $this->buildRelationExistsSubquery($relationName, $callback, $includeDeleted),
+        if (\is_string($operator)) {
+            $operator = ConditionOperator::fromInput($operator);
+        }
+
+        if ($operator === ConditionOperator::GREATER_THAN_OR_EQUAL && $count === 1) {
+            return $this->orWhereExists(
+                $this->buildRelationExistsSubquery($relationName, $callback, $includeDeleted),
+            );
+        }
+
+        $subquery = $this->buildRelationCountSubquery($relationName, $callback, $includeDeleted);
+
+        return $this->extend(
+            criterion: static function (WhereStatementInterface $statement) use ($subquery, $count, $operator): void {
+                $statement->orWhereSubquery(
+                    subquery: $subquery,
+                    value: $count,
+                    operator: $operator,
+                );
+            },
         );
     }
 

@@ -658,6 +658,19 @@ abstract class AbstractModelsManagerIntegrationTestCase extends AbstractModelInt
         );
     }
 
+    public function testFindAllRejectsChunkSizeBelowOne(): void
+    {
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('Chunk size must be at least 1, got 0');
+
+        \iterator_to_array(
+            $this->modelsManager->findAll(
+                class: User::class,
+                chunkSize: 0,
+            ),
+        );
+    }
+
     public function testRefreshReturnsFreshCopyIncludingSoftDeletedRow(): void
     {
         $this->seedCountry(
