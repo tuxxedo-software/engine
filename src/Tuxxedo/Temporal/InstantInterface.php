@@ -47,6 +47,10 @@ interface InstantInterface extends Iso8601Interface, FormattableInterface, Rfc95
         InstantInterface $other,
     ): bool;
 
+    public function toIso8601(
+        TimePrecision $precision = TimePrecision::SECONDS,
+    ): string;
+
     public function toRfc3339(): string;
 
     public function toAtom(): string;

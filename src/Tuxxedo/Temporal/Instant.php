@@ -184,11 +184,32 @@ class Instant implements InstantInterface
         );
     }
 
-    public function toIso8601(): string
-    {
-        return $this->dateTime->format(
-            format: \DateTimeInterface::ATOM,
+    public function toIso8601(
+        TimePrecision $precision = TimePrecision::SECONDS,
+    ): string {
+        $digits = $precision->digits();
+
+        if ($digits === 0) {
+            return $this->dateTime->format(
+                format: \DateTimeInterface::ATOM,
+            );
+        }
+
+        $microseconds = (int) $this->dateTime->format(
+            format: 'u',
         );
+
+        $nanoseconds = $microseconds * self::NANOS_PER_MICROSECOND + $this->nanosecondFraction;
+
+        $value = $this->dateTime->format(
+            format: 'Y-m-d\TH:i:s',
+        );
+
+        $offset = $this->dateTime->format(
+            format: 'P',
+        );
+
+        return $value . '.' . \substr(\sprintf('%09d', $nanoseconds), 0, $digits) . $offset;
     }
 
     public function toRfc9557(): string

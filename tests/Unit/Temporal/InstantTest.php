@@ -21,6 +21,7 @@ use Tuxxedo\Temporal\FixedClock;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\Month;
 use Tuxxedo\Temporal\TemporalException;
+use Tuxxedo\Temporal\TimePrecision;
 use Tuxxedo\Temporal\TimeZone;
 
 class InstantTest extends TestCase
@@ -276,6 +277,105 @@ class InstantTest extends TestCase
         );
 
         self::assertSame($instant->toIso8601(), $instant->toAtom());
+    }
+
+    /**
+     * @return \Generator<string, array{TimePrecision, string}>
+     */
+    public static function iso8601PrecisionDataProvider(): \Generator
+    {
+        yield 'seconds' => [
+            TimePrecision::SECONDS,
+            '2026-01-01T12:34:56+01:00',
+        ];
+
+        yield 'milliseconds' => [
+            TimePrecision::MILLISECONDS,
+            '2026-01-01T12:34:56.123+01:00',
+        ];
+
+        yield 'microseconds' => [
+            TimePrecision::MICROSECONDS,
+            '2026-01-01T12:34:56.123456+01:00',
+        ];
+
+        yield 'nanoseconds' => [
+            TimePrecision::NANOSECONDS,
+            '2026-01-01T12:34:56.123456789+01:00',
+        ];
+    }
+
+    #[DataProvider('iso8601PrecisionDataProvider')]
+    public function testToIso8601WithPrecision(
+        TimePrecision $precision,
+        string $expected,
+    ): void {
+        $instant = Instant::parse(
+            input: '2026-01-01T12:34:56.123456789+01:00',
+        );
+
+        self::assertSame(
+            $expected,
+            $instant->toIso8601(
+                precision: $precision,
+            ),
+        );
+    }
+
+    public function testToIso8601DefaultsToSecondsPrecision(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-01-01T12:34:56.123456789+01:00',
+        );
+
+        self::assertSame('2026-01-01T12:34:56+01:00', $instant->toIso8601());
+    }
+
+    public function testToIso8601TruncatesInsteadOfRounding(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-01-01T12:34:56.999999999Z',
+        );
+
+        self::assertSame(
+            '2026-01-01T12:34:56.999+00:00',
+            $instant->toIso8601(
+                precision: TimePrecision::MILLISECONDS,
+            ),
+        );
+
+        self::assertSame(
+            '2026-01-01T12:34:56+00:00',
+            $instant->toIso8601(),
+        );
+    }
+
+    public function testToIso8601PadsAZeroFraction(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-01-01T12:34:56Z',
+        );
+
+        self::assertSame(
+            '2026-01-01T12:34:56.000000000+00:00',
+            $instant->toIso8601(
+                precision: TimePrecision::NANOSECONDS,
+            ),
+        );
+    }
+
+    public function testToIso8601KeepsLeadingZerosInTheFraction(): void
+    {
+        $instant = Instant::parse(
+            input: '2026-01-01T12:34:56.000001002Z',
+        );
+
+        self::assertSame(
+            '2026-01-01T12:34:56.000001002+00:00',
+            $instant->toIso8601(
+                precision: TimePrecision::NANOSECONDS,
+            ),
+        );
     }
 
     public function testToRfc3339Format(): void
