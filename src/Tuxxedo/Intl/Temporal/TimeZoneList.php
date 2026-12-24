@@ -17,6 +17,7 @@ use Tuxxedo\Intl\Collator;
 use Tuxxedo\Intl\CollatorInterface;
 use Tuxxedo\Intl\LocaleInterface;
 use Tuxxedo\Intl\TranslationException;
+use Tuxxedo\Temporal\TimeZoneInterface;
 
 class TimeZoneList implements TimeZoneListInterface
 {
@@ -56,6 +57,11 @@ class TimeZoneList implements TimeZoneListInterface
      * @var array<string, array<string, string>>
      */
     private array $groupNames = [];
+
+    /**
+     * @var array<string, int>|null
+     */
+    private ?array $identifiers = null;
 
     public function __construct(
         private readonly CollatorInterface $collator = new Collator(),
@@ -181,6 +187,33 @@ class TimeZoneList implements TimeZoneListInterface
             locale: $locale,
             at: $at ?? new \DateTimeImmutable(),
         );
+    }
+
+    public function isSameZone(
+        TimeZoneInterface $left,
+        TimeZoneInterface $right,
+    ): bool {
+        if ($left->name === $right->name) {
+            return true;
+        }
+
+        if (!$this->isIdentifier($left->name) || !$this->isIdentifier($right->name)) {
+            return false;
+        }
+
+        return $this->canonicalId($left->name) === $this->canonicalId($right->name);
+    }
+
+    private function isIdentifier(
+        string $name,
+    ): bool {
+        $this->identifiers ??= \array_flip(
+            \DateTimeZone::listIdentifiers(
+                timezoneGroup: \DateTimeZone::ALL_WITH_BC,
+            ),
+        );
+
+        return \array_key_exists($name, $this->identifiers);
     }
 
     /**

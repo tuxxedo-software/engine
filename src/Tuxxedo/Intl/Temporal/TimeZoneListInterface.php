@@ -17,6 +17,7 @@ use Tuxxedo\Container\DefaultImplementation;
 use Tuxxedo\Container\Lifecycle;
 use Tuxxedo\Intl\LocaleInterface;
 use Tuxxedo\Intl\TranslationException;
+use Tuxxedo\Temporal\TimeZoneInterface;
 
 #[DefaultImplementation(class: TimeZoneList::class, lifecycle: Lifecycle::SINGLETON)]
 interface TimeZoneListInterface
@@ -62,4 +63,12 @@ interface TimeZoneListInterface
         LocaleInterface $locale,
         ?\DateTimeInterface $at = null,
     ): array;
+
+    /**
+     * @throws TranslationException
+     */
+    public function isSameZone(
+        TimeZoneInterface $left,
+        TimeZoneInterface $right,
+    ): bool;
 }

@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace Unit\Intl\Temporal;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Intl\Locale;
 use Tuxxedo\Intl\Temporal\TimeZoneEntryInterface;
 use Tuxxedo\Intl\Temporal\TimeZoneGroupInterface;
 use Tuxxedo\Intl\Temporal\TimeZoneList;
 use Tuxxedo\Intl\TranslationException;
+use Tuxxedo\Temporal\TimeZone;
 
 class TimeZoneListTest extends TestCase
 {
@@ -333,5 +335,96 @@ class TimeZoneListTest extends TestCase
                 self::offsetSeconds($groups[$i - 1]->offset),
             );
         }
+    }
+
+    /**
+     * @return \Generator<string, array{string, string, bool}>
+     */
+    public static function sameZoneDataProvider(): \Generator
+    {
+        yield 'same identifier' => [
+            'Europe/Copenhagen',
+            'Europe/Copenhagen',
+            true,
+        ];
+
+        yield 'old US name' => [
+            'US/Pacific',
+            'America/Los_Angeles',
+            true,
+        ];
+
+        yield 'old Asian name' => [
+            'Asia/Calcutta',
+            'Asia/Kolkata',
+            true,
+        ];
+
+        yield 'UTC aliases' => [
+            'UTC',
+            'Etc/UTC',
+            true,
+        ];
+
+        yield 'Zulu is UTC' => [
+            'Zulu',
+            'UTC',
+            true,
+        ];
+
+        yield 'different zones' => [
+            'Europe/Copenhagen',
+            'Europe/Berlin',
+            false,
+        ];
+
+        yield 'zones that IANA links but CLDR keeps apart' => [
+            'Europe/Oslo',
+            'Europe/Berlin',
+            false,
+        ];
+
+        yield 'equal offsets' => [
+            '+01:00',
+            '+01:00',
+            true,
+        ];
+
+        yield 'different offsets' => [
+            '+01:00',
+            '+02:00',
+            false,
+        ];
+
+        yield 'a zero offset is not UTC' => [
+            '+00:00',
+            'UTC',
+            false,
+        ];
+    }
+
+    #[DataProvider('sameZoneDataProvider')]
+    public function testIsSameZone(
+        string $left,
+        string $right,
+        bool $expected,
+    ): void {
+        $timeZones = new TimeZoneList();
+
+        self::assertSame(
+            $expected,
+            $timeZones->isSameZone(
+                left: TimeZone::parse(input: $left),
+                right: TimeZone::parse(input: $right),
+            ),
+        );
+
+        self::assertSame(
+            $expected,
+            $timeZones->isSameZone(
+                left: TimeZone::parse(input: $right),
+                right: TimeZone::parse(input: $left),
+            ),
+        );
     }
 }
