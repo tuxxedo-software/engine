@@ -168,4 +168,176 @@ class MonthTest extends TestCase
         self::assertSame(1, Month::JANUARY->value);
         self::assertSame(12, Month::DECEMBER->value);
     }
+
+    /**
+     * @return \Generator<string, array{Month, int, Month}>
+     */
+    public static function plusDataProvider(): \Generator
+    {
+        yield 'zero' => [
+            Month::JUNE,
+            0,
+            Month::JUNE,
+        ];
+
+        yield 'one month' => [
+            Month::JANUARY,
+            1,
+            Month::FEBRUARY,
+        ];
+
+        yield 'across the end of the year' => [
+            Month::DECEMBER,
+            1,
+            Month::JANUARY,
+        ];
+
+        yield 'negative' => [
+            Month::JANUARY,
+            -1,
+            Month::DECEMBER,
+        ];
+
+        yield 'more than a year' => [
+            Month::OCTOBER,
+            15,
+            Month::JANUARY,
+        ];
+
+        yield 'more than a year backwards' => [
+            Month::FEBRUARY,
+            -15,
+            Month::NOVEMBER,
+        ];
+
+        yield 'largest int' => [
+            Month::JANUARY,
+            \PHP_INT_MAX,
+            Month::AUGUST,
+        ];
+
+        yield 'smallest int' => [
+            Month::JANUARY,
+            \PHP_INT_MIN,
+            Month::MAY,
+        ];
+    }
+
+    #[DataProvider('plusDataProvider')]
+    public function testPlusWraps(
+        Month $start,
+        int $months,
+        Month $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            $start->plus(
+                months: $months,
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{Month, int, Month}>
+     */
+    public static function minusDataProvider(): \Generator
+    {
+        yield 'zero' => [
+            Month::JUNE,
+            0,
+            Month::JUNE,
+        ];
+
+        yield 'one month' => [
+            Month::MARCH,
+            1,
+            Month::FEBRUARY,
+        ];
+
+        yield 'across the start of the year' => [
+            Month::FEBRUARY,
+            3,
+            Month::NOVEMBER,
+        ];
+
+        yield 'negative' => [
+            Month::DECEMBER,
+            -1,
+            Month::JANUARY,
+        ];
+
+        yield 'more than two years' => [
+            Month::MAY,
+            25,
+            Month::APRIL,
+        ];
+
+        yield 'largest int' => [
+            Month::JANUARY,
+            \PHP_INT_MAX,
+            Month::JUNE,
+        ];
+
+        yield 'smallest int' => [
+            Month::JANUARY,
+            \PHP_INT_MIN,
+            Month::SEPTEMBER,
+        ];
+    }
+
+    #[DataProvider('minusDataProvider')]
+    public function testMinusWraps(
+        Month $start,
+        int $months,
+        Month $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            $start->minus(
+                months: $months,
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{int}>
+     */
+    public static function negationDataProvider(): \Generator
+    {
+        yield 'one' => [
+            1,
+        ];
+
+        yield 'one cycle' => [
+            12,
+        ];
+
+        yield 'more than a cycle' => [
+            15,
+        ];
+
+        yield 'negative' => [
+            -20,
+        ];
+
+        yield 'largest int' => [
+            \PHP_INT_MAX,
+        ];
+    }
+
+    #[DataProvider('negationDataProvider')]
+    public function testPlusOfANegativeEqualsMinus(
+        int $months,
+    ): void {
+        foreach (Month::cases() as $case) {
+            self::assertSame(
+                $case->minus(
+                    months: $months,
+                ),
+                $case->plus(
+                    months: -$months,
+                ),
+            );
+        }
+    }
 }

@@ -78,4 +78,176 @@ class DayOfWeekTest extends TestCase
         self::assertSame(1, DayOfWeek::MONDAY->value);
         self::assertSame(7, DayOfWeek::SUNDAY->value);
     }
+
+    /**
+     * @return \Generator<string, array{DayOfWeek, int, DayOfWeek}>
+     */
+    public static function plusDataProvider(): \Generator
+    {
+        yield 'zero' => [
+            DayOfWeek::WEDNESDAY,
+            0,
+            DayOfWeek::WEDNESDAY,
+        ];
+
+        yield 'one day' => [
+            DayOfWeek::MONDAY,
+            1,
+            DayOfWeek::TUESDAY,
+        ];
+
+        yield 'across the end of the week' => [
+            DayOfWeek::SUNDAY,
+            1,
+            DayOfWeek::MONDAY,
+        ];
+
+        yield 'negative' => [
+            DayOfWeek::MONDAY,
+            -1,
+            DayOfWeek::SUNDAY,
+        ];
+
+        yield 'more than a week' => [
+            DayOfWeek::FRIDAY,
+            15,
+            DayOfWeek::SATURDAY,
+        ];
+
+        yield 'more than a week backwards' => [
+            DayOfWeek::FRIDAY,
+            -15,
+            DayOfWeek::THURSDAY,
+        ];
+
+        yield 'largest int' => [
+            DayOfWeek::MONDAY,
+            \PHP_INT_MAX,
+            DayOfWeek::MONDAY,
+        ];
+
+        yield 'smallest int' => [
+            DayOfWeek::MONDAY,
+            \PHP_INT_MIN,
+            DayOfWeek::SUNDAY,
+        ];
+    }
+
+    #[DataProvider('plusDataProvider')]
+    public function testPlusWraps(
+        DayOfWeek $start,
+        int $days,
+        DayOfWeek $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            $start->plus(
+                days: $days,
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{DayOfWeek, int, DayOfWeek}>
+     */
+    public static function minusDataProvider(): \Generator
+    {
+        yield 'zero' => [
+            DayOfWeek::WEDNESDAY,
+            0,
+            DayOfWeek::WEDNESDAY,
+        ];
+
+        yield 'one day' => [
+            DayOfWeek::TUESDAY,
+            1,
+            DayOfWeek::MONDAY,
+        ];
+
+        yield 'across the start of the week' => [
+            DayOfWeek::MONDAY,
+            1,
+            DayOfWeek::SUNDAY,
+        ];
+
+        yield 'negative' => [
+            DayOfWeek::SUNDAY,
+            -1,
+            DayOfWeek::MONDAY,
+        ];
+
+        yield 'more than three weeks' => [
+            DayOfWeek::THURSDAY,
+            25,
+            DayOfWeek::SUNDAY,
+        ];
+
+        yield 'largest int' => [
+            DayOfWeek::MONDAY,
+            \PHP_INT_MAX,
+            DayOfWeek::MONDAY,
+        ];
+
+        yield 'smallest int' => [
+            DayOfWeek::MONDAY,
+            \PHP_INT_MIN,
+            DayOfWeek::TUESDAY,
+        ];
+    }
+
+    #[DataProvider('minusDataProvider')]
+    public function testMinusWraps(
+        DayOfWeek $start,
+        int $days,
+        DayOfWeek $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            $start->minus(
+                days: $days,
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{int}>
+     */
+    public static function negationDataProvider(): \Generator
+    {
+        yield 'one' => [
+            1,
+        ];
+
+        yield 'one cycle' => [
+            7,
+        ];
+
+        yield 'more than a cycle' => [
+            15,
+        ];
+
+        yield 'negative' => [
+            -20,
+        ];
+
+        yield 'largest int' => [
+            \PHP_INT_MAX,
+        ];
+    }
+
+    #[DataProvider('negationDataProvider')]
+    public function testPlusOfANegativeEqualsMinus(
+        int $days,
+    ): void {
+        foreach (DayOfWeek::cases() as $case) {
+            self::assertSame(
+                $case->minus(
+                    days: $days,
+                ),
+                $case->plus(
+                    days: -$days,
+                ),
+            );
+        }
+    }
 }

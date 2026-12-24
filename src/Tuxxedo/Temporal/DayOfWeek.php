@@ -30,4 +30,20 @@ enum DayOfWeek: int
             value: (int) $instant->dateTime->format(format: 'N'),
         );
     }
+
+    public function plus(
+        int $days,
+    ): self {
+        return self::from(
+            value: ((($this->value - 1 + $days % 7) % 7) + 7) % 7 + 1,
+        );
+    }
+
+    public function minus(
+        int $days,
+    ): self {
+        return self::from(
+            value: ((($this->value - 1 - $days % 7) % 7) + 7) % 7 + 1,
+        );
+    }
 }

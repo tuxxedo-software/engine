@@ -36,6 +36,22 @@ enum Month: int
         );
     }
 
+    public function plus(
+        int $months,
+    ): self {
+        return self::from(
+            value: ((($this->value - 1 + $months % 12) % 12) + 12) % 12 + 1,
+        );
+    }
+
+    public function minus(
+        int $months,
+    ): self {
+        return self::from(
+            value: ((($this->value - 1 - $months % 12) % 12) + 12) % 12 + 1,
+        );
+    }
+
     public function lengthInDays(
         int $year,
     ): int {
