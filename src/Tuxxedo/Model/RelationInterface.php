@@ -13,6 +13,9 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Model;
 
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
+use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+
 /**
  * @template TModel of object
  *
@@ -86,4 +89,62 @@ interface RelationInterface extends QueryableInterface
     public function hasPendingChanges(): bool;
 
     public function clearPending(): void;
+
+    /**
+     * @throws ModelException
+     */
+    #[\NoDiscard]
+    public function wherePivot(
+        string $column,
+        BinaryInterface|string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static;
+
+    /**
+     * @throws ModelException
+     */
+    #[\NoDiscard]
+    public function orWherePivot(
+        string $column,
+        BinaryInterface|string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static;
+
+    /**
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
+     *
+     * @throws ModelException
+     */
+    #[\NoDiscard]
+    public function wherePivotIn(
+        string $column,
+        array $values,
+    ): static;
+
+    /**
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
+     *
+     * @throws ModelException
+     */
+    #[\NoDiscard]
+    public function wherePivotNotIn(
+        string $column,
+        array $values,
+    ): static;
+
+    /**
+     * @throws ModelException
+     */
+    #[\NoDiscard]
+    public function wherePivotNull(
+        string $column,
+    ): static;
+
+    /**
+     * @throws ModelException
+     */
+    #[\NoDiscard]
+    public function wherePivotNotNull(
+        string $column,
+    ): static;
 }

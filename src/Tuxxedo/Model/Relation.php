@@ -15,6 +15,7 @@ namespace Tuxxedo\Model;
 
 use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\FullText\FullTextRelevanceInterface;
+use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
 use Tuxxedo\Database\Query\Statement\SubqueryRenderableInterface;
@@ -51,6 +52,7 @@ class Relation extends AbstractQueryable implements RelationInterface
      * @param list<array{column: string|SubqueryRenderableInterface|FullTextRelevanceInterface, direction: OrderDirection}> $orderBy
      * @param ?class-string<TModel> $modelClass
      * @param (\Closure(list<\Closure(WhereStatementInterface): void>): SelectStatementInterface)|null $statementBuilder
+     * @param list<\Closure(WhereStatementInterface, string): void> $pivotCriteria
      */
     final private function __construct(
         ?\Closure $loaderBuilder = null,
@@ -64,6 +66,7 @@ class Relation extends AbstractQueryable implements RelationInterface
         ?string $modelClass = null,
         ?\Closure $statementBuilder = null,
         public readonly ?RelationPivotInterface $pivot = null,
+        public readonly array $pivotCriteria = [],
     ) {
         parent::__construct(
             loaderBuilder: $loaderBuilder,
@@ -136,6 +139,7 @@ class Relation extends AbstractQueryable implements RelationInterface
      * @param list<array{column: string|SubqueryRenderableInterface|FullTextRelevanceInterface, direction: OrderDirection}> $initialOrderBy
      * @param ?class-string<TItem> $modelClass
      * @param (\Closure(list<\Closure(WhereStatementInterface): void>): SelectStatementInterface)|null $statementBuilder
+     * @param list<\Closure(WhereStatementInterface, string): void> $initialPivotCriteria
      * @return self<TItem>
      */
     public static function createFromPrefetchedWithBuilder(
@@ -150,6 +154,7 @@ class Relation extends AbstractQueryable implements RelationInterface
         ?string $modelClass = null,
         ?\Closure $statementBuilder = null,
         ?RelationPivotInterface $pivot = null,
+        array $initialPivotCriteria = [],
     ): self {
         return new self(
             loaderBuilder: $loaderBuilder,
@@ -163,6 +168,7 @@ class Relation extends AbstractQueryable implements RelationInterface
             modelClass: $modelClass,
             statementBuilder: $statementBuilder,
             pivot: $pivot,
+            pivotCriteria: $initialPivotCriteria,
         );
     }
 
@@ -190,6 +196,7 @@ class Relation extends AbstractQueryable implements RelationInterface
             modelClass: $this->modelClass,
             statementBuilder: $this->statementBuilder,
             pivot: $this->pivot,
+            pivotCriteria: $this->pivotCriteria,
         );
     }
 
@@ -439,6 +446,166 @@ class Relation extends AbstractQueryable implements RelationInterface
             'item' => null,
             'key' => $key,
         ];
+    }
+
+    #[\NoDiscard]
+    public function wherePivot(
+        string $column,
+        BinaryInterface|string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static {
+        return $this->extendPivot(
+            operation: 'wherePivot()',
+            criterion: static function (WhereStatementInterface $statement, string $qualifier) use ($column, $value, $operator): void {
+                $statement->where(
+                    column: $qualifier . '.' . $column,
+                    value: $value,
+                    operator: $operator,
+                );
+            },
+        );
+    }
+
+    #[\NoDiscard]
+    public function orWherePivot(
+        string $column,
+        BinaryInterface|string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static {
+        return $this->extendPivot(
+            operation: 'orWherePivot()',
+            criterion: static function (WhereStatementInterface $statement, string $qualifier) use ($column, $value, $operator): void {
+                $statement->orWhere(
+                    column: $qualifier . '.' . $column,
+                    value: $value,
+                    operator: $operator,
+                );
+            },
+        );
+    }
+
+    /**
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
+     */
+    #[\NoDiscard]
+    public function wherePivotIn(
+        string $column,
+        array $values,
+    ): static {
+        return $this->extendPivot(
+            operation: 'wherePivotIn()',
+            criterion: static function (WhereStatementInterface $statement, string $qualifier) use ($column, $values): void {
+                $statement->whereIn(
+                    column: $qualifier . '.' . $column,
+                    values: $values,
+                );
+            },
+        );
+    }
+
+    /**
+     * @param non-empty-array<BinaryInterface|string|int|float|bool|null> $values
+     */
+    #[\NoDiscard]
+    public function wherePivotNotIn(
+        string $column,
+        array $values,
+    ): static {
+        return $this->extendPivot(
+            operation: 'wherePivotNotIn()',
+            criterion: static function (WhereStatementInterface $statement, string $qualifier) use ($column, $values): void {
+                $statement->whereNotIn(
+                    column: $qualifier . '.' . $column,
+                    values: $values,
+                );
+            },
+        );
+    }
+
+    #[\NoDiscard]
+    public function wherePivotNull(
+        string $column,
+    ): static {
+        return $this->extendPivot(
+            operation: 'wherePivotNull()',
+            criterion: static function (WhereStatementInterface $statement, string $qualifier) use ($column): void {
+                $statement->whereNull(
+                    column: $qualifier . '.' . $column,
+                );
+            },
+        );
+    }
+
+    #[\NoDiscard]
+    public function wherePivotNotNull(
+        string $column,
+    ): static {
+        return $this->extendPivot(
+            operation: 'wherePivotNotNull()',
+            criterion: static function (WhereStatementInterface $statement, string $qualifier) use ($column): void {
+                $statement->whereNotNull(
+                    column: $qualifier . '.' . $column,
+                );
+            },
+        );
+    }
+
+    /**
+     * @return list<\Closure(WhereStatementInterface): void>
+     */
+    protected function loaderCriteria(): array
+    {
+        if ($this->pivotCriteria === [] || $this->pivot === null) {
+            return $this->criteriaStack;
+        }
+
+        $pivotCriteria = $this->pivotCriteria;
+        $table = $this->pivot->table;
+
+        return [
+            ...$this->criteriaStack,
+            static function (WhereStatementInterface $statement) use ($pivotCriteria, $table): void {
+                $statement->whereGroup(
+                    static function () use ($pivotCriteria, $statement, $table): void {
+                        foreach ($pivotCriteria as $criterion) {
+                            $criterion($statement, $table);
+                        }
+                    },
+                );
+            },
+        ];
+    }
+
+    /**
+     * @param \Closure(WhereStatementInterface, string): void $criterion
+     *
+     * @throws ModelException
+     */
+    private function extendPivot(
+        string $operation,
+        \Closure $criterion,
+    ): static {
+        $this->requirePivot($operation);
+
+        return new static(
+            loaderBuilder: $this->loaderBuilder,
+            countBuilder: $this->countBuilder,
+            prefetched: $this->loaderBuilder !== null
+                ? null
+                : $this->prefetched,
+            criteriaStack: $this->criteriaStack,
+            orderBy: $this->orderBy,
+            limit: $this->limit,
+            offset: $this->offset,
+            manager: $this->manager,
+            modelClass: $this->modelClass,
+            statementBuilder: $this->statementBuilder,
+            pivot: $this->pivot,
+            pivotCriteria: [
+                ...$this->pivotCriteria,
+                $criterion,
+            ],
+        );
     }
 
     /**

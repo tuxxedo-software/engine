@@ -70,4 +70,17 @@ class RelationSubqueryTest extends TestCase
 
         self::assertTrue($subquery->hasConditionConstraints());
     }
+
+    public function testWherePivotWithoutPivotThrows(): void
+    {
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('does not support wherePivot()');
+
+        (new RelationSubquery(
+            table: 'comments',
+        ))->wherePivot(
+            column: 'role',
+            value: 'admin',
+        );
+    }
 }

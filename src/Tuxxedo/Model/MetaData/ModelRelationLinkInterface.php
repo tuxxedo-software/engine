@@ -47,4 +47,8 @@ interface ModelRelationLinkInterface
     public array $filters {
         get;
     }
+
+    public bool $pivot {
+        get;
+    }
 }

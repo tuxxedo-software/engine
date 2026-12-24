@@ -114,7 +114,7 @@ abstract class AbstractQueryable implements QueryableInterface
             );
         }
 
-        return ($this->statementBuilder)($this->criteriaStack);
+        return ($this->statementBuilder)($this->loaderCriteria());
     }
 
     public function offsetExists(mixed $offset): bool
@@ -1505,7 +1505,7 @@ abstract class AbstractQueryable implements QueryableInterface
     public function first(): ?object
     {
         if ($this->cache === null && $this->loaderBuilder !== null) {
-            $loaded = ($this->loaderBuilder)($this->criteriaStack, $this->orderBy, 1, $this->offset);
+            $loaded = ($this->loaderBuilder)($this->loaderCriteria(), $this->orderBy, 1, $this->offset);
 
             foreach ($loaded as $item) {
                 return $item;
@@ -1539,7 +1539,7 @@ abstract class AbstractQueryable implements QueryableInterface
     protected function computeTotalCount(): int
     {
         if ($this->countBuilder !== null) {
-            return ($this->countBuilder)($this->criteriaStack);
+            return ($this->countBuilder)($this->loaderCriteria());
         }
 
         return \sizeof($this->materialize()); // @codeCoverageIgnore
@@ -1566,11 +1566,19 @@ abstract class AbstractQueryable implements QueryableInterface
             return []; // @codeCoverageIgnore
         }
 
-        $loaded = ($this->loaderBuilder)($this->criteriaStack, $this->orderBy, $this->limit, $this->offset);
+        $loaded = ($this->loaderBuilder)($this->loaderCriteria(), $this->orderBy, $this->limit, $this->offset);
 
         return $this->cache = \is_array($loaded)
             ? $loaded
             : \iterator_to_array($loaded);
+    }
+
+    /**
+     * @return list<\Closure(WhereStatementInterface): void>
+     */
+    protected function loaderCriteria(): array
+    {
+        return $this->criteriaStack;
     }
 
     /**
@@ -1653,6 +1661,9 @@ abstract class AbstractQueryable implements QueryableInterface
                 qualifier: $targetQualifier,
                 metaData: $link->target,
                 scope: $scope,
+                pivotQualifier: $link->pivot
+                    ? $throughQualifier
+                    : null,
             );
 
             $ownerQualifier = $targetQualifier;
@@ -1753,6 +1764,7 @@ abstract class AbstractQueryable implements QueryableInterface
         }
 
         $first = $steps[0];
+        $last = $steps[\sizeof($steps) - 1];
 
         $subquery = $this->createRelationSubquery(
             manager: $manager,
@@ -1761,6 +1773,9 @@ abstract class AbstractQueryable implements QueryableInterface
             metaData: $parentMetaData,
             scope: $scope,
             factoryQualifier: $parentQualifier,
+            pivotQualifier: $last['link']->pivot
+                ? $last['throughQualifier']
+                : null,
         );
 
         foreach ($steps as $index => $step) {
@@ -1855,6 +1870,7 @@ abstract class AbstractQueryable implements QueryableInterface
         ModelMetaDataInterface $metaData,
         array $scope,
         ?string $factoryQualifier = null,
+        ?string $pivotQualifier = null,
     ): RelationSubquery {
         $factoryQualifier ??= $qualifier;
 
@@ -1870,6 +1886,7 @@ abstract class AbstractQueryable implements QueryableInterface
                 callback: $callback,
                 includeDeleted: $includeDeleted,
             ),
+            pivotQualifier: $pivotQualifier,
         );
 
         if ($qualifier !== $table) {
@@ -1996,6 +2013,7 @@ abstract class AbstractQueryable implements QueryableInterface
                 parentOn: $this->pairColumns($pivotSourceColumns, $parentKeyColumns),
                 throughTable: $pivotTable,
                 throughOn: $this->pairColumns($pivotTargetColumns, $targetKeyColumns),
+                pivot: true,
                 filters: $attribute instanceof MorphToMany
                     ? [
                         [

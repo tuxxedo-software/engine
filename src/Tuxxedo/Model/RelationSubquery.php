@@ -14,7 +14,9 @@ declare(strict_types=1);
 namespace Tuxxedo\Model;
 
 use Tuxxedo\Database\Driver\ConnectionInterface;
+use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionConjunction;
+use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Condition\GroupCondition;
 use Tuxxedo\Database\Query\Statement\SelectStatement;
 use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
@@ -26,6 +28,8 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
      */
     private ?\Closure $existsFactory = null;
 
+    private ?string $pivotQualifier = null;
+
     /**
      * @param \Closure(string, (\Closure(RelationSubqueryInterface): void)|null, bool): SelectStatementInterface $existsFactory
      */
@@ -33,6 +37,7 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
         string $table,
         ConnectionInterface $connection,
         \Closure $existsFactory,
+        ?string $pivotQualifier = null,
     ): static {
         $subquery = new static(
             table: $table,
@@ -40,6 +45,7 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
         );
 
         $subquery->existsFactory = $existsFactory;
+        $subquery->pivotQualifier = $pivotQualifier;
 
         return $subquery;
     }
@@ -140,5 +146,99 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
         }
 
         return ($this->existsFactory)($relationName, $callback, $includeDeleted);
+    }
+
+    public function wherePivot(
+        string $column,
+        BinaryInterface|string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static {
+        return $this->where(
+            column: $this->pivotColumn(
+                column: $column,
+                operation: 'wherePivot()',
+            ),
+            value: $value,
+            operator: $operator,
+        );
+    }
+
+    public function orWherePivot(
+        string $column,
+        BinaryInterface|string|int|float|bool|null $value,
+        ConditionOperator|string $operator = ConditionOperator::EQUALS,
+    ): static {
+        return $this->orWhere(
+            column: $this->pivotColumn(
+                column: $column,
+                operation: 'orWherePivot()',
+            ),
+            value: $value,
+            operator: $operator,
+        );
+    }
+
+    public function wherePivotIn(
+        string $column,
+        array $values,
+    ): static {
+        return $this->whereIn(
+            column: $this->pivotColumn(
+                column: $column,
+                operation: 'wherePivotIn()',
+            ),
+            values: $values,
+        );
+    }
+
+    public function wherePivotNotIn(
+        string $column,
+        array $values,
+    ): static {
+        return $this->whereNotIn(
+            column: $this->pivotColumn(
+                column: $column,
+                operation: 'wherePivotNotIn()',
+            ),
+            values: $values,
+        );
+    }
+
+    public function wherePivotNull(
+        string $column,
+    ): static {
+        return $this->whereNull(
+            column: $this->pivotColumn(
+                column: $column,
+                operation: 'wherePivotNull()',
+            ),
+        );
+    }
+
+    public function wherePivotNotNull(
+        string $column,
+    ): static {
+        return $this->whereNotNull(
+            column: $this->pivotColumn(
+                column: $column,
+                operation: 'wherePivotNotNull()',
+            ),
+        );
+    }
+
+    /**
+     * @throws ModelException
+     */
+    private function pivotColumn(
+        string $column,
+        string $operation,
+    ): string {
+        if ($this->pivotQualifier === null) {
+            throw ModelException::fromRelationSubqueryRequiresPivot(
+                operation: $operation,
+            );
+        }
+
+        return $this->pivotQualifier . '.' . $column;
     }
 }

@@ -1052,7 +1052,18 @@ class Hydrator implements HydratorInterface
 
             $relation = $this->findRelationByName($metaData, $relationName);
             $attribute = $relation->attribute;
-            $shaped = $this->shapeConstraint($node->constraint, $relation->relatedClass);
+            $shaped = $this->shapeConstraint(
+                constraint: $node->constraint,
+                relatedClass: $relation->relatedClass,
+                pivot: $attribute instanceof BelongsToMany || $attribute instanceof MorphToMany
+                    ? RelationPivot::createFromRelation(
+                        manager: $this->modelsManager,
+                        parentMetaData: $metaData,
+                        relation: $relation,
+                        parentValues: null,
+                    )
+                    : null,
+            );
 
             if ($attribute instanceof HasMany) {
                 $this->eagerLoadHasMany($parents, $metaData, $relation, $shaped);
@@ -1379,6 +1390,7 @@ class Hydrator implements HydratorInterface
     private function shapeConstraint(
         ?\Closure $constraint,
         string $relatedClass,
+        ?RelationPivotInterface $pivot = null,
     ): ?Relation {
         if ($constraint === null) {
             return null;
@@ -1389,6 +1401,7 @@ class Hydrator implements HydratorInterface
             countBuilder: static fn (array $criteria): int => 0,
             manager: $this->modelsManager,
             modelClass: $relatedClass,
+            pivot: $pivot,
         );
 
         return $constraint($scratch);
@@ -1409,6 +1422,27 @@ class Hydrator implements HydratorInterface
             static function () use ($shaped, $statement): void {
                 foreach ($shaped->criteriaStack as $criterion) {
                     $criterion($statement);
+                }
+            },
+        );
+    }
+
+    /**
+     * @param Relation<object>|null $shaped
+     */
+    private function applyPivotConstraintToBatch(
+        WhereStatementInterface $statement,
+        ?Relation $shaped,
+        string $pivotTable,
+    ): void {
+        if ($shaped === null || $shaped->pivotCriteria === []) {
+            return;
+        }
+
+        $statement->whereGroup(
+            static function () use ($shaped, $statement, $pivotTable): void {
+                foreach ($shaped->pivotCriteria as $criterion) {
+                    $criterion($statement, $pivotTable);
                 }
             },
         );
@@ -1661,6 +1695,7 @@ class Hydrator implements HydratorInterface
         /** @var array<string, array<string, object>> $pivotsByParent */
         $pivotsByParent = [];
         $pivotClass = $attribute->pivot;
+        $pivotsComplete = $shaped === null || $shaped->pivotCriteria === [];
 
         if (\sizeof($parentTuplesByHash) > 0) {
             $pivotQuery = $manager->connection->select($pivotTable);
@@ -1670,6 +1705,7 @@ class Hydrator implements HydratorInterface
             }
 
             $this->applyCompositeTuplesFilter($pivotQuery, $parentPkColumns, $pivotSourceColumns, $parentTuplesByHash);
+            $this->applyPivotConstraintToBatch($pivotQuery, $shaped, $pivotTable);
 
             $pivotResult = $pivotQuery->execute();
 
@@ -1705,7 +1741,7 @@ class Hydrator implements HydratorInterface
                 $targetHashesByParent[$parentHash][] = $targetHash;
                 $targetTuplesByHash[$targetHash] = $targetTuple;
 
-                if ($pivotClass !== null) {
+                if ($pivotClass !== null && $pivotsComplete) {
                     /** @var array<string, mixed> $pivotValues */
                     $pivotValues = $row->properties;
 
@@ -1771,7 +1807,7 @@ class Hydrator implements HydratorInterface
                     parentValues: $tuple !== null
                         ? \array_values($tuple)
                         : null,
-                    pivots: $pivotClass !== null
+                    pivots: $pivotClass !== null && $pivotsComplete
                         ? $pivotsByParent[$parentHash ?? ''] ?? []
                         : null,
                 ),
@@ -2658,6 +2694,7 @@ class Hydrator implements HydratorInterface
         /** @var array<string, array<string, object>> $pivotsByParent */
         $pivotsByParent = [];
         $pivotClass = $attribute->pivot;
+        $pivotsComplete = $shaped === null || $shaped->pivotCriteria === [];
 
         if (\sizeof($parentTuplesByHash) > 0) {
             $pivotQuery = $manager->connection
@@ -2669,6 +2706,7 @@ class Hydrator implements HydratorInterface
             }
 
             $this->applyCompositeTuplesFilter($pivotQuery, $parentPkColumns, $pivotSourceColumns, $parentTuplesByHash);
+            $this->applyPivotConstraintToBatch($pivotQuery, $shaped, $pivotTable);
 
             $pivotResult = $pivotQuery->execute();
 
@@ -2704,7 +2742,7 @@ class Hydrator implements HydratorInterface
                 $targetHashesByParent[$parentHash][] = $targetHash;
                 $targetTuplesByHash[$targetHash] = $targetTuple;
 
-                if ($pivotClass !== null) {
+                if ($pivotClass !== null && $pivotsComplete) {
                     /** @var array<string, mixed> $pivotValues */
                     $pivotValues = $row->properties;
 
@@ -2772,7 +2810,7 @@ class Hydrator implements HydratorInterface
                     parentValues: $tuple !== null
                         ? \array_values($tuple)
                         : null,
-                    pivots: $pivotClass !== null
+                    pivots: $pivotClass !== null && $pivotsComplete
                         ? $pivotsByParent[$parentHash ?? ''] ?? []
                         : null,
                 ),
@@ -3057,6 +3095,7 @@ class Hydrator implements HydratorInterface
             modelClass: $relatedClass,
             statementBuilder: $statementBuilder,
             pivot: $pivot,
+            initialPivotCriteria: $shaped->pivotCriteria ?? [],
         );
     }
 

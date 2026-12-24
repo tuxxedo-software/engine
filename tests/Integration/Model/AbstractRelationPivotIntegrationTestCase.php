@@ -18,8 +18,10 @@ use Fixture\Model\Pivot\PivotCategoryProduct;
 use Fixture\Model\Pivot\PivotLabelable;
 use Fixture\Model\Pivot\PivotProduct;
 use Fixture\Model\Priority;
+use Tuxxedo\Database\Query\Statement\SelectStatementInterface;
 use Tuxxedo\Model\ModelException;
 use Tuxxedo\Model\Relation;
+use Tuxxedo\Model\RelationSubqueryInterface;
 
 abstract class AbstractRelationPivotIntegrationTestCase extends AbstractModelIntegrationTestCase
 {
@@ -660,6 +662,353 @@ abstract class AbstractRelationPivotIntegrationTestCase extends AbstractModelInt
                 'Shirt/New' => 5,
             ],
             $weights,
+        );
+    }
+
+    /**
+     * @param iterable<PivotProduct> $products
+     * @return list<string>
+     */
+    private function productNames(
+        iterable $products,
+    ): array {
+        $names = [];
+
+        foreach ($products as $product) {
+            $names[] = $product->name;
+        }
+
+        \sort($names);
+
+        return $names;
+    }
+
+    /**
+     * @param \Closure(Relation<object>): Relation<object> $constraint
+     * @return array<string, list<string>>
+     */
+    private function eagerCategoryNames(
+        string $relation,
+        \Closure $constraint,
+    ): array {
+        /** @var list<PivotProduct> $products */
+        $products = \iterator_to_array($this->modelsManager->findAll(
+            class: PivotProduct::class,
+            with: [
+                $relation => $constraint,
+            ],
+        ), preserve_keys: false);
+
+        $names = [];
+
+        foreach ($products as $product) {
+            $categories = $relation === 'labels'
+                ? $product->labels
+                : $product->categories;
+
+            self::assertInstanceOf(Relation::class, $categories);
+
+            $names[$product->name] = $this->names($categories);
+        }
+
+        \ksort($names);
+
+        return $names;
+    }
+
+    public function testWherePivotFiltersALazyRelation(): void
+    {
+        $categories = $this->categoriesOf(1)->wherePivot(
+            column: 'priority',
+            value: 2,
+        );
+
+        self::assertSame(
+            [
+                'Men',
+            ],
+            $this->names($categories),
+        );
+
+        self::assertSame(1, $categories->count());
+    }
+
+    public function testWherePivotFiltersAnEagerRelation(): void
+    {
+        self::assertSame(
+            [
+                'Hat' => [
+                    'New',
+                ],
+                'Shirt' => [
+                    'Men',
+                ],
+            ],
+            $this->eagerCategoryNames(
+                relation: 'categories',
+                constraint: static fn (Relation $categories): Relation => $categories->wherePivot(
+                    column: 'priority',
+                    value: 2,
+                    operator: '>=',
+                ),
+            ),
+        );
+    }
+
+    public function testPivotConditionsAreOneGroupAndedWithTheOtherConditionsWhenLazy(): void
+    {
+        $categories = $this->categoriesOf(1)
+            ->where('pivot_categories.name', 'Men')
+            ->wherePivot(
+                column: 'priority',
+                value: 5,
+            )
+            ->orWherePivot(
+                column: 'priority',
+                value: 1,
+            );
+
+        self::assertSame([], $this->names($categories));
+    }
+
+    public function testPivotConditionsAreOneGroupAndedWithTheOtherConditionsWhenEager(): void
+    {
+        self::assertSame(
+            [
+                'Hat' => [],
+                'Shirt' => [],
+            ],
+            $this->eagerCategoryNames(
+                relation: 'categories',
+                constraint: static fn (Relation $categories): Relation => $categories
+                    ->where('pivot_categories.name', 'Men')
+                    ->wherePivot(
+                        column: 'priority',
+                        value: 5,
+                    )
+                    ->orWherePivot(
+                        column: 'priority',
+                        value: 1,
+                    ),
+            ),
+        );
+    }
+
+    public function testWherePivotInAndNotIn(): void
+    {
+        self::assertSame(
+            [
+                'Sale',
+            ],
+            $this->names(
+                $this->categoriesOf(1)->wherePivotIn(
+                    column: 'priority',
+                    values: [
+                        1,
+                        3,
+                    ],
+                ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Men',
+            ],
+            $this->names(
+                $this->categoriesOf(1)->wherePivotNotIn(
+                    column: 'priority',
+                    values: [
+                        1,
+                    ],
+                ),
+            ),
+        );
+    }
+
+    public function testWherePivotNullAndNotNull(): void
+    {
+        self::assertSame(
+            [
+                'Sale',
+            ],
+            $this->names(
+                $this->categoriesOf(1)->wherePivotNull(
+                    column: 'note',
+                ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Men',
+            ],
+            $this->names(
+                $this->categoriesOf(1)->wherePivotNotNull(
+                    column: 'note',
+                ),
+            ),
+        );
+    }
+
+    public function testWherePivotInsideWhereHas(): void
+    {
+        self::assertSame(
+            [
+                'Shirt',
+            ],
+            $this->productNames(
+                $this->modelsManager
+                    ->query(PivotProduct::class)
+                    ->whereHas(
+                        relationName: 'categories',
+                        callback: static function (RelationSubqueryInterface $categories): void {
+                            $categories->wherePivot(
+                                column: 'note',
+                                value: 'main',
+                            );
+                        },
+                    ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Hat',
+            ],
+            $this->productNames(
+                $this->modelsManager
+                    ->query(PivotProduct::class)
+                    ->whereHas(
+                        relationName: 'categories',
+                        callback: static function (RelationSubqueryInterface $categories): void {
+                            $categories->wherePivotIn(
+                                column: 'priority',
+                                values: [
+                                    3,
+                                ],
+                            );
+                        },
+                    ),
+            ),
+        );
+    }
+
+    public function testWherePivotInsideACountedWhereHas(): void
+    {
+        self::assertSame(
+            [
+                'Shirt',
+            ],
+            $this->productNames(
+                $this->modelsManager
+                    ->query(PivotProduct::class)
+                    ->whereHas(
+                        relationName: 'categories',
+                        callback: static function (RelationSubqueryInterface $categories): void {
+                            $categories->wherePivot(
+                                column: 'priority',
+                                value: 2,
+                                operator: '<=',
+                            );
+                        },
+                        count: 2,
+                    ),
+            ),
+        );
+    }
+
+    public function testWherePivotOnMorphToMany(): void
+    {
+        self::assertSame(
+            [
+                'New',
+            ],
+            $this->names(
+                $this->labelsOf(1)->wherePivot(
+                    column: 'weight',
+                    value: 5,
+                ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Hat' => [],
+                'Shirt' => [],
+            ],
+            $this->eagerCategoryNames(
+                relation: 'labels',
+                constraint: static fn (Relation $labels): Relation => $labels->wherePivot(
+                    column: 'weight',
+                    value: 6,
+                ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Shirt',
+            ],
+            $this->productNames(
+                $this->modelsManager
+                    ->query(PivotProduct::class)
+                    ->whereHas(
+                        relationName: 'labels',
+                        callback: static function (RelationSubqueryInterface $labels): void {
+                            $labels->wherePivotNotNull(
+                                column: 'weight',
+                            );
+                        },
+                    ),
+            ),
+        );
+    }
+
+    public function testSyncReplacesTheFullSetIncludingRowsHiddenByPivotConditions(): void
+    {
+        /** @var list<PivotProduct> $products */
+        $products = \iterator_to_array($this->modelsManager->findAll(
+            class: PivotProduct::class,
+            criteria: static function (SelectStatementInterface $statement): void {
+                $statement->where('id', 1);
+            },
+            with: [
+                'categories' => static fn (Relation $categories): Relation => $categories->wherePivot(
+                    column: 'priority',
+                    value: 2,
+                ),
+            ],
+        ), preserve_keys: false);
+
+        $product = $products[0];
+
+        self::assertInstanceOf(Relation::class, $product->categories);
+        self::assertSame(
+            [
+                'Men',
+            ],
+            $this->names($product->categories),
+        );
+
+        $hidden = $product->categories->pivotFor(11);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $hidden);
+        self::assertSame(2, $hidden->sort);
+
+        $product->categories->sync(
+            [
+                12,
+            ],
+        );
+
+        (void) $this->modelsManager->save($product);
+
+        self::assertSame(
+            [
+                'New',
+            ],
+            $this->names($this->categoriesOf(1)),
         );
     }
 }

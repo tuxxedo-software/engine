@@ -143,4 +143,19 @@ class RelationTest extends TestCase
             $materialized,
         );
     }
+
+    public function testWherePivotWithoutPivotThrows(): void
+    {
+        $relation = Relation::createFromPrefetched(
+            values: [],
+        );
+
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('does not support wherePivot()');
+
+        (void) $relation->wherePivot(
+            column: 'role',
+            value: 'admin',
+        );
+    }
 }

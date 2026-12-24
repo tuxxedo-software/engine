@@ -27,6 +27,7 @@ class ModelRelationLink implements ModelRelationLinkInterface
         public readonly ?ModelMetaDataInterface $throughMetaData = null,
         public readonly array $throughOn = [],
         public readonly array $filters = [],
+        public readonly bool $pivot = false,
     ) {
     }
 }

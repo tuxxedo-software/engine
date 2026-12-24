@@ -1568,4 +1568,15 @@ class ModelException extends Exception
             previous: $previous,
         );
     }
+
+    public static function fromRelationSubqueryRequiresPivot(
+        string $operation,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Relation subquery does not support %s; only belongs-to-many and morph-to-many relations have a pivot table',
+                $operation,
+            ),
+        );
+    }
 }
