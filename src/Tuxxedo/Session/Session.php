@@ -140,9 +140,18 @@ class Session implements SessionInterface
             );
         }
 
+        $value = $this->adapter->getRaw($name);
+
+        if (!\is_int($value) && !\is_string($value)) {
+            throw SessionException::fromInvalidEnum(
+                name: $name,
+                enum: $enum,
+            );
+        }
+
         $case = EnumHydrator::hydrateCaseInsensitive(
             enumClass: $enum,
-            value: $this->string($name),
+            value: (string) $value,
         );
 
         if ($case === null) {

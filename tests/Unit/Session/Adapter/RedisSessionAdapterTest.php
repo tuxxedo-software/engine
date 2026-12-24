@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Unit\Session\Adapter;
 
 use Fixture\Session\Color;
+use Fixture\Session\Level;
+use Fixture\Session\Stage;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Support\Redis\StubRedis;
@@ -420,6 +422,17 @@ class RedisSessionAdapterTest extends TestCase
         $adapter->set('color', Color::RED);
 
         self::assertSame('RED', $adapter->getRaw('color'));
+    }
+
+    public function testSetStoresBackedEnumValue(): void
+    {
+        $adapter = $this->createAdapter()->load(null);
+
+        $adapter->set('stage', Stage::SECOND_FACTOR);
+        $adapter->set('level', Level::HIGH);
+
+        self::assertSame('second_factor', $adapter->getRaw('stage'));
+        self::assertSame(2, $adapter->getRaw('level'));
     }
 
     public function testHasAndRemove(): void

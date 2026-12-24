@@ -372,7 +372,9 @@ class RedisSessionAdapter implements SessionAdapterInterface
     ): static {
         $this->startCheck();
 
-        if ($value instanceof \UnitEnum) {
+        if ($value instanceof \BackedEnum) {
+            $value = $value->value;
+        } elseif ($value instanceof \UnitEnum) {
             $value = $value->name;
         }
 

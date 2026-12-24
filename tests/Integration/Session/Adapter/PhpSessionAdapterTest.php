@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Integration\Session\Adapter;
 
 use Fixture\Session\Color;
+use Fixture\Session\Level;
+use Fixture\Session\Stage;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
@@ -193,6 +195,17 @@ class PhpSessionAdapterTest extends TestCase
         $adapter->set('color', Color::RED);
 
         self::assertSame('RED', $adapter->getRaw('color'));
+    }
+
+    public function testSetStoresBackedEnumValue(): void
+    {
+        $adapter = new PhpSessionAdapter();
+
+        $adapter->set('stage', Stage::SECOND_FACTOR);
+        $adapter->set('level', Level::HIGH);
+
+        self::assertSame('second_factor', $adapter->getRaw('stage'));
+        self::assertSame(2, $adapter->getRaw('level'));
     }
 
     public function testDataAccessWorksWithoutManualStart(): void

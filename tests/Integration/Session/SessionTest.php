@@ -14,6 +14,8 @@ declare(strict_types=1);
 namespace Integration\Session;
 
 use Fixture\Session\Color;
+use Fixture\Session\Level;
+use Fixture\Session\Stage;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
@@ -184,6 +186,38 @@ class SessionTest extends TestCase
             Color::GREEN,
             $session->enum('color', Color::class),
         );
+    }
+
+    public function testEnumReturnsMatchingStringBackedCase(): void
+    {
+        $session = $this->makeSession();
+        $session->set('stage', Stage::SECOND_FACTOR);
+
+        self::assertSame(
+            Stage::SECOND_FACTOR,
+            $session->enum('stage', Stage::class),
+        );
+    }
+
+    public function testEnumReturnsMatchingIntBackedCase(): void
+    {
+        $session = $this->makeSession();
+        $session->set('level', Level::HIGH);
+
+        self::assertSame(
+            Level::HIGH,
+            $session->enum('level', Level::class),
+        );
+    }
+
+    public function testEnumThrowsWhenStoredValueIsNotAStringOrInt(): void
+    {
+        $session = $this->makeSession();
+        $session->set('level', 2.0);
+
+        self::expectException(SessionException::class);
+
+        $session->enum('level', Level::class);
     }
 
     public function testEnumThrowsWhenKeyIsMissingFromSession(): void
