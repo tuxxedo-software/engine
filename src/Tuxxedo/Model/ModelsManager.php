@@ -89,6 +89,11 @@ class ModelsManager implements ModelsManagerInterface
     private \WeakMap $deleteInProgress;
 
     /**
+     * @var \WeakMap<object, class-string<BehaviorInterface>>
+     */
+    private \WeakMap $dispatchedBehaviors;
+
+    /**
      * @var \WeakMap<ColumnInterface, CoercerInterface>
      */
     private \WeakMap $coercerCache;
@@ -115,6 +120,7 @@ class ModelsManager implements ModelsManagerInterface
         $this->hydrator = $modelHydrator ?? new Hydrator($this, $metaData, $databaseHydrator);
         $this->saveInProgress = new \WeakMap();
         $this->deleteInProgress = new \WeakMap();
+        $this->dispatchedBehaviors = new \WeakMap();
         $this->coercerCache = new \WeakMap();
         $this->filterCache = new \WeakMap();
     }
@@ -144,18 +150,20 @@ class ModelsManager implements ModelsManagerInterface
             return $model; // @codeCoverageIgnore
         }
 
-        if (!$skipValidation) {
-            $this->validator->validateOrThrow($model);
-        }
-
         $this->saveInProgress[$model] = true;
 
         try {
+            $this->dispatchBeforeSaveBehaviors($model, $this->metaData->getModel($model::class));
+
+            if (!$skipValidation) {
+                $this->validator->validateOrThrow($model);
+            }
+
             return $this->connection->nestedTransaction(
                 fn (): object => $this->doSave($model, $forceMaterialize, $skipCascade),
             );
         } finally {
-            unset($this->saveInProgress[$model]);
+            unset($this->saveInProgress[$model], $this->dispatchedBehaviors[$model]);
         }
     }
 
@@ -175,54 +183,65 @@ class ModelsManager implements ModelsManagerInterface
         $entities = $collector->collect($model);
 
         $this->guardAggregateConnections($entities);
-        $aggregateValidator->validateOrThrow($entities);
 
-        $sorted = $order->sort($entities);
+        try {
+            foreach ($entities as $collected) {
+                $this->dispatchBeforeSaveBehaviors($collected->entity, $collected->metaData);
+            }
 
-        /** @var TModel $result */
-        $result = $this->connection->nestedTransaction(
-            function () use ($sorted, $model, $forceMaterialize): object {
-                $rootResult = $model;
+            $aggregateValidator->validateOrThrow($entities);
 
-                foreach ($sorted as $collected) {
-                    $this->propagateAggregateForeignKeys(
-                        entity: $collected->entity,
-                        metaData: $collected->metaData,
-                    );
+            $sorted = $order->sort($entities);
 
-                    $saved = $this->save(
-                        model: $collected->entity,
-                        forceMaterialize: $forceMaterialize,
-                        skipValidation: true,
-                        skipCascade: true,
-                    );
+            /** @var TModel $result */
+            $result = $this->connection->nestedTransaction(
+                function () use ($sorted, $model, $forceMaterialize): object {
+                    $rootResult = $model;
 
-                    if ($saved !== $collected->entity) {
-                        $this->copyBackAggregatePrimaryKey(
-                            original: $collected->entity,
-                            saved: $saved,
+                    foreach ($sorted as $collected) {
+                        $this->propagateAggregateForeignKeys(
+                            entity: $collected->entity,
                             metaData: $collected->metaData,
                         );
+
+                        $saved = $this->save(
+                            model: $collected->entity,
+                            forceMaterialize: $forceMaterialize,
+                            skipValidation: true,
+                            skipCascade: true,
+                        );
+
+                        if ($saved !== $collected->entity) {
+                            $this->copyBackAggregatePrimaryKey(
+                                original: $collected->entity,
+                                saved: $saved,
+                                metaData: $collected->metaData,
+                            );
+                        }
+
+                        $this->propagateAggregateChildForeignKeys(
+                            entity: $collected->entity,
+                            metaData: $collected->metaData,
+                        );
+
+                        $this->flushAggregatePivots(
+                            entity: $collected->entity,
+                            metaData: $collected->metaData,
+                        );
+
+                        if ($collected->entity === $model) {
+                            $rootResult = $saved;
+                        }
                     }
 
-                    $this->propagateAggregateChildForeignKeys(
-                        entity: $collected->entity,
-                        metaData: $collected->metaData,
-                    );
-
-                    $this->flushAggregatePivots(
-                        entity: $collected->entity,
-                        metaData: $collected->metaData,
-                    );
-
-                    if ($collected->entity === $model) {
-                        $rootResult = $saved;
-                    }
-                }
-
-                return $rootResult;
-            },
-        );
+                    return $rootResult;
+                },
+            );
+        } finally {
+            foreach ($entities as $collected) {
+                unset($this->dispatchedBehaviors[$collected->entity]);
+            }
+        }
 
         return $result;
     }
@@ -621,8 +640,6 @@ class ModelsManager implements ModelsManagerInterface
         }
 
         if ($this->isNewModel($model, $metaData)) {
-            $this->dispatchBeforeInsert($model, $metaData);
-
             $target = $metaData->readonly
                 ? $model
                 : clone $model;
@@ -695,10 +712,35 @@ class ModelsManager implements ModelsManagerInterface
         return $dirty;
     }
 
+    private function dispatchBeforeSaveBehaviors(
+        object $model,
+        ModelMetaDataInterface $metaData,
+    ): void {
+        if ($this->isNewModel($model, $metaData)) {
+            $this->dispatchBeforeInsert($model, $metaData);
+
+            $this->dispatchedBehaviors[$model] = BeforeInsertBehaviorInterface::class;
+
+            return;
+        }
+
+        if ($this->getDirtyColumnsExcludingKeys($model, $metaData) === []) {
+            return;
+        }
+
+        $this->dispatchBeforeUpdate($model, $metaData);
+
+        $this->dispatchedBehaviors[$model] = BeforeUpdateBehaviorInterface::class;
+    }
+
     private function dispatchBeforeInsert(
         object $model,
         ModelMetaDataInterface $metaData,
     ): void {
+        if (($this->dispatchedBehaviors[$model] ?? null) === BeforeInsertBehaviorInterface::class) {
+            return;
+        }
+
         foreach ($metaData->behaviorsOf(BeforeInsertBehaviorInterface::class) as $property => $behaviorClass) {
             $column = $metaData->columnFor($property);
 
@@ -714,6 +756,10 @@ class ModelsManager implements ModelsManagerInterface
         object $model,
         ModelMetaDataInterface $metaData,
     ): void {
+        if (($this->dispatchedBehaviors[$model] ?? null) === BeforeUpdateBehaviorInterface::class) {
+            return;
+        }
+
         foreach ($metaData->behaviorsOf(BeforeUpdateBehaviorInterface::class) as $property => $behaviorClass) {
             $column = $metaData->columnFor($property);
 
