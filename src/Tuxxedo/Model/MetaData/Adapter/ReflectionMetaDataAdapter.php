@@ -495,6 +495,13 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
                 property: $property,
             );
 
+            $this->validateMorphTypeColumnIsString(
+                modelClass: $class->name,
+                property: $property->name,
+                typeColumn: $attribute->typeColumn,
+                columnReflection: $class->reflector,
+            );
+
             $morphToRelations[] = new MorphToRelationMetaData(
                 property: $property->name,
                 nullable: $property->isNullable(),
@@ -572,6 +579,22 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
             property: $property,
             attribute: $attribute,
         );
+
+        if (!$attribute instanceof MorphToMany) {
+            $this->validateMorphTypeColumnIsString(
+                modelClass: $class->name,
+                property: $property->name,
+                typeColumn: $attribute->typeColumn,
+                columnReflection: $relatedReflection,
+            );
+        } elseif ($attribute->pivot !== null) {
+            $this->validateMorphTypeColumnIsString(
+                modelClass: $class->name,
+                property: $property->name,
+                typeColumn: $attribute->typeColumn,
+                columnReflection: new \ReflectionClass($attribute->pivot),
+            );
+        }
 
         $foreignKeyColumns = $normalized[0];
         $referencedKeyColumns = $normalized[1];
@@ -965,6 +988,54 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
             property: $property->name,
             declaredType: $declaredType,
         );
+    }
+
+    /**
+     * @param class-string $modelClass
+     * @param \ReflectionClass<object> $columnReflection
+     *
+     * @throws ModelException
+     */
+    private function validateMorphTypeColumnIsString(
+        string $modelClass,
+        string $property,
+        string $typeColumn,
+        \ReflectionClass $columnReflection,
+    ): void {
+        $columnCase = $this->getColumnCase($columnReflection);
+
+        foreach ($columnReflection->getProperties() as $columnProperty) {
+            $columnAttributes = $columnProperty->getAttributes(ColumnInterface::class, \ReflectionAttribute::IS_INSTANCEOF);
+
+            if (\sizeof($columnAttributes) === 0) {
+                continue;
+            }
+
+            $column = self::resolveColumnName(
+                name: $columnAttributes[0]->newInstance()->name,
+                property: $columnProperty->getName(),
+                columnCase: $columnCase,
+            );
+
+            if ($column !== $typeColumn) {
+                continue;
+            }
+
+            $type = $columnProperty->getType();
+
+            if ($type instanceof \ReflectionNamedType && $type->getName() === 'string') {
+                return;
+            }
+
+            throw ModelException::fromMorphTypeColumnMustBeString(
+                modelClass: $modelClass,
+                property: $property,
+                typeColumn: $typeColumn,
+                columnClass: $columnReflection->getName(),
+                columnProperty: $columnProperty->getName(),
+                declaredType: $type?->__toString() ?? 'mixed',
+            );
+        }
     }
 
     /**

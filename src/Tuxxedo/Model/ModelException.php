@@ -979,6 +979,31 @@ class ModelException extends Exception
 
     /**
      * @param class-string $modelClass
+     * @param class-string $columnClass
+     */
+    public static function fromMorphTypeColumnMustBeString(
+        string $modelClass,
+        string $property,
+        string $typeColumn,
+        string $columnClass,
+        string $columnProperty,
+        string $declaredType,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%s": typeColumn "%s" of polymorphic relation "%s" is backed by "%s::$%s" which declares type "%s" but must be typed as "string" (or nullable "?string")',
+                $modelClass,
+                $typeColumn,
+                $property,
+                $columnClass,
+                $columnProperty,
+                $declaredType,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
      */
     public static function fromMorphToPropertyMustBeObject(
         string $modelClass,

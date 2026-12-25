@@ -23,15 +23,18 @@ use Fixture\Model\Broken\MorphOneRelatedIsInterface;
 use Fixture\Model\Broken\MorphOneRelatedNotAModel;
 use Fixture\Model\Broken\MorphOneTargetMissingIdColumn;
 use Fixture\Model\Broken\MorphOneTargetMissingTypeColumn;
+use Fixture\Model\Broken\MorphOneTypeColumnNotString;
 use Fixture\Model\Broken\MorphOneTypeMapEntryInvalid;
 use Fixture\Model\Broken\MorphOneTypeMapEntryNotAModel;
 use Fixture\Model\Broken\MorphToIdColumnUnknown;
 use Fixture\Model\Broken\MorphToManyNoSourcePrimaryKey;
 use Fixture\Model\Broken\MorphToManyTargetNotAModel;
+use Fixture\Model\Broken\MorphToManyTypeColumnNotString;
 use Fixture\Model\Broken\MorphToOnDeleteCascade;
 use Fixture\Model\Broken\MorphToOnDeleteRestrict;
 use Fixture\Model\Broken\MorphToPropertyIsClassNotObject;
 use Fixture\Model\Broken\MorphToPropertyMustBeObject;
+use Fixture\Model\Broken\MorphToTypeColumnNotString;
 use Fixture\Model\Broken\MorphToTypeColumnUnknown;
 use Fixture\Model\Broken\MorphToTypeMapEntryInvalid;
 use Fixture\Model\Broken\MorphToTypeMapEntryNotAModel;
@@ -255,6 +258,30 @@ class ReflectionMetaDataAdapterPolymorphicTest extends TestCase
         $this->assertRejectsModelWithMessage(
             modelClass: MorphToPropertyMustBeObject::class,
             needle: 'must be typed as "object"',
+        );
+    }
+
+    public function testRejectsMorphToWithNonStringTypeColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: MorphToTypeColumnNotString::class,
+            needle: 'is backed by "Fixture\\Model\\Broken\\MorphToTypeColumnNotString::$subjectType" which declares type "int" but must be typed as "string"',
+        );
+    }
+
+    public function testRejectsMorphOneWithNonStringTargetTypeColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: MorphOneTypeColumnNotString::class,
+            needle: 'is backed by "Fixture\\Model\\Broken\\MorphOneTargetIntTypeColumn::$subjectType" which declares type "int" but must be typed as "string"',
+        );
+    }
+
+    public function testRejectsMorphToManyWithNonStringPivotTypeColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: MorphToManyTypeColumnNotString::class,
+            needle: 'is backed by "Fixture\\Model\\Broken\\MorphToManyPivotIntTypeColumn::$labelableType" which declares type "int" but must be typed as "string"',
         );
     }
 
