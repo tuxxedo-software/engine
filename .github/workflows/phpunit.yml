@@ -97,6 +97,11 @@ jobs:
           extensions: filter, mbstring, mysqli, openssl, pdo, pdo_mysql, pdo_pgsql, pdo_sqlite, pgsql, session, sodium, sqlite3, fileinfo, intl, apcu, redis
           ini-values: apc.enable_cli=1
 
+      - name: Install legacy time zone names
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tzdata-legacy
+
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress
 
