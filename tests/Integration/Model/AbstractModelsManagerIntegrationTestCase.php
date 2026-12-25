@@ -13,9 +13,11 @@ declare(strict_types=1);
 
 namespace Integration\Model;
 
+use Fixture\Model\Broken\TargetWithoutPrimaryKey;
 use Fixture\Model\BulkParent;
 use Fixture\Model\CascadeBelongsToChild;
 use Fixture\Model\CascadeGroup;
+use Fixture\Model\Composite\CompositeNullableKeyPart;
 use Fixture\Model\Country;
 use Fixture\Model\OrphanChild;
 use Fixture\Model\OrphanParent;
@@ -702,7 +704,15 @@ abstract class AbstractModelsManagerIntegrationTestCase extends AbstractModelInt
         );
     }
 
-    public function testRefreshThrowsForModelWithoutPrimaryKey(): void
+    public function testRefreshThrowsForModelWithoutKey(): void
+    {
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('TargetWithoutPrimaryKey');
+
+        (void) $this->modelsManager->refresh(new TargetWithoutPrimaryKey());
+    }
+
+    public function testRefreshThrowsForCompositeKeyRowThatNoLongerExists(): void
     {
         $setting = new Setting();
         $setting->scope = 'x';
@@ -720,6 +730,17 @@ abstract class AbstractModelsManagerIntegrationTestCase extends AbstractModelInt
         $this->expectException(ModelException::class);
 
         (void) $this->modelsManager->refresh($user);
+    }
+
+    public function testRefreshThrowsWhenACompositeKeyPartIsNull(): void
+    {
+        $model = new CompositeNullableKeyPart();
+        $model->scope = 'system';
+
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('the value of property "name" must be string|int, got "null"');
+
+        (void) $this->modelsManager->refresh($model);
     }
 
     public function testRefreshThrowsWhenRowNoLongerExists(): void

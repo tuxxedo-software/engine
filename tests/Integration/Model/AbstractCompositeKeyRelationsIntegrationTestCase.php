@@ -601,6 +601,55 @@ abstract class AbstractCompositeKeyRelationsIntegrationTestCase extends Abstract
         self::assertSame('Runtime Gamma', $fetched->label);
     }
 
+    public function testRefreshReloadsACompositeKeyModel(): void
+    {
+        $owner = $this->modelsManager->fetchByCompositeKey(
+            class: CompositeOwner::class,
+            keys: [
+                'scope' => 'system',
+                'name' => 'alpha',
+            ],
+        );
+
+        $this->connection->update(
+            table: 'composite_owners',
+        )
+            ->set(column: 'label', value: 'Changed')
+            ->where(column: 'scope', value: 'system')
+            ->where(column: 'name', value: 'alpha')
+            ->execute();
+
+        $refreshed = $this->modelsManager->refresh($owner);
+
+        self::assertNotSame($owner, $refreshed);
+        self::assertSame('system', $refreshed->scope);
+        self::assertSame('alpha', $refreshed->name);
+        self::assertSame('Changed', $refreshed->label);
+        self::assertSame('System Alpha', $owner->label);
+    }
+
+    public function testRefreshThrowsWhenACompositeKeyModelNoLongerExists(): void
+    {
+        $owner = new CompositeOwner();
+        $owner->scope = 'runtime';
+        $owner->name = 'gone';
+        $owner->label = 'Runtime Gone';
+
+        (void) $this->modelsManager->save($owner);
+
+        $this->connection->delete(
+            table: 'composite_owners',
+        )
+            ->where(column: 'scope', value: 'runtime')
+            ->where(column: 'name', value: 'gone')
+            ->execute();
+
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('no longer');
+
+        (void) $this->modelsManager->refresh($owner);
+    }
+
     public function testSaveCompositeOwnerAndBelongsToChildPopulatesForeignKeyColumns(): void
     {
         $owner = new CompositeOwner();

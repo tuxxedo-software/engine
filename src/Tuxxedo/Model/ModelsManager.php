@@ -2700,27 +2700,42 @@ class ModelsManager implements ModelsManagerInterface
     ): object {
         $metaData = $this->metaData->getModel($model::class);
 
-        if (!$metaData->key instanceof ModelPrimaryKeyInterface) {
+        if ($metaData->key instanceof ModelCompositeKeyInterface) {
+            $columns = \array_values($metaData->key->columns);
+            $values = [];
+
+            foreach (\array_values($metaData->key->properties) as $index => $property) {
+                $values[$columns[$index]] = $this->refreshKeyValue(
+                    metaData: $metaData,
+                    model: $model,
+                    property: $property,
+                );
+            }
+
+            $fresh = $this->findFirst(
+                class: $model::class,
+                criteria: static function (SelectStatementInterface $statement) use ($values): void {
+                    foreach ($values as $column => $value) {
+                        $statement->where($column, $value);
+                    }
+                },
+                includeDeleted: true,
+            );
+        } elseif ($metaData->key instanceof ModelPrimaryKeyInterface) {
+            $fresh = $this->findById(
+                $model::class,
+                $this->refreshKeyValue(
+                    metaData: $metaData,
+                    model: $model,
+                    property: $metaData->key->property,
+                ),
+                includeDeleted: true,
+            );
+        } else {
             throw ModelException::fromCantFetchWithoutPrimaryKey(
                 modelClass: $metaData->model,
             );
         }
-
-        $value = $this->dehydrateColumnValue(
-            metaData: $metaData,
-            property: $metaData->key->property,
-            value: PropertyReflector::createFromObject($metaData->model, $metaData->key->property)->getValue($model),
-        );
-
-        if (!$value instanceof BinaryInterface && !\is_int($value) && !\is_string($value)) {
-            throw ModelException::fromPropertyValueMustBeIdentifierType(
-                modelClass: $metaData->model,
-                property: $metaData->key->property,
-                actualType: \get_debug_type($value),
-            );
-        }
-
-        $fresh = $this->findById($model::class, $value, includeDeleted: true);
 
         if ($fresh === null) {
             throw ModelException::fromModelNoLongerExists(
@@ -2729,6 +2744,31 @@ class ModelsManager implements ModelsManagerInterface
         }
 
         return $fresh;
+    }
+
+    /**
+     * @throws ModelException
+     */
+    private function refreshKeyValue(
+        ModelMetaDataInterface $metaData,
+        object $model,
+        string $property,
+    ): BinaryInterface|string|int {
+        $value = $this->dehydrateColumnValue(
+            metaData: $metaData,
+            property: $property,
+            value: PropertyReflector::createFromObject($metaData->model, $property)->getValue($model),
+        );
+
+        if (!$value instanceof BinaryInterface && !\is_int($value) && !\is_string($value)) {
+            throw ModelException::fromPropertyValueMustBeIdentifierType(
+                modelClass: $metaData->model,
+                property: $property,
+                actualType: \get_debug_type($value),
+            );
+        }
+
+        return $value;
     }
 
     /**
