@@ -17,6 +17,8 @@ use Fixture\Model\Country;
 use Fixture\Model\Post;
 use Fixture\Model\Profile;
 use Fixture\Model\User;
+use Tuxxedo\Model\ModelException;
+use Tuxxedo\Model\ModelsManagerInterface;
 use Tuxxedo\Model\Relation;
 
 abstract class AbstractEagerLoadingIntegrationTestCase extends AbstractModelIntegrationTestCase
@@ -676,6 +678,96 @@ abstract class AbstractEagerLoadingIntegrationTestCase extends AbstractModelInte
 
         self::assertNull(
             $orphan->profile,
+        );
+    }
+
+    /**
+     * @param positive-int $keyListSize
+     * @return array<string, array{roles: int, authors: list<string|null>, countryPosts: int|null, countryFirstPost: string|null}>
+     */
+    private function eagerShapeOfUsers(
+        int $keyListSize,
+    ): array {
+        $shape = [];
+
+        $users = $this->modelsManager->findAll(
+            class: User::class,
+            with: [
+                'roles' => null,
+                'posts' => null,
+                'posts.author' => null,
+                'country.posts' => null,
+                'country.firstPost' => null,
+            ],
+            keyListSize: $keyListSize,
+        );
+
+        foreach ($users as $user) {
+            self::assertInstanceOf(Relation::class, $user->roles);
+            self::assertInstanceOf(Relation::class, $user->posts);
+            self::assertTrue($user->roles->isMaterialized());
+            self::assertTrue($user->posts->isMaterialized());
+
+            $authors = [];
+
+            foreach ($user->posts as $post) {
+                $authors[] = $post->author?->name;
+            }
+
+            \sort($authors);
+
+            $countryPosts = $user->country?->posts;
+
+            $shape[$user->name] = [
+                'roles' => $user->roles->count(),
+                'authors' => $authors,
+                'countryPosts' => $countryPosts?->count(),
+                'countryFirstPost' => $user->country?->firstPost?->title,
+            ];
+        }
+
+        \ksort($shape);
+
+        return $shape;
+    }
+
+    public function testEagerLoadGivesTheSameResultWhenEveryKeyListIsSplit(): void
+    {
+        self::assertSame(
+            $this->eagerShapeOfUsers(
+                keyListSize: ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
+            ),
+            $this->eagerShapeOfUsers(
+                keyListSize: 1,
+            ),
+        );
+    }
+
+    public function testFindAllRejectsKeyListSizeBelowOne(): void
+    {
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('Eager loading key list size must be at least 1, got 0');
+
+        \iterator_to_array(
+            $this->modelsManager->findAll(
+                class: User::class,
+                with: [
+                    'roles' => null,
+                ],
+                keyListSize: 0,
+            ),
+        );
+    }
+
+    public function testEagerLoadRejectsKeyListSizeBelowOne(): void
+    {
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('Eager loading key list size must be at least 1, got 0');
+
+        $this->modelsManager->hydrator->eagerLoad(
+            parents: [],
+            with: [],
+            keyListSize: 0,
         );
     }
 }

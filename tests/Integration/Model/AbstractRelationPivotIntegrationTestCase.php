@@ -1011,4 +1011,63 @@ abstract class AbstractRelationPivotIntegrationTestCase extends AbstractModelInt
             $this->names($this->categoriesOf(1)),
         );
     }
+
+    public function testPivotEagerLoadGivesTheSameResultWhenEveryKeyListIsSplit(): void
+    {
+        $shapes = [];
+
+        foreach (
+            [
+                1000,
+                1,
+            ] as $keyListSize
+        ) {
+            $shape = [];
+
+            $products = $this->modelsManager->findAll(
+                class: PivotProduct::class,
+                with: [
+                    'categories' => null,
+                    'labels' => null,
+                ],
+                keyListSize: $keyListSize,
+            );
+
+            foreach ($products as $product) {
+                self::assertInstanceOf(Relation::class, $product->categories);
+                self::assertInstanceOf(Relation::class, $product->labels);
+
+                $shape[$product->name] = [
+                    $this->names($product->categories),
+                    $this->names($product->labels),
+                ];
+            }
+
+            \ksort($shape);
+
+            $shapes[] = $shape;
+        }
+
+        self::assertSame($shapes[0], $shapes[1]);
+        self::assertSame(
+            [
+                'Hat' => [
+                    [
+                        'New',
+                    ],
+                    [],
+                ],
+                'Shirt' => [
+                    [
+                        'Men',
+                        'Sale',
+                    ],
+                    [
+                        'New',
+                    ],
+                ],
+            ],
+            $shapes[1],
+        );
+    }
 }

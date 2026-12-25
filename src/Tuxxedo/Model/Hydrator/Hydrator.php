@@ -1000,7 +1000,14 @@ class Hydrator implements HydratorInterface
     public function eagerLoad(
         array $parents,
         array $with,
+        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
+        if ($keyListSize < 1) {
+            throw ModelException::fromInvalidKeyListSize(
+                keyListSize: $keyListSize,
+            );
+        }
+
         if (\sizeof($parents) === 0 || \sizeof($with) === 0) {
             return; // @codeCoverageIgnore
         }
@@ -1011,16 +1018,18 @@ class Hydrator implements HydratorInterface
             modelClass: $firstParent::class,
         );
 
-        $this->eagerLoadTree($parents, $tree);
+        $this->eagerLoadTree($parents, $tree, $keyListSize);
     }
 
     /**
      * @param object[] $parents
      * @param array<string, EagerLoadNode> $tree
+     * @param positive-int $keyListSize
      */
     private function eagerLoadTree(
         array $parents,
         array $tree,
+        int $keyListSize,
     ): void {
         if (\sizeof($parents) === 0 || \sizeof($tree) === 0) {
             return; // @codeCoverageIgnore
@@ -1033,7 +1042,9 @@ class Hydrator implements HydratorInterface
             $morphTo = $this->findMorphToByName($metaData, $relationName);
 
             if ($morphTo !== null) {
-                $this->eagerLoadMorphTo($parents, $metaData, $morphTo, $node->constraint);
+                foreach (\array_chunk($parents, $keyListSize) as $chunk) {
+                    $this->eagerLoadMorphTo($chunk, $metaData, $morphTo, $node->constraint);
+                }
 
                 if (\sizeof($node->children) > 0) {
                     $childrenByClass = $this->collectLoadedMorphToChildren($parents, $morphTo);
@@ -1043,7 +1054,7 @@ class Hydrator implements HydratorInterface
                             continue; // @codeCoverageIgnore
                         }
 
-                        $this->eagerLoadTree($group, $node->children);
+                        $this->eagerLoadTree($group, $node->children, $keyListSize);
                     }
                 }
 
@@ -1065,30 +1076,32 @@ class Hydrator implements HydratorInterface
                     : null,
             );
 
-            if ($attribute instanceof HasMany) {
-                $this->eagerLoadHasMany($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof BelongsToMany) {
-                $this->eagerLoadBelongsToMany($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof HasManyThrough) {
-                $this->eagerLoadHasManyThrough($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof HasOne) {
-                $this->eagerLoadHasOne($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof BelongsTo) {
-                $this->eagerLoadBelongsTo($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof HasOneThrough) {
-                $this->eagerLoadHasOneThrough($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof MorphOne) {
-                $this->eagerLoadMorphOne($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof MorphMany) {
-                $this->eagerLoadMorphMany($parents, $metaData, $relation, $shaped);
-            } elseif ($attribute instanceof MorphToMany) {
-                $this->eagerLoadMorphToMany($parents, $metaData, $relation, $shaped);
-            } else {
-                // @codeCoverageIgnoreStart
-                throw ModelException::fromEagerLoadingNotYetSupported(
-                    attributeClass: $attribute::class,
-                );
-                // @codeCoverageIgnoreEnd
+            foreach (\array_chunk($parents, $keyListSize) as $chunk) {
+                if ($attribute instanceof HasMany) {
+                    $this->eagerLoadHasMany($chunk, $metaData, $relation, $shaped);
+                } elseif ($attribute instanceof BelongsToMany) {
+                    $this->eagerLoadBelongsToMany($chunk, $metaData, $relation, $shaped, $keyListSize);
+                } elseif ($attribute instanceof HasManyThrough) {
+                    $this->eagerLoadHasManyThrough($chunk, $metaData, $relation, $shaped, $keyListSize);
+                } elseif ($attribute instanceof HasOne) {
+                    $this->eagerLoadHasOne($chunk, $metaData, $relation, $shaped);
+                } elseif ($attribute instanceof BelongsTo) {
+                    $this->eagerLoadBelongsTo($chunk, $metaData, $relation, $shaped);
+                } elseif ($attribute instanceof HasOneThrough) {
+                    $this->eagerLoadHasOneThrough($chunk, $metaData, $relation, $shaped, $keyListSize);
+                } elseif ($attribute instanceof MorphOne) {
+                    $this->eagerLoadMorphOne($chunk, $metaData, $relation, $shaped);
+                } elseif ($attribute instanceof MorphMany) {
+                    $this->eagerLoadMorphMany($chunk, $metaData, $relation, $shaped);
+                } elseif ($attribute instanceof MorphToMany) {
+                    $this->eagerLoadMorphToMany($chunk, $metaData, $relation, $shaped, $keyListSize);
+                } else {
+                    // @codeCoverageIgnoreStart
+                    throw ModelException::fromEagerLoadingNotYetSupported(
+                        attributeClass: $attribute::class,
+                    );
+                    // @codeCoverageIgnoreEnd
+                }
             }
 
             if (\sizeof($node->children) > 0) {
@@ -1099,7 +1112,7 @@ class Hydrator implements HydratorInterface
                         continue; // @codeCoverageIgnore
                     }
 
-                    $this->eagerLoadTree($group, $node->children);
+                    $this->eagerLoadTree($group, $node->children, $keyListSize);
                 }
             }
         }
@@ -1621,12 +1634,14 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
+     * @param positive-int $keyListSize
      */
     private function eagerLoadBelongsToMany(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
+        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var BelongsToMany $attribute */
         $attribute = $relation->attribute;
@@ -1749,10 +1764,10 @@ class Hydrator implements HydratorInterface
                 }
             }
 
-            if (\sizeof($targetTuplesByHash) > 0) {
+            foreach (\array_chunk($targetTuplesByHash, $keyListSize, true) as $targetTuplesChunk) {
                 $targetQuery = $manager->connection->select($targetTable);
 
-                $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesByHash);
+                $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesChunk);
                 $this->applyConstraintToBatch($targetQuery, $shaped);
                 $manager->applyFilters($targetQuery, $targetMetaData);
 
@@ -1876,12 +1891,14 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
+     * @param positive-int $keyListSize
      */
     private function eagerLoadHasManyThrough(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
+        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var HasManyThrough $attribute */
         $attribute = $relation->attribute;
@@ -1911,6 +1928,7 @@ class Hydrator implements HydratorInterface
             sourcePropertyNames: $sourcePropertyNames,
             throughTable: $throughTable,
             shaped: $shaped,
+            keyListSize: $keyListSize,
         );
 
         foreach ($parents as $parent) {
@@ -1993,6 +2011,7 @@ class Hydrator implements HydratorInterface
      * @param array{non-empty-list<string>, non-empty-list<string>, non-empty-list<string>, non-empty-list<string>} $columns
      * @param array<string, string> $sourcePropertyNames
      * @param Relation<object>|null $shaped
+     * @param positive-int $keyListSize
      * @return array{array<string, list<string>>, array<string, list<object>>}
      */
     private function fetchThroughBatch(
@@ -2003,6 +2022,7 @@ class Hydrator implements HydratorInterface
         array $sourcePropertyNames,
         string $throughTable,
         ?Relation $shaped,
+        int $keyListSize,
     ): array {
         [$localKeyColumns, $firstKeyColumns, $secondLocalKeyColumns, $secondKeyColumns] = $columns;
 
@@ -2072,20 +2092,23 @@ class Hydrator implements HydratorInterface
         }
 
         $targetPropertyNames = $this->propertyNamesForColumns($targetMetaData, $secondKeyColumns, $relation->property);
-        $targetQuery = $manager->connection->select($targetMetaData->table);
 
-        $this->applyCompositeTuplesFilter($targetQuery, $secondLocalKeyColumns, $secondKeyColumns, $targetTuples);
-        $this->applyConstraintToBatch($targetQuery, $shaped);
-        $manager->applyFilters($targetQuery, $targetMetaData);
+        foreach (\array_chunk($targetTuples, $keyListSize, true) as $targetTuplesChunk) {
+            $targetQuery = $manager->connection->select($targetMetaData->table);
 
-        foreach ($targetQuery->fetchAll($relatedClass, $manager->hydrator) as $targetRow) {
-            $targetTuple = $this->readTupleFromModelByColumnMap($targetRow, $targetPropertyNames, $secondLocalKeyColumns, $secondKeyColumns);
+            $this->applyCompositeTuplesFilter($targetQuery, $secondLocalKeyColumns, $secondKeyColumns, $targetTuplesChunk);
+            $this->applyConstraintToBatch($targetQuery, $shaped);
+            $manager->applyFilters($targetQuery, $targetMetaData);
 
-            if ($targetTuple === null) {
-                continue; // @codeCoverageIgnore
+            foreach ($targetQuery->fetchAll($relatedClass, $manager->hydrator) as $targetRow) {
+                $targetTuple = $this->readTupleFromModelByColumnMap($targetRow, $targetPropertyNames, $secondLocalKeyColumns, $secondKeyColumns);
+
+                if ($targetTuple === null) {
+                    continue; // @codeCoverageIgnore
+                }
+
+                $targetsByHash[RelationKeyTupleHasher::hash(\array_values($targetTuple))][] = $targetRow;
             }
-
-            $targetsByHash[RelationKeyTupleHasher::hash(\array_values($targetTuple))][] = $targetRow;
         }
 
         return [
@@ -2303,12 +2326,14 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
+     * @param positive-int $keyListSize
      */
     private function eagerLoadHasOneThrough(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
+        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var HasOneThrough $attribute */
         $attribute = $relation->attribute;
@@ -2323,6 +2348,7 @@ class Hydrator implements HydratorInterface
             sourcePropertyNames: $sourcePropertyNames,
             throughTable: $this->modelsManager->metaData->getModel($attribute->through)->table,
             shaped: $shaped,
+            keyListSize: $keyListSize,
         );
 
         foreach ($parents as $parent) {
@@ -2615,12 +2641,14 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
+     * @param positive-int $keyListSize
      */
     private function eagerLoadMorphToMany(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
+        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var MorphToMany $attribute */
         $attribute = $relation->attribute;
@@ -2750,10 +2778,10 @@ class Hydrator implements HydratorInterface
                 }
             }
 
-            if (\sizeof($targetTuplesByHash) > 0) {
+            foreach (\array_chunk($targetTuplesByHash, $keyListSize, true) as $targetTuplesChunk) {
                 $targetQuery = $manager->connection->select($targetTable);
 
-                $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesByHash);
+                $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesChunk);
                 $this->applyConstraintToBatch($targetQuery, $shaped);
                 $manager->applyFilters($targetQuery, $targetMetaData);
 

@@ -34,6 +34,7 @@ use Tuxxedo\Validator\ValidationException;
 interface ModelsManagerInterface
 {
     final public const int DEFAULT_EAGER_CHUNK_SIZE = 100;
+    final public const int DEFAULT_EAGER_KEY_LIST_SIZE = 1000;
 
     public ConnectionInterface $connection {
         get;
@@ -221,6 +222,7 @@ interface ModelsManagerInterface
         bool $includeDeleted = false,
         ?array $with = null,
         int $chunkSize = self::DEFAULT_EAGER_CHUNK_SIZE,
+        int $keyListSize = self::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): \Generator;
 
     /**

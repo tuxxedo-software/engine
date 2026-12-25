@@ -1579,4 +1579,15 @@ class ModelException extends Exception
             ),
         );
     }
+
+    public static function fromInvalidKeyListSize(
+        int $keyListSize,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Eager loading key list size must be at least 1, got %d',
+                $keyListSize,
+            ),
+        );
+    }
 }

@@ -17,6 +17,7 @@ use Tuxxedo\Container\DefaultImplementation;
 use Tuxxedo\Container\Lifecycle;
 use Tuxxedo\Database\Hydrator\HydratorInterface as DatabaseHydratorInterface;
 use Tuxxedo\Model\ModelException;
+use Tuxxedo\Model\ModelsManagerInterface;
 use Tuxxedo\Model\Relation;
 
 #[DefaultImplementation(class: Hydrator::class, lifecycle: Lifecycle::SINGLETON)]
@@ -31,5 +32,6 @@ interface HydratorInterface extends DatabaseHydratorInterface
     public function eagerLoad(
         array $parents,
         array $with,
+        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void;
 }

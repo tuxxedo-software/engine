@@ -170,6 +170,7 @@ class StubModelsManager implements ModelsManagerInterface
         bool $includeDeleted = false,
         ?array $with = null,
         int $chunkSize = self::DEFAULT_EAGER_CHUNK_SIZE,
+        int $keyListSize = self::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): \Generator {
         throw new \LogicException('Not implemented in stub');
     }

@@ -2619,10 +2619,17 @@ class ModelsManager implements ModelsManagerInterface
         bool $includeDeleted = false,
         ?array $with = null,
         int $chunkSize = self::DEFAULT_EAGER_CHUNK_SIZE,
+        int $keyListSize = self::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): \Generator {
         if ($chunkSize < 1) {
             throw ModelException::fromInvalidChunkSize(
                 chunkSize: $chunkSize,
+            );
+        }
+
+        if ($keyListSize < 1) {
+            throw ModelException::fromInvalidKeyListSize(
+                keyListSize: $keyListSize,
             );
         }
 
@@ -2659,6 +2666,7 @@ class ModelsManager implements ModelsManagerInterface
             $this->hydrator->eagerLoad(
                 parents: $buffer,
                 with: $effectiveWith,
+                keyListSize: $keyListSize,
             );
 
             foreach ($buffer as $item) {
@@ -2672,6 +2680,7 @@ class ModelsManager implements ModelsManagerInterface
             $this->hydrator->eagerLoad(
                 parents: $buffer,
                 with: $effectiveWith,
+                keyListSize: $keyListSize,
             );
 
             foreach ($buffer as $item) {
