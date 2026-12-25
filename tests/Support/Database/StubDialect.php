@@ -23,6 +23,8 @@ use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AlterOperationInterface;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexes;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexesInterface;
 use Tuxxedo\Database\Query\Statement\Window\WindowFunction;
 
 class StubDialect implements DialectInterface
@@ -43,6 +45,18 @@ class StubDialect implements DialectInterface
      * @var list<StatementParserResultInterface>
      */
     public array $alterTableResult = [];
+
+    /**
+     * @var list<StatementParserResultInterface>
+     */
+    public array $createFullTextIndexResult = [];
+
+    public ?TableIndexesInterface $createTableIndexesResult = null;
+
+    /**
+     * @var array{table: string, indexes: list<list<string>>, fullTextIndexes: list<non-empty-list<string>>, ifNotExists: bool}|null
+     */
+    public ?array $createTableIndexesArguments = null;
 
     public ?string $tableExistsTable = null;
 
@@ -207,7 +221,23 @@ class StubDialect implements DialectInterface
         string $name,
         array $columns,
     ): array {
-        return [];
+        return $this->createFullTextIndexResult;
+    }
+
+    public function createTableIndexes(
+        string $table,
+        array $indexes,
+        array $fullTextIndexes,
+        bool $ifNotExists,
+    ): TableIndexesInterface {
+        $this->createTableIndexesArguments = [
+            'table' => $table,
+            'indexes' => $indexes,
+            'fullTextIndexes' => $fullTextIndexes,
+            'ifNotExists' => $ifNotExists,
+        ];
+
+        return $this->createTableIndexesResult ?? new TableIndexes();
     }
 
     public function indexExists(

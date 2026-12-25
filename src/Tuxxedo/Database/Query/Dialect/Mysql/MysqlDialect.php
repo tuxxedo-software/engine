@@ -45,11 +45,17 @@ use Tuxxedo\Database\Query\Statement\Table\Operation\DropPrimaryKey;
 use Tuxxedo\Database\Query\Statement\Table\Operation\DropUnique;
 use Tuxxedo\Database\Query\Statement\Table\Operation\RenameColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\RenameTable;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexes;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexesInterface;
 use Tuxxedo\Database\Query\Statement\Window\WindowFunction;
 use Tuxxedo\Database\SqlException;
 
 class MysqlDialect implements DialectInterface
 {
+    private const string FULL_TEXT_STOPWORDS_OFF = 'SET SESSION innodb_ft_enable_stopword = OFF';
+
+    private const string FULL_TEXT_STOPWORDS_DEFAULT = 'SET SESSION innodb_ft_enable_stopword = DEFAULT';
+
     public private(set) array $quotations = [
         '\'',
         '"',
@@ -308,7 +314,7 @@ class MysqlDialect implements DialectInterface
     ): array {
         return [
             new StatementParserResult(
-                sql: 'SET SESSION innodb_ft_enable_stopword = OFF',
+                sql: self::FULL_TEXT_STOPWORDS_OFF,
             ),
             new StatementParserResult(
                 sql: \sprintf(
@@ -319,9 +325,59 @@ class MysqlDialect implements DialectInterface
                 ),
             ),
             new StatementParserResult(
-                sql: 'SET SESSION innodb_ft_enable_stopword = DEFAULT',
+                sql: self::FULL_TEXT_STOPWORDS_DEFAULT,
             ),
         ];
+    }
+
+    public function createTableIndexes(
+        string $table,
+        array $indexes,
+        array $fullTextIndexes,
+        bool $ifNotExists,
+    ): TableIndexesInterface {
+        $definitions = [];
+
+        foreach ($indexes as $columns) {
+            $definitions[] = \sprintf(
+                'INDEX %s (%s)',
+                $this->identifier(self::defaultIndexName($table, $columns)),
+                $this->joinColumns($columns),
+            );
+        }
+
+        foreach ($fullTextIndexes as $columns) {
+            $definitions[] = \sprintf(
+                'FULLTEXT INDEX %s (%s)',
+                $this->identifier(
+                    FullText::indexName(
+                        table: $table,
+                        columns: $columns,
+                    ),
+                ),
+                $this->joinColumns($columns),
+            );
+        }
+
+        if ($fullTextIndexes === []) {
+            return new TableIndexes(
+                definitions: $definitions,
+            );
+        }
+
+        return new TableIndexes(
+            definitions: $definitions,
+            before: [
+                new StatementParserResult(
+                    sql: self::FULL_TEXT_STOPWORDS_OFF,
+                ),
+            ],
+            after: [
+                new StatementParserResult(
+                    sql: self::FULL_TEXT_STOPWORDS_DEFAULT,
+                ),
+            ],
+        );
     }
 
     public function indexExists(

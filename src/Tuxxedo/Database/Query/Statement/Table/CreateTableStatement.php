@@ -17,7 +17,8 @@ use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Driver\ConnectionInterface;
 use Tuxxedo\Database\Driver\ResultSetInterface;
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
-use Tuxxedo\Database\Query\FullText\FullText;
+use Tuxxedo\Database\Query\Parser\StatementParserResult;
+use Tuxxedo\Database\Query\Parser\StatementParserResultInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\BigIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
@@ -466,6 +467,19 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
     protected function generateSql(
         DialectInterface $dialect,
     ): string {
+        return $this->createTableSql(
+            dialect: $dialect,
+            indexDefinitions: $this->tableIndexes($dialect)->definitions,
+        );
+    }
+
+    /**
+     * @param list<string> $indexDefinitions
+     */
+    private function createTableSql(
+        DialectInterface $dialect,
+        array $indexDefinitions,
+    ): string {
         if (\sizeof($this->columns) === 0) {
             throw SqlException::fromCreateTableWithoutColumns(
                 table: $this->table,
@@ -535,6 +549,10 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
             $definitions[] = $clause;
         }
 
+        foreach ($indexDefinitions as $indexDefinition) {
+            $definitions[] = $indexDefinition;
+        }
+
         return \sprintf(
             'CREATE TABLE %s%s (%s)',
             $this->ifNotExists
@@ -542,6 +560,26 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
                 : '',
             $dialect->identifier($this->table),
             \join(', ', $definitions),
+        );
+    }
+
+    public function compile(
+        ?ConnectionInterface $connection = null,
+    ): StatementParserResultInterface {
+        $resolvedConnection = $connection ?? $this->connection;
+
+        if ($resolvedConnection === null) {
+            throw DatabaseException::fromNoConnectionAvailable();
+        }
+
+        $sqlFragments = [];
+
+        foreach ($this->generateStatements($resolvedConnection->dialect) as $statement) {
+            $sqlFragments[] = $statement->sql;
+        }
+
+        return new StatementParserResult(
+            sql: \join(";\n", $sqlFragments),
         );
     }
 
@@ -554,62 +592,68 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
             throw DatabaseException::fromNoConnectionAvailable(); // @codeCoverageIgnore
         }
 
-        $result = $resolvedConnection->query(
-            sql: $this->generateSql($resolvedConnection->dialect),
-            native: true,
-        );
+        $tableIndexes = $this->tableIndexes($resolvedConnection->dialect);
 
-        foreach ($this->indexes as $indexColumns) {
+        foreach ($tableIndexes->before as $statement) {
             $resolvedConnection->query(
-                sql: $this->generateIndexSql(
-                    dialect: $resolvedConnection->dialect,
-                    columns: $indexColumns,
-                ),
+                sql: $statement->sql,
+                parameters: $statement->parameters,
                 native: true,
             );
         }
 
-        foreach ($this->fullTextIndexes as $fullTextColumns) {
-            $prepared = $resolvedConnection->dialect->createFullTextIndex(
-                table: $this->table,
-                name: FullText::indexName(
-                    table: $this->table,
-                    columns: $fullTextColumns,
-                ),
-                columns: $fullTextColumns,
-            );
+        $result = $resolvedConnection->query(
+            sql: $this->createTableSql(
+                dialect: $resolvedConnection->dialect,
+                indexDefinitions: $tableIndexes->definitions,
+            ),
+            native: true,
+        );
 
-            foreach ($prepared as $statement) {
-                $resolvedConnection->query(
-                    sql: $statement->sql,
-                    native: true,
-                );
-            }
+        foreach ($tableIndexes->after as $statement) {
+            $resolvedConnection->query(
+                sql: $statement->sql,
+                parameters: $statement->parameters,
+                native: true,
+            );
         }
 
         return $result;
     }
 
     /**
-     * @param list<string> $columns
+     * @return non-empty-list<StatementParserResultInterface>
+     *
+     * @throws SqlException
      */
-    private function generateIndexSql(
+    public function generateStatements(
         DialectInterface $dialect,
-        array $columns,
-    ): string {
-        $indexName = $this->table . '_' . \join('_', $columns) . '_idx';
+    ): array {
+        $tableIndexes = $this->tableIndexes($dialect);
 
-        return \sprintf(
-            'CREATE INDEX %s ON %s (%s)',
-            $dialect->identifier($indexName),
-            $dialect->identifier($this->table),
-            \join(
-                ', ',
-                \array_map(
-                    static fn (string $c): string => $dialect->identifier($c),
-                    $columns,
+        return [
+            ...$tableIndexes->before,
+            new StatementParserResult(
+                sql: $this->createTableSql(
+                    dialect: $dialect,
+                    indexDefinitions: $tableIndexes->definitions,
                 ),
             ),
+            ...$tableIndexes->after,
+        ];
+    }
+
+    /**
+     * @throws SqlException
+     */
+    private function tableIndexes(
+        DialectInterface $dialect,
+    ): TableIndexesInterface {
+        return $dialect->createTableIndexes(
+            table: $this->table,
+            indexes: $this->indexes,
+            fullTextIndexes: $this->fullTextIndexes,
+            ifNotExists: $this->ifNotExists,
         );
     }
 }

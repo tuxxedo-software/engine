@@ -631,4 +631,62 @@ class SqliteDialectTest extends TestCase
             ],
         );
     }
+
+    public function testCreateTableIndexesHonoursIfNotExists(): void
+    {
+        $dialect = new SqliteDialect();
+
+        self::assertSame(
+            [
+                'CREATE INDEX IF NOT EXISTS "widgets_name_status_idx" ON "widgets" ("name", "status")',
+            ],
+            self::sqlOf(
+                $dialect->createTableIndexes(
+                    table: 'widgets',
+                    indexes: [
+                        [
+                            'name',
+                            'status',
+                        ],
+                    ],
+                    fullTextIndexes: [],
+                    ifNotExists: true,
+                )->after,
+            ),
+        );
+
+        self::assertSame(
+            [
+                'CREATE INDEX "widgets_name_idx" ON "widgets" ("name")',
+            ],
+            self::sqlOf(
+                $dialect->createTableIndexes(
+                    table: 'widgets',
+                    indexes: [
+                        [
+                            'name',
+                        ],
+                    ],
+                    fullTextIndexes: [],
+                    ifNotExists: false,
+                )->after,
+            ),
+        );
+    }
+
+    public function testCreateTableIndexesRejectsFullText(): void
+    {
+        $this->expectException(SqlException::class);
+
+        (new SqliteDialect())->createTableIndexes(
+            table: 'widgets',
+            indexes: [],
+            fullTextIndexes: [
+                [
+                    'body',
+                ],
+            ],
+            ifNotExists: false,
+        );
+    }
 }

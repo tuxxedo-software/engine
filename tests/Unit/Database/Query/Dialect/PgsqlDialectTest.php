@@ -1062,4 +1062,70 @@ class PgsqlDialectTest extends TestCase
             ],
         );
     }
+
+    public function testCreateTableIndexesHonoursIfNotExists(): void
+    {
+        $indexes = (new PgsqlDialect())->createTableIndexes(
+            table: 'widgets',
+            indexes: [
+                [
+                    'name',
+                ],
+            ],
+            fullTextIndexes: [
+                [
+                    'body',
+                ],
+            ],
+            ifNotExists: true,
+        );
+
+        self::assertSame(
+            [],
+            $indexes->definitions,
+        );
+
+        self::assertSame(
+            [],
+            $indexes->before,
+        );
+
+        $statements = self::sqlOf($indexes->after);
+
+        self::assertCount(
+            2,
+            $statements,
+        );
+
+        self::assertSame(
+            'CREATE INDEX IF NOT EXISTS "widgets_name_idx" ON "widgets" ("name")',
+            $statements[0],
+        );
+
+        self::assertStringStartsWith(
+            'CREATE INDEX IF NOT EXISTS "widgets_body_ft" ON "widgets" USING GIN (',
+            $statements[1],
+        );
+    }
+
+    public function testCreateTableIndexesWithoutIfNotExists(): void
+    {
+        $indexes = (new PgsqlDialect())->createTableIndexes(
+            table: 'widgets',
+            indexes: [
+                [
+                    'name',
+                ],
+            ],
+            fullTextIndexes: [],
+            ifNotExists: false,
+        );
+
+        self::assertSame(
+            [
+                'CREATE INDEX "widgets_name_idx" ON "widgets" ("name")',
+            ],
+            self::sqlOf($indexes->after),
+        );
+    }
 }

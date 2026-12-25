@@ -49,6 +49,8 @@ use Tuxxedo\Database\Query\Statement\Table\Operation\DropPrimaryKey;
 use Tuxxedo\Database\Query\Statement\Table\Operation\DropUnique;
 use Tuxxedo\Database\Query\Statement\Table\Operation\RenameColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\RenameTable;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexes;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexesInterface;
 use Tuxxedo\Database\Query\Statement\Window\WindowFunction;
 use Tuxxedo\Database\SqlException;
 
@@ -350,20 +352,79 @@ class PgsqlDialect implements DialectInterface
         array $columns,
     ): array {
         return [
-            new StatementParserResult(
+            $this->fullTextIndexStatement(
+                table: $table,
+                name: $name,
+                columns: $columns,
+                ifNotExists: false,
+            ),
+        ];
+    }
+
+    public function createTableIndexes(
+        string $table,
+        array $indexes,
+        array $fullTextIndexes,
+        bool $ifNotExists,
+    ): TableIndexesInterface {
+        $after = [];
+
+        foreach ($indexes as $columns) {
+            $after[] = new StatementParserResult(
                 sql: \sprintf(
-                    'CREATE INDEX %s ON %s USING GIN (%s)',
-                    $this->identifier($name),
+                    'CREATE INDEX %s%s ON %s (%s)',
+                    $ifNotExists
+                        ? 'IF NOT EXISTS '
+                        : '',
+                    $this->identifier(self::defaultIndexName($table, $columns)),
                     $this->identifier($table),
-                    $this->fullTextVector(
-                        \array_map(
-                            fn (string $column): string => $this->identifier($column),
-                            $columns,
-                        ),
+                    $this->joinColumns($columns),
+                ),
+            );
+        }
+
+        foreach ($fullTextIndexes as $columns) {
+            $after[] = $this->fullTextIndexStatement(
+                table: $table,
+                name: FullText::indexName(
+                    table: $table,
+                    columns: $columns,
+                ),
+                columns: $columns,
+                ifNotExists: $ifNotExists,
+            );
+        }
+
+        return new TableIndexes(
+            after: $after,
+        );
+    }
+
+    /**
+     * @param non-empty-list<string> $columns
+     */
+    private function fullTextIndexStatement(
+        string $table,
+        string $name,
+        array $columns,
+        bool $ifNotExists,
+    ): StatementParserResultInterface {
+        return new StatementParserResult(
+            sql: \sprintf(
+                'CREATE INDEX %s%s ON %s USING GIN (%s)',
+                $ifNotExists
+                    ? 'IF NOT EXISTS '
+                    : '',
+                $this->identifier($name),
+                $this->identifier($table),
+                $this->fullTextVector(
+                    \array_map(
+                        fn (string $column): string => $this->identifier($column),
+                        $columns,
                     ),
                 ),
             ),
-        ];
+        );
     }
 
     public function indexExists(

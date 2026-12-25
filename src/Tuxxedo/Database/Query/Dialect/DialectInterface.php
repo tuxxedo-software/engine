@@ -20,6 +20,7 @@ use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AlterOperationInterface;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexesInterface;
 use Tuxxedo\Database\Query\Statement\Window\WindowFunction;
 use Tuxxedo\Database\SqlException;
 
@@ -163,6 +164,19 @@ interface DialectInterface
         string $name,
         array $columns,
     ): array;
+
+    /**
+     * @param list<list<string>> $indexes
+     * @param list<non-empty-list<string>> $fullTextIndexes
+     *
+     * @throws SqlException
+     */
+    public function createTableIndexes(
+        string $table,
+        array $indexes,
+        array $fullTextIndexes,
+        bool $ifNotExists,
+    ): TableIndexesInterface;
 
     public function indexExists(
         string $table,

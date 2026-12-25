@@ -133,6 +133,30 @@ abstract class AbstractCreateTableIntegrationTestCase extends AbstractModelInteg
         self::assertSame('active', $row['status']);
     }
 
+    public function testCompiledCreateTableIncludesTheModelIndexesAndRunsAsCompiled(): void
+    {
+        $sql = $this->modelsManager->createTable(ClassLevelIndex::class)->compile()->sql;
+
+        self::assertStringContainsString('class_level_index_status_idx', $sql);
+        self::assertStringContainsString('class_level_index_status_created_at_idx', $sql);
+
+        foreach (\explode(";\n", $sql) as $statement) {
+            $this->connection->query(
+                sql: $statement,
+                native: true,
+            );
+        }
+
+        $this->connection->insert(
+            table: 'class_level_index',
+        )
+            ->set(column: 'status', value: 'active')
+            ->set(column: 'created_at', value: '2026-07-13 00:00:00')
+            ->execute();
+
+        self::assertSame(1, $this->connection->count('class_level_index')->count());
+    }
+
     public function testCreateTableSkipsIdentifierUniqueWhenColumnIsAlreadyUnique(): void
     {
         $this->modelsManager

@@ -98,6 +98,53 @@ abstract class AbstractFullTextBuilderIntegrationTestCase extends AbstractBuilde
             );
     }
 
+    public function testCreateTableIfNotExistsWithAFullTextIndexCanRunTwice(): void
+    {
+        for ($run = 0; $run < 2; $run++) {
+            $table = $this->connection->createTable(
+                table: 'notes',
+            );
+
+            $table->ifNotExists();
+
+            $table->integer(
+                name: 'id',
+                primaryKey: true,
+            );
+
+            $table->text(
+                name: 'body',
+            );
+
+            $table->index('id');
+            $table->fullTextIndex('body');
+
+            $table->execute();
+        }
+
+        $this->connection->insert(
+            table: 'notes',
+        )
+            ->set(column: 'id', value: 1)
+            ->set(column: 'body', value: FullText::normalize('Ice Mint'))
+            ->execute();
+
+        self::assertSame(
+            1,
+            $this->connection->select(
+                table: 'notes',
+            )
+                ->whereFullText(
+                    columns: [
+                        'body',
+                    ],
+                    search: 'mint',
+                )
+                ->execute()
+                ->count(),
+        );
+    }
+
     public function testWhereFullTextMatchesWithoutAccentsOrCase(): void
     {
         $this->createArticles();

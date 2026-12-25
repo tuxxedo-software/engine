@@ -878,4 +878,69 @@ class MysqlDialectTest extends TestCase
             ],
         );
     }
+
+    public function testCreateTableIndexesPutsTheKeysInsideTheCreateTable(): void
+    {
+        $indexes = (new MysqlDialect())->createTableIndexes(
+            table: 'widgets',
+            indexes: [
+                [
+                    'name',
+                ],
+            ],
+            fullTextIndexes: [
+                [
+                    'name',
+                    'body',
+                ],
+            ],
+            ifNotExists: true,
+        );
+
+        self::assertSame(
+            [
+                'INDEX `widgets_name_idx` (`name`)',
+                'FULLTEXT INDEX `widgets_name_body_ft` (`name`, `body`)',
+            ],
+            $indexes->definitions,
+        );
+
+        self::assertSame(
+            [
+                'SET SESSION innodb_ft_enable_stopword = OFF',
+            ],
+            self::sqlOf($indexes->before),
+        );
+
+        self::assertSame(
+            [
+                'SET SESSION innodb_ft_enable_stopword = DEFAULT',
+            ],
+            self::sqlOf($indexes->after),
+        );
+    }
+
+    public function testCreateTableIndexesWithoutFullTextNeedsNoSessionStatements(): void
+    {
+        $indexes = (new MysqlDialect())->createTableIndexes(
+            table: 'widgets',
+            indexes: [
+                [
+                    'name',
+                ],
+            ],
+            fullTextIndexes: [],
+            ifNotExists: false,
+        );
+
+        self::assertSame(
+            [],
+            $indexes->before,
+        );
+
+        self::assertSame(
+            [],
+            $indexes->after,
+        );
+    }
 }

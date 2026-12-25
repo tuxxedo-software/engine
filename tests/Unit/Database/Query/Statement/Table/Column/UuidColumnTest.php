@@ -25,6 +25,8 @@ use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexes;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexesInterface;
 use Tuxxedo\Database\Query\Statement\Window\WindowFunction;
 
 class UuidColumnTest extends TestCase
@@ -190,6 +192,15 @@ class UuidColumnTest extends TestCase
                 array $columns,
             ): array {
                 return [];
+            }
+
+            public function createTableIndexes(
+                string $table,
+                array $indexes,
+                array $fullTextIndexes,
+                bool $ifNotExists,
+            ): TableIndexesInterface {
+                return new TableIndexes();
             }
 
             public function indexExists(

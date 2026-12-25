@@ -31,6 +31,8 @@ use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\DropColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\RenameColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\RenameTable;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexes;
+use Tuxxedo\Database\Query\Statement\Table\TableIndexesInterface;
 use Tuxxedo\Database\Query\Statement\Window\WindowFunction;
 use Tuxxedo\Database\SqlException;
 
@@ -232,6 +234,45 @@ class SqliteDialect implements DialectInterface
     ): array {
         throw SqlException::fromFullTextUnsupported(
             dialect: self::class,
+        );
+    }
+
+    public function createTableIndexes(
+        string $table,
+        array $indexes,
+        array $fullTextIndexes,
+        bool $ifNotExists,
+    ): TableIndexesInterface {
+        if ($fullTextIndexes !== []) {
+            throw SqlException::fromFullTextUnsupported(
+                dialect: self::class,
+            );
+        }
+
+        $after = [];
+
+        foreach ($indexes as $columns) {
+            $after[] = new StatementParserResult(
+                sql: \sprintf(
+                    'CREATE INDEX %s%s ON %s (%s)',
+                    $ifNotExists
+                        ? 'IF NOT EXISTS '
+                        : '',
+                    $this->identifier($table . '_' . \join('_', $columns) . '_idx'),
+                    $this->identifier($table),
+                    \join(
+                        ', ',
+                        \array_map(
+                            fn (string $column): string => $this->identifier($column),
+                            $columns,
+                        ),
+                    ),
+                ),
+            );
+        }
+
+        return new TableIndexes(
+            after: $after,
         );
     }
 

@@ -1519,6 +1519,50 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
         );
     }
 
+    public function testCreateTableIfNotExistsWithAnIndexCanRunTwice(): void
+    {
+        for ($run = 0; $run < 2; $run++) {
+            $table = $this->connection->createTable(
+                table: 'widgets',
+            );
+
+            $table->ifNotExists();
+
+            $table->integer(
+                name: 'id',
+                primaryKey: true,
+                autoIncrement: true,
+            );
+
+            $table->varchar(
+                name: 'label',
+                length: 32,
+            );
+
+            $table->index('label');
+
+            $table->execute();
+        }
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'label',
+                value: 'alpha',
+            )
+            ->execute();
+
+        self::assertSame(
+            1,
+            $this->connection->select(
+                table: 'widgets',
+            )
+                ->execute()
+                ->count(),
+        );
+    }
+
     public function testCreateTableWithMultiColumnIndexCreatesLookupIndex(): void
     {
         $table = $this->connection->createTable(
