@@ -46,5 +46,6 @@ interface LocalTimeInterface extends Iso8601Interface, FormattableInterface
     public function onDate(
         LocalDateInterface $date,
         TimeZoneInterface $timeZone,
+        TimeDisambiguation $disambiguation = TimeDisambiguation::COMPATIBLE,
     ): InstantInterface;
 }

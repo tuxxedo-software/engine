@@ -25,6 +25,7 @@ use Tuxxedo\Temporal\DurationInterface;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\InstantInterface;
 use Tuxxedo\Temporal\LocalDate;
+use Tuxxedo\Temporal\LocalDateTime;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\Period;
 use Tuxxedo\Temporal\PeriodInterface;
@@ -55,6 +56,51 @@ class TemporalConverterTest extends TestCase
 
         self::assertInstanceOf(LocalDate::class, $date);
         self::assertSame('2026-11-08', $date->toIso8601());
+    }
+
+    public function testDecodeLocalDateTime(): void
+    {
+        $iso = new TemporalConverter()->decode('2026-11-08T10:00:00.5', self::context(LocalDateTime::class));
+        $formatted = new TemporalConverter('d/m/Y H:i:s.u')->decode('08/11/2026 10:00:00.250000', self::context(LocalDateTime::class));
+
+        self::assertInstanceOf(LocalDateTime::class, $iso);
+        self::assertInstanceOf(LocalDateTime::class, $formatted);
+        self::assertSame('2026-11-08T10:00:00.500000000', $iso->toIso8601());
+        self::assertSame('2026-11-08T10:00:00.250000000', $formatted->toIso8601());
+        self::assertSame('2026-11-08T10:00:00.500000000', new TemporalConverter()->encode($iso, self::context(LocalDateTime::class)));
+    }
+
+    public function testDecodeLocalDateTimeRejectsAnOffset(): void
+    {
+        $this->expectException(SerializerException::class);
+
+        new TemporalConverter()->decode('2026-11-08T10:00:00Z', self::context(LocalDateTime::class));
+    }
+
+    public function testTimeZoneAppliesToInputWithoutAZone(): void
+    {
+        $converter = new TemporalConverter(
+            timeZone: TimeZone::parse('Europe/Copenhagen'),
+        );
+
+        $instant = $converter->decode('2026-07-16T12:00:00', self::context(Instant::class));
+        $explicit = $converter->decode('2026-07-16T12:00:00Z', self::context(Instant::class));
+        $formatted = new TemporalConverter(
+            format: 'd/m/Y H:i',
+            timeZone: TimeZone::parse('Europe/Copenhagen'),
+        )->decode('16/07/2026 12:00', self::context(Instant::class));
+
+        $period = $converter->decode('2026-07-16T12:00:00/2026-07-16T13:00:00', self::context(PeriodInterface::class));
+
+        self::assertInstanceOf(InstantInterface::class, $instant);
+        self::assertInstanceOf(InstantInterface::class, $explicit);
+        self::assertInstanceOf(InstantInterface::class, $formatted);
+        self::assertInstanceOf(PeriodInterface::class, $period);
+        self::assertTrue($instant->equals(Instant::parse('2026-07-16T10:00:00Z')));
+        self::assertTrue($explicit->equals(Instant::parse('2026-07-16T12:00:00Z')));
+        self::assertTrue($formatted->equals(Instant::parse('2026-07-16T10:00:00Z')));
+        self::assertTrue($period->start->equals(Instant::parse('2026-07-16T10:00:00Z')));
+        self::assertTrue($period->end->equals(Instant::parse('2026-07-16T11:00:00Z')));
     }
 
     public function testDecodeRejectsNonStrings(): void

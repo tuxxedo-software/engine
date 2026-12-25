@@ -17,9 +17,13 @@ use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\InstantInterface;
 use Tuxxedo\Temporal\LocalDate;
 use Tuxxedo\Temporal\LocalDateInterface;
+use Tuxxedo\Temporal\LocalDateTime;
+use Tuxxedo\Temporal\LocalDateTimeInterface;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\LocalTimeInterface;
 use Tuxxedo\Temporal\TemporalException;
+use Tuxxedo\Temporal\TimeZone;
+use Tuxxedo\Temporal\TimeZoneInterface;
 
 class XlsxDates
 {
@@ -43,6 +47,7 @@ class XlsxDates
     public static function toSerial(
         string $value,
         string $typeName,
+        TimeZoneInterface $timeZone,
     ): ?array {
         try {
             if (\is_a($typeName, LocalDateInterface::class, true)) {
@@ -65,11 +70,22 @@ class XlsxDates
                 ];
             }
 
-            if (\is_a($typeName, InstantInterface::class, true)) {
-                $instant = Instant::parse($value);
+            if (\is_a($typeName, LocalDateTimeInterface::class, true)) {
+                $dateTime = LocalDateTime::parse($value);
+                $wallClock = $dateTime->atZone(TimeZone::utc());
 
                 return self::dateSerial(
-                    seconds: $instant->toUnixTimestamp() + (int) $instant->dateTime->format('u') / 1_000_000,
+                    seconds: $wallClock->toUnixTimestamp() + $dateTime->time->nanosecond / 1_000_000_000,
+                    style: self::STYLE_DATE_TIME,
+                );
+            }
+
+            if (\is_a($typeName, InstantInterface::class, true)) {
+                $instant = Instant::parse($value);
+                $offset = $timeZone->dateTimeZone->getOffset($instant->dateTime);
+
+                return self::dateSerial(
+                    seconds: $instant->toUnixTimestamp() + $offset + (int) $instant->dateTime->format('u') / 1_000_000,
                     style: self::STYLE_DATE_TIME,
                 );
             }
@@ -130,7 +146,7 @@ class XlsxDates
             return \gmdate('Y-m-d', $seconds);
         }
 
-        return \gmdate('Y-m-d\TH:i:s', $seconds) . self::fraction($fraction) . 'Z';
+        return \gmdate('Y-m-d\TH:i:s', $seconds) . self::fraction($fraction);
     }
 
     public static function kind(

@@ -25,6 +25,7 @@ use Tuxxedo\Intl\TranslationException;
 use Tuxxedo\Intl\Translator;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\LocalDate;
+use Tuxxedo\Temporal\LocalDateTime;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\View\Lumi\Library\Standard\IntlLibrary;
 use Tuxxedo\View\Lumi\Runtime\Introspector\CallableDiscoverer;
@@ -215,6 +216,21 @@ class IntlLibraryTest extends TestCase
         );
 
         self::assertSame('15.10.26 14:30', $library->localeDateShort($context, Instant::parse('2026-10-15T12:30:00Z'), 'cs-CZ'));
+    }
+
+    public function testLocaleDateFormatsALocalDateTimeAsItsWallClock(): void
+    {
+        $library = $this->makeLibrary(
+            catalogues: [],
+        );
+
+        $context = new StubRuntimeContext(
+            directives: [
+                'tuxxedo.timezone' => 'Europe/Copenhagen',
+            ],
+        );
+
+        self::assertSame('15.10.26 12:30', $library->localeDateShort($context, LocalDateTime::of(year: 2026, month: 10, day: 15, hour: 12, minute: 30), 'cs-CZ'));
     }
 
     public function testNullLocaleDirectiveFallsBackToTheTranslatorLocale(): void

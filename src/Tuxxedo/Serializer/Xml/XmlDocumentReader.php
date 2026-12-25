@@ -13,13 +13,11 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Serializer\Xml;
 
+use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Serializer\MetaData\PropertyMetaData;
 use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\SerializerInputException;
-use Tuxxedo\Temporal\InstantInterface;
-use Tuxxedo\Temporal\LocalDateInterface;
-use Tuxxedo\Temporal\LocalTimeInterface;
 
 class XmlDocumentReader
 {
@@ -235,9 +233,7 @@ class XmlDocumentReader
             $type === null ||
             !\class_exists($type) ||
             \is_a($type, \UnitEnum::class, true) ||
-            \is_a($type, InstantInterface::class, true) ||
-            \is_a($type, LocalDateInterface::class, true) ||
-            \is_a($type, LocalTimeInterface::class, true)
+            TemporalConverter::supports($type)
         ) {
             return $node->text;
         }

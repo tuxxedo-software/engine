@@ -24,6 +24,8 @@ use Tuxxedo\Temporal\InstantInterface;
 use Tuxxedo\Temporal\Iso8601Interface;
 use Tuxxedo\Temporal\LocalDate;
 use Tuxxedo\Temporal\LocalDateInterface;
+use Tuxxedo\Temporal\LocalDateTime;
+use Tuxxedo\Temporal\LocalDateTimeInterface;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\LocalTimeInterface;
 use Tuxxedo\Temporal\Period;
@@ -35,9 +37,12 @@ use Tuxxedo\Temporal\TimeZoneInterface;
 
 class TemporalConverter implements ValueConverterInterface
 {
+    private const int NANOS_PER_MICROSECOND = 1_000;
+
     public function __construct(
         public readonly ?string $format = null,
         public readonly bool $lossless = false,
+        public readonly ?TimeZoneInterface $timeZone = null,
     ) {
     }
 
@@ -72,7 +77,25 @@ class TemporalConverter implements ValueConverterInterface
             }
 
             if (\is_a($type, PeriodInterface::class, true)) {
-                return self::parsePeriod($value);
+                return $this->parsePeriod($value);
+            }
+
+            if (\is_a($type, LocalDateTimeInterface::class, true)) {
+                if ($this->format === null) {
+                    return LocalDateTime::parse($value);
+                }
+
+                $dateTime = $this->parseFormatted($value);
+
+                return LocalDateTime::of(
+                    year: (int) $dateTime->format('Y'),
+                    month: (int) $dateTime->format('n'),
+                    day: (int) $dateTime->format('j'),
+                    hour: (int) $dateTime->format('G'),
+                    minute: (int) $dateTime->format('i'),
+                    second: (int) $dateTime->format('s'),
+                    nanosecond: (int) $dateTime->format('u') * self::NANOS_PER_MICROSECOND,
+                );
             }
 
             if (\is_a($type, LocalDateInterface::class, true)) {
@@ -104,7 +127,10 @@ class TemporalConverter implements ValueConverterInterface
             }
 
             if ($this->format === null) {
-                return Instant::parse($value);
+                return Instant::parse(
+                    input: $value,
+                    default: $this->timeZone,
+                );
             }
 
             return Instant::fromDateTime($this->parseFormatted($value));
@@ -157,7 +183,7 @@ class TemporalConverter implements ValueConverterInterface
      * @throws TemporalException
      * @throws SerializerException
      */
-    private static function parsePeriod(
+    private function parsePeriod(
         string $value,
     ): PeriodInterface {
         $parts = \preg_split('#/(?![^\[\]]*\])#', $value);
@@ -167,8 +193,14 @@ class TemporalConverter implements ValueConverterInterface
         }
 
         return Period::of(
-            start: Instant::parse($parts[0]),
-            end: Instant::parse($parts[1]),
+            start: Instant::parse(
+                input: $parts[0],
+                default: $this->timeZone,
+            ),
+            end: Instant::parse(
+                input: $parts[1],
+                default: $this->timeZone,
+            ),
         );
     }
 
@@ -178,7 +210,7 @@ class TemporalConverter implements ValueConverterInterface
     private function parseFormatted(
         string $value,
     ): \DateTimeImmutable {
-        $dateTime = \DateTimeImmutable::createFromFormat('!' . $this->format, $value);
+        $dateTime = \DateTimeImmutable::createFromFormat('!' . $this->format, $value, $this->timeZone?->dateTimeZone);
 
         if ($dateTime === false) {
             throw SerializerException::fromInvalidValue(

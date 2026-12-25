@@ -145,33 +145,14 @@ class LocalTime implements LocalTimeInterface
     public function onDate(
         LocalDateInterface $date,
         TimeZoneInterface $timeZone,
+        TimeDisambiguation $disambiguation = TimeDisambiguation::COMPATIBLE,
     ): InstantInterface {
-        $microseconds = \intdiv($this->nanosecond, self::NANOS_PER_MICROSECOND);
-        $dateTime = \DateTimeImmutable::createFromFormat(
-            format: 'Y-m-d H:i:s.u',
-            datetime: \sprintf(
-                '%s %02d:%02d:%02d.%06d',
-                $date->toIso8601(),
-                $this->hour,
-                $this->minute,
-                $this->second,
-                $microseconds,
-            ),
-            timezone: $timeZone->dateTimeZone,
-        );
-
-        if ($dateTime === false) {
-            throw TemporalException::fromInvalidLocalTimeComponents( // @codeCoverageIgnore
-                hour: $this->hour,                                    // @codeCoverageIgnore
-                minute: $this->minute,                                // @codeCoverageIgnore
-                second: $this->second,                                // @codeCoverageIgnore
-                nanosecondFraction: $this->nanosecond,                // @codeCoverageIgnore
-            );                                                        // @codeCoverageIgnore
-        }
-
-        return Instant::fromDateTime(
-            dateTime: $dateTime,
-            nanosecondFraction: $this->nanosecond % self::NANOS_PER_MICROSECOND,
+        return LocalDateTime::fromDateAndTime(
+            date: $date,
+            time: $this,
+        )->atZone(
+            timeZone: $timeZone,
+            disambiguation: $disambiguation,
         );
     }
 

@@ -18,6 +18,7 @@ use Tuxxedo\Serializer\MetaData\MetaDataReaderInterface;
 use Tuxxedo\Serializer\Xlsx\XlsxReader;
 use Tuxxedo\Serializer\Xlsx\XlsxWriter;
 use Tuxxedo\Serializer\Xlsx\ZipReader;
+use Tuxxedo\Temporal\TimeZone;
 use Tuxxedo\Validator\ValidatorInterface;
 
 class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterface
@@ -42,6 +43,10 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
             throw SerializerException::fromXlsxSheetName($sheetName);
         }
 
+        $temporalConverter ??= new TemporalConverter(
+            timeZone: TimeZone::utc(),
+        );
+
         parent::__construct(
             validator: $validator,
             skipUnknownKeys: $skipUnknownKeys,
@@ -51,7 +56,10 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         );
 
         $this->tabular = new TabularMapper($this->metaData);
-        $this->writer = new XlsxWriter($sheetName);
+        $this->writer = new XlsxWriter(
+            sheetName: $sheetName,
+            timeZone: $temporalConverter->timeZone ?? TimeZone::fromDateTimeZone(new \DateTimeZone(\date_default_timezone_get())),
+        );
     }
 
     /**

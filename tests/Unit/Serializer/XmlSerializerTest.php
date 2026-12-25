@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Unit\Serializer;
 
 use Fixture\Http\Request\Context\BodyContextFixture;
+use Fixture\Serializer\Appointment;
 use Fixture\Serializer\Contact;
 use Fixture\Serializer\Plain;
 use Fixture\Serializer\Status;
@@ -28,6 +29,8 @@ use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\SerializerInputException;
 use Tuxxedo\Serializer\SerializerManager;
 use Tuxxedo\Serializer\XmlSerializer;
+use Tuxxedo\Temporal\Instant;
+use Tuxxedo\Temporal\LocalDateTime;
 use Tuxxedo\Validator\ValidationException;
 use Tuxxedo\Validator\Validator;
 
@@ -383,6 +386,28 @@ class XmlSerializerTest extends TestCase
 
         self::assertInstanceOf(XmlSerializer::class, $xml);
         self::assertSame("\t", $xml->indent);
+    }
+
+    public function testLocalDateTimeRoundTripsAsText(): void
+    {
+        $appointment = new Appointment(
+            label: 'Dentist',
+            startsAt: LocalDateTime::of(
+                year: 2026,
+                month: 10,
+                day: 25,
+                hour: 2,
+                minute: 30,
+                nanosecond: 5,
+            ),
+            bookedAt: Instant::parse('2026-07-16T10:00:00Z'),
+        );
+
+        $serializer = $this->serializer();
+        $xml = $serializer->encode($appointment);
+
+        self::assertStringContainsString('<startsAt>2026-10-25T02:30:00.000000005</startsAt>', $xml);
+        self::assertEquals($appointment, $serializer->decode($xml, Appointment::class));
     }
 
     private function serializer(

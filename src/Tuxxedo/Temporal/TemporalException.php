@@ -162,6 +162,43 @@ class TemporalException extends Exception
         );
     }
 
+    public static function fromMalformedLocalDateTime(
+        string $input,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Cannot parse "%s" as a LocalDateTime',
+                $input,
+            ),
+        );
+    }
+
+    public static function fromAmbiguousLocalDateTime(
+        string $localDateTime,
+        string $timeZone,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'LocalDateTime "%s" is ambiguous in time zone "%s": it falls in a daylight saving overlap',
+                $localDateTime,
+                $timeZone,
+            ),
+        );
+    }
+
+    public static function fromNonexistentLocalDateTime(
+        string $localDateTime,
+        string $timeZone,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'LocalDateTime "%s" does not exist in time zone "%s": it falls in a daylight saving gap',
+                $localDateTime,
+                $timeZone,
+            ),
+        );
+    }
+
     public static function fromInvalidLocalDateComponents(
         int $year,
         int $month,

@@ -41,6 +41,7 @@ interface LocalDateInterface extends Iso8601Interface, FormattableInterface
 
     public function atStartOfDay(
         TimeZoneInterface $timeZone,
+        TimeDisambiguation $disambiguation = TimeDisambiguation::COMPATIBLE,
     ): InstantInterface;
 
     public function plusDays(

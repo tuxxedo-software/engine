@@ -16,6 +16,10 @@ namespace Unit\Validator\Rule\DateTime;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Support\Validator\RuleTestingTrait;
+use Tuxxedo\Temporal\Instant;
+use Tuxxedo\Temporal\LocalDate;
+use Tuxxedo\Temporal\LocalDateTime;
+use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Validator\CommonViolationCode;
 use Tuxxedo\Validator\Rule\DateTime\DateTimeRule;
 use Tuxxedo\Validator\Rule\DateTime\DateTimeViolationCode;
@@ -70,6 +74,30 @@ class DateTimeRuleTest extends TestCase
         yield 'datetime instance accepted' => [
             new \DateTimeImmutable(),
             null,
+            null,
+        ];
+
+        yield 'instant accepted' => [
+            Instant::parse('2026-08-16T10:30:00Z'),
+            'Y-m-d H:i:s',
+            null,
+        ];
+
+        yield 'local date accepted' => [
+            LocalDate::of(year: 2026, month: 8, day: 16),
+            'Y-m-d',
+            null,
+        ];
+
+        yield 'local time accepted' => [
+            LocalTime::of(hour: 10, minute: 30),
+            'H:i:s',
+            null,
+        ];
+
+        yield 'local date-time accepted' => [
+            LocalDateTime::of(year: 2026, month: 8, day: 16, hour: 10, minute: 30),
+            'Y-m-d H:i:s',
             null,
         ];
 

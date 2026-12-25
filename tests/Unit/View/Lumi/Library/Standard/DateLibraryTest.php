@@ -34,6 +34,8 @@ use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\InstantInterface;
 use Tuxxedo\Temporal\LocalDate;
 use Tuxxedo\Temporal\LocalDateInterface;
+use Tuxxedo\Temporal\LocalDateTime;
+use Tuxxedo\Temporal\LocalDateTimeInterface;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\LocalTimeInterface;
 use Tuxxedo\Temporal\SystemClock;
@@ -415,7 +417,7 @@ class DateLibraryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string, string}>
+     * @return iterable<string, array{InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string, string}>
      */
     public static function isoInputs(): iterable
     {
@@ -432,6 +434,11 @@ class DateLibraryTest extends TestCase
         yield 'LocalTimeInterface' => [
             LocalTime::of(hour: 9, minute: 30, second: 15),
             '09:30:15',
+        ];
+
+        yield 'LocalDateTimeInterface' => [
+            LocalDateTime::of(year: 2026, month: 7, day: 16, hour: 9, minute: 30),
+            '2026-07-16T09:30:00',
         ];
 
         yield 'DateTimeImmutable' => [
@@ -457,7 +464,7 @@ class DateLibraryTest extends TestCase
 
     #[DataProvider('isoInputs')]
     public function testDateIsoProducesIsoAcrossInputTypes(
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         string $expected,
     ): void {
         self::assertSame($expected, $this->libraryAt('2026-07-16T12:00:00Z')->dateIso($value));
@@ -488,6 +495,21 @@ class DateLibraryTest extends TestCase
         self::assertSame('2026-07-16', $library->dateShort(new StubRuntimeContext(), LocalDate::of(2026, 7, 16)));
         self::assertSame('2:30 PM', $library->dateLong(new StubRuntimeContext(), LocalTime::of(14, 30)));
         self::assertSame('14:30', $library->dateShort(new StubRuntimeContext(), LocalTime::of(14, 30)));
+    }
+
+    public function testLocalDateTimeIsFormattedAsItsWallClockWhateverTheTimeZoneDirective(): void
+    {
+        $context = new StubRuntimeContext(
+            directives: [
+                'tuxxedo.timezone' => 'Europe/Copenhagen',
+            ],
+        );
+
+        $library = $this->libraryAt('2026-07-16T12:00:00Z');
+        $dateTime = LocalDateTime::of(year: 2026, month: 7, day: 16, hour: 14, minute: 30);
+
+        self::assertSame('2026-07-16 14:30', $library->date($context, 'Y-m-d H:i', $dateTime));
+        self::assertSame('2026-07-16 14:30', $library->dateShort($context, $dateTime));
     }
 
     public function testDateShortFormatsInstantWithShortPreset(): void

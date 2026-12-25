@@ -97,13 +97,15 @@ class LocalDate implements LocalDateInterface
 
     public function atStartOfDay(
         TimeZoneInterface $timeZone,
+        TimeDisambiguation $disambiguation = TimeDisambiguation::COMPATIBLE,
     ): InstantInterface {
-        $dateTime = new \DateTimeImmutable(
-            datetime: $this->toIso8601() . 'T00:00:00',
-            timezone: $timeZone->dateTimeZone,
+        return LocalDateTime::fromDateAndTime(
+            date: $this,
+            time: LocalTime::midnight(),
+        )->atZone(
+            timeZone: $timeZone,
+            disambiguation: $disambiguation,
         );
-
-        return Instant::fromDateTime(dateTime: $dateTime);
     }
 
     public function format(

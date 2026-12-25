@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Unit\Serializer;
 
 use Fixture\Serializer\Address;
+use Fixture\Serializer\Appointment;
 use Fixture\Serializer\Contact;
 use Fixture\Serializer\Delivery;
 use Fixture\Serializer\EmptyObject;
@@ -21,6 +22,7 @@ use Fixture\Serializer\Parcel;
 use Fixture\Serializer\Status;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Container\Container;
+use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\SerializerInputException;
 use Tuxxedo\Serializer\SerializerManager;
@@ -29,7 +31,9 @@ use Tuxxedo\Serializer\XlsxErrorCells;
 use Tuxxedo\Serializer\XlsxSerializer;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\LocalDate;
+use Tuxxedo\Temporal\LocalDateTime;
 use Tuxxedo\Temporal\LocalTime;
+use Tuxxedo\Temporal\TimeZone;
 use Tuxxedo\Validator\Validator;
 
 class XlsxSerializerTest extends TestCase
@@ -281,6 +285,41 @@ class XlsxSerializerTest extends TestCase
         $serializer = $this->serializer();
 
         self::assertEquals($deliveries, $serializer->decode($serializer->encode($deliveries), Delivery::class));
+    }
+
+    public function testLocalDateTimeAndInstantRoundTripInTheConfiguredTimeZone(): void
+    {
+        $appointments = [
+            new Appointment(
+                label: 'Dentist',
+                startsAt: LocalDateTime::of(
+                    year: 2026,
+                    month: 10,
+                    day: 25,
+                    hour: 2,
+                    minute: 30,
+                ),
+                bookedAt: Instant::parse('2026-07-16T10:00:00Z'),
+            ),
+        ];
+
+        $copenhagen = new XlsxSerializer(
+            validator: new Validator(new Container()),
+            temporalConverter: new TemporalConverter(
+                timeZone: TimeZone::parse('Europe/Copenhagen'),
+            ),
+        );
+
+        $xlsx = $copenhagen->encode($appointments);
+
+        self::assertEquals($appointments, $copenhagen->decode($xlsx, Appointment::class));
+
+        $readAsUtc = $this->serializer()->decode($xlsx, Appointment::class);
+
+        self::assertCount(1, $readAsUtc);
+        self::assertInstanceOf(Appointment::class, $readAsUtc[0]);
+        self::assertTrue($readAsUtc[0]->startsAt->equals($appointments[0]->startsAt));
+        self::assertTrue($readAsUtc[0]->bookedAt->equals(Instant::parse('2026-07-16T12:00:00Z')));
     }
 
     public function testEmptyWorkbookRoundTripsToNothing(): void

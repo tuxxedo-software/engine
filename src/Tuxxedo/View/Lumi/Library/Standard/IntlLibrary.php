@@ -34,6 +34,7 @@ use Tuxxedo\Intl\Transliterator;
 use Tuxxedo\Intl\TransliteratorInterface;
 use Tuxxedo\Temporal\InstantInterface;
 use Tuxxedo\Temporal\LocalDateInterface;
+use Tuxxedo\Temporal\LocalDateTimeInterface;
 use Tuxxedo\Temporal\LocalTimeInterface;
 use Tuxxedo\Temporal\TemporalCoercion;
 use Tuxxedo\Temporal\TemporalException;
@@ -303,7 +304,7 @@ class IntlLibrary
     public function localeDateFull(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         ?string $locale = null,
     ): string {
         return $this->formatDate(
@@ -326,7 +327,7 @@ class IntlLibrary
     public function localeDateLong(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         ?string $locale = null,
     ): string {
         return $this->formatDate(
@@ -349,7 +350,7 @@ class IntlLibrary
     public function localeDateMedium(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         ?string $locale = null,
     ): string {
         return $this->formatDate(
@@ -372,7 +373,7 @@ class IntlLibrary
     public function localeDateShort(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         ?string $locale = null,
     ): string {
         return $this->formatDate(
@@ -536,7 +537,7 @@ class IntlLibrary
      * @throws TranslationException
      */
     private function formatDate(
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         LocaleInterface $locale,
         ?TimeZoneInterface $timeZone,
         DateStyle $dateStyle,

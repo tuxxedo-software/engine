@@ -38,11 +38,15 @@ class TemporalCoercion
     }
 
     public static function toDateTime(
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         ?TimeZoneInterface $timeZone = null,
     ): \DateTimeImmutable {
         if ($value instanceof LocalDateInterface) {
             return $value->atStartOfDay(TimeZone::utc())->toDateTime();
+        }
+
+        if ($value instanceof LocalDateTimeInterface) {
+            return $value->atZone(TimeZone::utc())->toDateTime();
         }
 
         if ($value instanceof LocalTimeInterface) {
@@ -63,12 +67,13 @@ class TemporalCoercion
     }
 
     public static function format(
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         string $pattern,
         ?TimeZoneInterface $timeZone = null,
     ): string {
         if (
             $value instanceof LocalDateInterface ||
+            $value instanceof LocalDateTimeInterface ||
             $value instanceof LocalTimeInterface
         ) {
             return $value->format($pattern);

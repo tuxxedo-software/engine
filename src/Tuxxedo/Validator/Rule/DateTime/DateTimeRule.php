@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Validator\Rule\DateTime;
 
 use Tuxxedo\Container\ContainerInterface;
-use Tuxxedo\Temporal\InstantInterface;
+use Tuxxedo\Temporal\FormattableInterface;
 use Tuxxedo\Validator\CommonViolationCode;
 use Tuxxedo\Validator\RuleInterface;
 use Tuxxedo\Validator\ValidationContextInterface;
@@ -43,7 +43,7 @@ class DateTimeRule implements RuleInterface
             return null;
         }
 
-        if ($value instanceof InstantInterface) {
+        if ($value instanceof FormattableInterface) {
             return null;
         }
 

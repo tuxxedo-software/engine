@@ -15,6 +15,7 @@ namespace Tuxxedo\Serializer\Xlsx;
 
 use Tuxxedo\Serializer\MetaData\PropertyMetaData;
 use Tuxxedo\Serializer\SerializerException;
+use Tuxxedo\Temporal\TimeZoneInterface;
 
 class XlsxWriter
 {
@@ -64,6 +65,7 @@ class XlsxWriter
 
     public function __construct(
         private readonly string $sheetName,
+        private readonly TimeZoneInterface $timeZone,
     ) {
     }
 
@@ -215,7 +217,7 @@ class XlsxWriter
             throw SerializerException::fromInvalidValue('a scalar XLSX cell'); // @codeCoverageIgnore
         }
 
-        $date = $property->converter === null && $property->typeName !== null ? XlsxDates::toSerial($value, $property->typeName) : null;
+        $date = $property->converter === null && $property->typeName !== null ? XlsxDates::toSerial($value, $property->typeName, $this->timeZone) : null;
 
         if ($date !== null) {
             return '<c r="' . $reference . '" s="' . $date[1] . '"><v>' . $date[0] . '</v></c>';

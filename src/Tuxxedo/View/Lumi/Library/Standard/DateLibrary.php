@@ -21,7 +21,9 @@ use Tuxxedo\Temporal\DurationInterface;
 use Tuxxedo\Temporal\HumanizedStyle;
 use Tuxxedo\Temporal\Humanizer\HumanizerInterface;
 use Tuxxedo\Temporal\InstantInterface;
+use Tuxxedo\Temporal\Iso8601Interface;
 use Tuxxedo\Temporal\LocalDateInterface;
+use Tuxxedo\Temporal\LocalDateTimeInterface;
 use Tuxxedo\Temporal\LocalTimeInterface;
 use Tuxxedo\Temporal\TemporalCoercion;
 use Tuxxedo\Temporal\TemporalException;
@@ -50,7 +52,7 @@ class DateLibrary
         #[Context]
         RuntimeContextInterface $context,
         string $format,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string|null $value = null,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string|null $value = null,
     ): string {
         return TemporalCoercion::format(
             value: $value ?? $this->clock->now(),
@@ -157,13 +159,9 @@ class DateLibrary
 
     #[LumiFilter('date_iso')]
     public function dateIso(
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
     ): string {
-        if (
-            $value instanceof InstantInterface ||
-            $value instanceof LocalDateInterface ||
-            $value instanceof LocalTimeInterface
-        ) {
+        if ($value instanceof Iso8601Interface) {
             return $value->toIso8601();
         }
 
@@ -174,7 +172,7 @@ class DateLibrary
     public function dateFull(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
     ): string {
         return self::formatPreset(
             context: $context,
@@ -188,7 +186,7 @@ class DateLibrary
     public function dateLong(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
     ): string {
         return self::formatPreset(
             context: $context,
@@ -202,7 +200,7 @@ class DateLibrary
     public function dateMedium(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
     ): string {
         return self::formatPreset(
             context: $context,
@@ -216,7 +214,7 @@ class DateLibrary
     public function dateShort(
         #[Context]
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
     ): string {
         return self::formatPreset(
             context: $context,
@@ -320,7 +318,7 @@ class DateLibrary
      */
     private static function formatPreset(
         RuntimeContextInterface $context,
-        InstantInterface|LocalDateInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
+        InstantInterface|LocalDateInterface|LocalDateTimeInterface|LocalTimeInterface|\DateTimeInterface|int|string $value,
         string $datePattern,
         string $timePattern,
     ): string {

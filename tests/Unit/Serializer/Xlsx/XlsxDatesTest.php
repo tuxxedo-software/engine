@@ -18,7 +18,9 @@ use PHPUnit\Framework\TestCase;
 use Tuxxedo\Serializer\Xlsx\XlsxDates;
 use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\LocalDate;
+use Tuxxedo\Temporal\LocalDateTime;
 use Tuxxedo\Temporal\LocalTime;
+use Tuxxedo\Temporal\TimeZone;
 
 class XlsxDatesTest extends TestCase
 {
@@ -88,6 +90,21 @@ class XlsxDatesTest extends TestCase
         ];
 
         yield [
+            '2026-12-22T12:00:00.500',
+            LocalDateTime::class,
+            [
+                (string) ((Instant::parse('2026-12-22T12:00:00Z')->toUnixTimestamp() + 0.5) / 86_400 + 25_569),
+                XlsxDates::STYLE_DATE_TIME,
+            ],
+        ];
+
+        yield [
+            '2026-12-22T12:00:00Z',
+            LocalDateTime::class,
+            null,
+        ];
+
+        yield [
             'not a date',
             LocalDate::class,
             null,
@@ -110,7 +127,18 @@ class XlsxDatesTest extends TestCase
         string $typeName,
         ?array $expected,
     ): void {
-        self::assertSame($expected, XlsxDates::toSerial($value, $typeName));
+        self::assertSame($expected, XlsxDates::toSerial($value, $typeName, TimeZone::utc()));
+    }
+
+    public function testToSerialWritesAnInstantAsItsWallClockInTheTimeZone(): void
+    {
+        self::assertSame(
+            [
+                '46378.5',
+                XlsxDates::STYLE_DATE_TIME,
+            ],
+            XlsxDates::toSerial('2026-12-22T11:00:00Z', Instant::class, TimeZone::parse('Europe/Copenhagen')),
+        );
     }
 
     /**
@@ -143,14 +171,14 @@ class XlsxDatesTest extends TestCase
             46378.5,
             XlsxDates::KIND_DATE_TIME,
             false,
-            '2026-12-22T12:00:00Z',
+            '2026-12-22T12:00:00',
         ];
 
         yield [
             46378.5 + 0.25 / 86_400,
             XlsxDates::KIND_DATE_TIME,
             false,
-            '2026-12-22T12:00:00.250Z',
+            '2026-12-22T12:00:00.250',
         ];
 
         yield [
