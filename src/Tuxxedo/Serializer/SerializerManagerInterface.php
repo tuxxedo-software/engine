@@ -68,5 +68,7 @@ interface SerializerManagerInterface
         string $sheetName = 'Sheet1',
         bool $skipEmptyCells = false,
         XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
+        bool $boldHeader = true,
+        bool $freezeHeader = true,
     ): XlsxSerializerInterface;
 }

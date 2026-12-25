@@ -18,6 +18,7 @@ use Fixture\Serializer\Appointment;
 use Fixture\Serializer\Contact;
 use Fixture\Serializer\Delivery;
 use Fixture\Serializer\EmptyObject;
+use Fixture\Serializer\Invoice;
 use Fixture\Serializer\Parcel;
 use Fixture\Serializer\Status;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,7 @@ use Tuxxedo\Serializer\SerializerInputException;
 use Tuxxedo\Serializer\SerializerManager;
 use Tuxxedo\Serializer\TabularColumn;
 use Tuxxedo\Serializer\Xlsx\ZipReader;
+use Tuxxedo\Serializer\Xlsx\ZipWriter;
 use Tuxxedo\Serializer\XlsxErrorCells;
 use Tuxxedo\Serializer\XlsxSerializer;
 use Tuxxedo\Temporal\Instant;
@@ -46,12 +48,16 @@ class XlsxSerializerTest extends TestCase
         string $sheetName = 'Sheet1',
         bool $skipEmptyCells = false,
         XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
+        bool $boldHeader = true,
+        bool $freezeHeader = true,
     ): XlsxSerializer {
         return new XlsxSerializer(
             validator: new Validator(new Container()),
             sheetName: $sheetName,
             skipEmptyCells: $skipEmptyCells,
             errorCells: $errorCells,
+            boldHeader: $boldHeader,
+            freezeHeader: $freezeHeader,
         );
     }
 
@@ -141,12 +147,138 @@ class XlsxSerializerTest extends TestCase
             . '</row>'
             . '</sheetData></worksheet>',
             self::part(
-                xlsx: $this->serializer()->encode(
+                xlsx: $this->serializer(
+                    boldHeader: false,
+                    freezeHeader: false,
+                )->encode(
                     [
                         self::delivery(),
                     ],
                 ),
                 name: 'xl/worksheets/sheet1.xml',
+            ),
+        );
+    }
+
+    public function testEncodeBoldsAndFreezesTheHeaderRowByDefault(): void
+    {
+        $xlsx = $this->serializer()->encode(
+            values: [
+                new Invoice(
+                    id: 1,
+                    total: '9.95',
+                ),
+            ],
+        );
+
+        self::assertStringContainsString(
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+            . '<sheetData><row r="1">'
+            . '<c r="A1" s="4" t="inlineStr"><is><t xml:space="preserve">id</t></is></c>'
+            . '<c r="B1" s="4" t="inlineStr"><is><t xml:space="preserve">total</t></is></c>'
+            . '</row>',
+            self::part(
+                xlsx: $xlsx,
+                name: 'xl/worksheets/sheet1.xml',
+            ),
+        );
+
+        self::assertStringContainsString(
+            '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
+            self::part(
+                xlsx: $xlsx,
+                name: 'xl/styles.xml',
+            ),
+        );
+    }
+
+    public function testEncodeWritesXlsxNumberStringsAsNumberCellsAndReadsThemBack(): void
+    {
+        $serializer = $this->serializer();
+        $invoices = [
+            new Invoice(
+                id: 1,
+                total: '-1234.50',
+            ),
+            new Invoice(
+                id: 2,
+                total: '12345678901234567890.123456789',
+            ),
+        ];
+
+        $xlsx = $serializer->encode($invoices);
+
+        self::assertStringContainsString(
+            '<c r="B2"><v>-1234.50</v></c>',
+            self::part(
+                xlsx: $xlsx,
+                name: 'xl/worksheets/sheet1.xml',
+            ),
+        );
+
+        self::assertEquals(
+            $invoices,
+            $serializer->decode(
+                xlsx: $xlsx,
+                className: Invoice::class,
+            ),
+        );
+    }
+
+    public function testEncodeRejectsXlsxNumberStringsThatAreNotDecimals(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Unable to write "1e5" as an XLSX number cell: expected a decimal number');
+
+        $this->serializer()->encode(
+            values: [
+                new Invoice(
+                    id: 1,
+                    total: '1e5',
+                ),
+            ],
+        );
+    }
+
+    public function testDecodeLeavesOutPhoneticRuns(): void
+    {
+        $sheet = '<row r="1">'
+            . self::text('A1', 'id')
+            . self::text('B1', 'label')
+            . self::text('C1', 'note')
+            . '</row>'
+            . '<row r="2">'
+            . '<c r="A2"><v>1</v></c>'
+            . '<c r="B2" t="s"><v>0</v></c>'
+            . '<c r="C2" t="inlineStr"><is><r><t>東</t></r><rPh sb="0" eb="1"><t>トウ</t></rPh><r><t>京</t></r></is></c>'
+            . '</row>'
+            . '<row r="3">'
+            . '<c r="A3"><v>2</v></c>'
+            . '<c r="B3" t="s"><v>1</v></c>'
+            . '</row>';
+
+        $sharedStrings = '<si><r><t>東</t></r><r><t>京</t></r><rPh sb="0" eb="1"><t>トウ</t></rPh><rPh sb="1" eb="2"><t>キョウ</t></rPh><phoneticPr fontId="1"/></si>'
+            . '<si><r><t>pla</t></r><r><t>in</t></r></si>';
+
+        self::assertEquals(
+            [
+                new Parcel(
+                    id: 1,
+                    label: '東京',
+                    note: '東京',
+                ),
+                new Parcel(
+                    id: 2,
+                    label: 'plain',
+                ),
+            ],
+            $this->serializer()->decode(
+                xlsx: self::workbook(
+                    sheet: $sheet,
+                    sharedStrings: $sharedStrings,
+                ),
+                className: Parcel::class,
             ),
         );
     }
@@ -902,6 +1034,50 @@ class XlsxSerializerTest extends TestCase
         ];
     }
 
+    private static function workbook(
+        string $sheet,
+        string $sharedStrings,
+    ): string {
+        $namespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        $relationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        $parts = [
+            '_rels/.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="' . $relationships . '/officeDocument" Target="xl/workbook.xml"/>'
+                . '</Relationships>',
+            'xl/workbook.xml' => '<workbook xmlns="' . $namespace . '" xmlns:r="' . $relationships . '">'
+                . '<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets>'
+                . '</workbook>',
+            'xl/_rels/workbook.xml.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="' . $relationships . '/worksheet" Target="worksheets/sheet1.xml"/>'
+                . '<Relationship Id="rId2" Type="' . $relationships . '/sharedStrings" Target="sharedStrings.xml"/>'
+                . '</Relationships>',
+            'xl/worksheets/sheet1.xml' => '<worksheet xmlns="' . $namespace . '"><sheetData>' . $sheet . '</sheetData></worksheet>',
+            'xl/sharedStrings.xml' => '<sst xmlns="' . $namespace . '">' . $sharedStrings . '</sst>',
+        ];
+
+        $zip = new ZipWriter();
+        $bytes = '';
+
+        foreach ($parts as $name => $xml) {
+            $chunks = $zip->entry(
+                name: $name,
+                chunks: [
+                    $xml,
+                ],
+            );
+
+            foreach ($chunks as $chunk) {
+                $bytes .= $chunk;
+            }
+        }
+
+        foreach ($zip->finish() as $chunk) {
+            $bytes .= $chunk;
+        }
+
+        return $bytes;
+    }
+
     /**
      * @return resource
      */
@@ -923,11 +1099,15 @@ class XlsxSerializerTest extends TestCase
             sheetName: 'Report',
             skipEmptyCells: true,
             errorCells: XlsxErrorCells::EMPTY,
+            boldHeader: false,
+            freezeHeader: false,
         );
 
         self::assertInstanceOf(XlsxSerializer::class, $xlsx);
         self::assertSame('Report', $xlsx->sheetName);
         self::assertTrue($xlsx->skipEmptyCells);
         self::assertSame(XlsxErrorCells::EMPTY, $xlsx->errorCells);
+        self::assertFalse($xlsx->boldHeader);
+        self::assertFalse($xlsx->freezeHeader);
     }
 }

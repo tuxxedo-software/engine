@@ -36,6 +36,8 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         public readonly string $sheetName = 'Sheet1',
         public readonly bool $skipEmptyCells = false,
         public readonly XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
+        public readonly bool $boldHeader = true,
+        public readonly bool $freezeHeader = true,
         ?MetaDataReaderInterface $metaData = null,
         ?TemporalConverter $temporalConverter = null,
     ) {
@@ -59,6 +61,8 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         $this->writer = new XlsxWriter(
             sheetName: $sheetName,
             timeZone: $temporalConverter->timeZone ?? TimeZone::fromDateTimeZone(new \DateTimeZone(\date_default_timezone_get())),
+            boldHeader: $boldHeader,
+            freezeHeader: $freezeHeader,
         );
     }
 

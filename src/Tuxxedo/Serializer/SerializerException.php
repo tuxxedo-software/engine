@@ -276,6 +276,17 @@ class SerializerException extends Exception
         );
     }
 
+    public static function fromXlsxNumber(
+        string $value,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Unable to write "%s" as an XLSX number cell: expected a decimal number',
+                $value,
+            ),
+        );
+    }
+
     public static function fromXlsxMixedClasses(
         string $expected,
         string $actual,

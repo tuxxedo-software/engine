@@ -154,8 +154,14 @@ class XlsxReader
         $column = 0;
         $cells = [];
         $cell = null;
+        $phoneticDepth = null;
 
         foreach (self::read($reader) as $element) {
+            if ($phoneticDepth !== null && $element->depth > $phoneticDepth) {
+                continue;
+            }
+
+            $phoneticDepth = null;
             $name = $element->localName;
 
             if ($name === 'row') {
@@ -210,8 +216,30 @@ class XlsxReader
                 continue;
             }
 
-            if ($cell !== null && ($name === 'v' || $name === 'is')) {
+            if ($cell === null) {
+                continue;
+            }
+
+            if ($name === 'v') {
                 $cell['value'] = $element->readString();
+
+                continue;
+            }
+
+            if ($name === 'is') {
+                $cell['value'] = '';
+
+                continue;
+            }
+
+            if ($name === 'rPh') {
+                $phoneticDepth = $element->depth;
+
+                continue;
+            }
+
+            if ($name === 't' && $cell['value'] !== null) {
+                $cell['value'] .= $element->readString();
             }
         }
 
@@ -317,11 +345,40 @@ class XlsxReader
         string $path,
     ): array {
         $strings = [];
+        $string = null;
+        $phoneticDepth = null;
 
         foreach (self::elements($this->zip->contents($path)) as $element) {
-            if ($element->localName === 'si') {
-                $strings[] = self::unescape($element->readString());
+            if ($phoneticDepth !== null && $element->depth > $phoneticDepth) {
+                continue;
             }
+
+            $phoneticDepth = null;
+            $name = $element->localName;
+
+            if ($name === 'si') {
+                if ($string !== null) {
+                    $strings[] = self::unescape($string);
+                }
+
+                $string = '';
+
+                continue;
+            }
+
+            if ($name === 'rPh') {
+                $phoneticDepth = $element->depth;
+
+                continue;
+            }
+
+            if ($name === 't' && $string !== null) {
+                $string .= $element->readString();
+            }
+        }
+
+        if ($string !== null) {
+            $strings[] = self::unescape($string);
         }
 
         return $strings;

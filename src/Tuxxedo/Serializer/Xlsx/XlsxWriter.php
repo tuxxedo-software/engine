@@ -50,22 +50,29 @@ class XlsxWriter
         . '<numFmt numFmtId="165" formatCode="hh:mm:ss"/>'
         . '<numFmt numFmtId="166" formatCode="yyyy-mm-dd hh:mm:ss"/>'
         . '</numFmts>'
-        . '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>'
+        . '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
         . '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
         . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
         . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        . '<cellXfs count="4">'
+        . '<cellXfs count="5">'
         . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
         . '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
         . '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
         . '<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+        . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
         . '</cellXfs>'
         . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
         . '</styleSheet>';
 
+    private const int BOLD_STYLE = 4;
+
+    private const string FROZEN_HEADER = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+
     public function __construct(
         private readonly string $sheetName,
         private readonly TimeZoneInterface $timeZone,
+        private readonly bool $boldHeader,
+        private readonly bool $freezeHeader,
     ) {
     }
 
@@ -133,7 +140,7 @@ class XlsxWriter
     private function sheet(
         iterable $rows,
     ): \Generator {
-        yield self::XML_DECLARATION . '<worksheet xmlns="' . self::MAIN_NAMESPACE . '"><sheetData>';
+        yield self::XML_DECLARATION . '<worksheet xmlns="' . self::MAIN_NAMESPACE . '">' . ($this->freezeHeader ? self::FROZEN_HEADER : '') . '<sheetData>';
 
         foreach ($rows as $row) {
             yield $row;
@@ -154,6 +161,9 @@ class XlsxWriter
             $xml .= self::text(
                 reference: self::column($index + 1) . '1',
                 value: $column,
+                style: $this->boldHeader
+                    ? self::BOLD_STYLE
+                    : null,
             );
         }
 
@@ -217,6 +227,14 @@ class XlsxWriter
             throw SerializerException::fromInvalidValue('a scalar XLSX cell'); // @codeCoverageIgnore
         }
 
+        if ($property->xlsxNumber) {
+            if (\preg_match('/\A-?[0-9]+(?:\.[0-9]+)?\z/', $value) !== 1) {
+                throw SerializerException::fromXlsxNumber($value);
+            }
+
+            return '<c r="' . $reference . '"><v>' . $value . '</v></c>';
+        }
+
         $date = $property->converter === null && $property->typeName !== null ? XlsxDates::toSerial($value, $property->typeName, $this->timeZone) : null;
 
         if ($date !== null) {
@@ -232,8 +250,9 @@ class XlsxWriter
     private static function text(
         string $reference,
         string $value,
+        ?int $style = null,
     ): string {
-        return '<c r="' . $reference . '" t="inlineStr"><is><t xml:space="preserve">' . self::escape($value) . '</t></is></c>';
+        return '<c r="' . $reference . '"' . ($style !== null ? ' s="' . $style . '"' : '') . ' t="inlineStr"><is><t xml:space="preserve">' . self::escape($value) . '</t></is></c>';
     }
 
     private static function escape(

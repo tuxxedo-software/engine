@@ -30,6 +30,14 @@ interface XlsxSerializerInterface
         get;
     }
 
+    public bool $boldHeader {
+        get;
+    }
+
+    public bool $freezeHeader {
+        get;
+    }
+
     /**
      * @template TClassName of object
      * @param class-string<TClassName> $className

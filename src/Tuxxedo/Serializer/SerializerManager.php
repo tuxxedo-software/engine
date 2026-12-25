@@ -97,6 +97,8 @@ class SerializerManager implements SerializerManagerInterface
         string $sheetName = 'Sheet1',
         bool $skipEmptyCells = false,
         XlsxErrorCells $errorCells = XlsxErrorCells::THROW,
+        bool $boldHeader = true,
+        bool $freezeHeader = true,
     ): XlsxSerializerInterface {
         return new XlsxSerializer(
             validator: $this->validator,
@@ -105,6 +107,8 @@ class SerializerManager implements SerializerManagerInterface
             sheetName: $sheetName,
             skipEmptyCells: $skipEmptyCells,
             errorCells: $errorCells,
+            boldHeader: $boldHeader,
+            freezeHeader: $freezeHeader,
             metaData: $this->metaData,
         );
     }

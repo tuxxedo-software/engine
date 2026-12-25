@@ -34,6 +34,7 @@ class PropertyMetaData
         public readonly bool $xmlText = false,
         public readonly ?string $xmlItem = null,
         public readonly bool $xmlWrapped = true,
+        public readonly bool $xlsxNumber = false,
     ) {
     }
 }

@@ -19,6 +19,7 @@ use Tuxxedo\Serializer\Attribute\Ignore;
 use Tuxxedo\Serializer\Attribute\ListOf;
 use Tuxxedo\Serializer\Attribute\MapOf;
 use Tuxxedo\Serializer\Attribute\Name;
+use Tuxxedo\Serializer\Attribute\XlsxNumber;
 use Tuxxedo\Serializer\Attribute\XmlAttribute;
 use Tuxxedo\Serializer\Attribute\XmlList;
 use Tuxxedo\Serializer\Attribute\XmlRoot;
@@ -230,6 +231,7 @@ class MetaDataReader implements MetaDataReaderInterface
             xmlText: \sizeof($reflector->getAttributes(XmlText::class)) > 0,
             xmlItem: $xmlItem,
             xmlWrapped: $xmlWrapped,
+            xlsxNumber: \sizeof($reflector->getAttributes(XlsxNumber::class)) > 0,
         );
     }
 }
