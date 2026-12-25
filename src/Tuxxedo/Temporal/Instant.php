@@ -215,53 +215,21 @@ class Instant implements InstantInterface
     }
 
     public function toIso8601(
-        TimePrecision $precision = TimePrecision::SECONDS,
+        ?TimePrecision $precision = null,
     ): string {
-        $digits = $precision->digits();
-
-        if ($digits === 0) {
-            return $this->dateTime->format(
-                format: \DateTimeInterface::ATOM,
-            );
-        }
-
-        $microseconds = (int) $this->dateTime->format(
-            format: 'u',
-        );
-
-        $nanoseconds = $microseconds * self::NANOS_PER_MICROSECOND + $this->nanosecondFraction;
-
-        $value = $this->dateTime->format(
+        return $this->dateTime->format(
             format: 'Y-m-d\TH:i:s',
-        );
-
-        $offset = $this->dateTime->format(
+        ) . TimePrecision::fraction(
+            nanoseconds: $this->nanosecondsOfSecond(),
+            precision: $precision,
+        ) . $this->dateTime->format(
             format: 'P',
         );
-
-        return $value . '.' . \substr(\sprintf('%09d', $nanoseconds), 0, $digits) . $offset;
     }
 
     public function toRfc9557(): string
     {
-        $microseconds = (int) $this->dateTime->format(
-            format: 'u',
-        );
-
-        $nanoseconds = $microseconds * self::NANOS_PER_MICROSECOND + $this->nanosecondFraction;
-
-        $value = $this->dateTime->format(
-            format: 'Y-m-d\TH:i:s',
-        );
-
-        if ($nanoseconds !== 0) {
-            $value .= '.' . \rtrim(\sprintf('%09d', $nanoseconds), '0');
-        }
-
-        $value .= $this->dateTime->format(
-            format: 'P',
-        );
-
+        $value = $this->toIso8601();
         $timeZone = $this->dateTime->getTimezone();
 
         if ($timeZone->getLocation() !== false) {
@@ -404,5 +372,14 @@ class Instant implements InstantInterface
         }
 
         return new \DateTimeZone(\sprintf('%s%02d:%02d', $offset[0], $hours, $minutes));
+    }
+
+    private function nanosecondsOfSecond(): int
+    {
+        $microseconds = (int) $this->dateTime->format(
+            format: 'u',
+        );
+
+        return $microseconds * self::NANOS_PER_MICROSECOND + $this->nanosecondFraction;
     }
 }

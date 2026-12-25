@@ -423,17 +423,10 @@ class Duration implements DurationInterface
         if ($seconds > 0 || $this->nanoseconds > 0) {
             $specification .= $seconds;
 
-            if ($this->nanoseconds > 0) {
-                $specification .= '.' . \rtrim(
-                    \sprintf(
-                        '%09d',
-                        $this->nanoseconds,
-                    ),
-                    '0',
-                );
-            }
-
-            $specification .= 'S';
+            $specification .= TimePrecision::fraction(
+                nanoseconds: $this->nanoseconds,
+                precision: null,
+            ) . 'S';
         }
 
         return $this->negative

@@ -367,13 +367,22 @@ class InstantTest extends TestCase
         );
     }
 
-    public function testToIso8601DefaultsToSecondsPrecision(): void
+    public function testToIso8601DefaultsToTheShortestExactFraction(): void
     {
-        $instant = Instant::parse(
-            input: '2026-01-01T12:34:56.123456789+01:00',
+        self::assertSame(
+            '2026-01-01T12:34:56.123456789+01:00',
+            Instant::parse(input: '2026-01-01T12:34:56.123456789+01:00')->toIso8601(),
         );
 
-        self::assertSame('2026-01-01T12:34:56+01:00', $instant->toIso8601());
+        self::assertSame(
+            '2026-01-01T12:34:56.5+01:00',
+            Instant::parse(input: '2026-01-01T12:34:56.500+01:00')->toIso8601(),
+        );
+
+        self::assertSame(
+            '2026-01-01T12:34:56+01:00',
+            Instant::parse(input: '2026-01-01T12:34:56.000+01:00')->toIso8601(),
+        );
     }
 
     public function testToIso8601TruncatesInsteadOfRounding(): void
@@ -391,7 +400,9 @@ class InstantTest extends TestCase
 
         self::assertSame(
             '2026-01-01T12:34:56+00:00',
-            $instant->toIso8601(),
+            $instant->toIso8601(
+                precision: TimePrecision::SECONDS,
+            ),
         );
     }
 
@@ -523,7 +534,7 @@ class InstantTest extends TestCase
         );
     }
 
-    public function testToIso8601OmitsFraction(): void
+    public function testToIso8601WithSecondsPrecisionOmitsFraction(): void
     {
         $instant = Instant::parse(
             input: '2026-12-06T15:00:00.123456789+01:00',
@@ -531,7 +542,9 @@ class InstantTest extends TestCase
 
         self::assertSame(
             '2026-12-06T15:00:00+01:00',
-            $instant->toIso8601(),
+            $instant->toIso8601(
+                precision: TimePrecision::SECONDS,
+            ),
         );
     }
 

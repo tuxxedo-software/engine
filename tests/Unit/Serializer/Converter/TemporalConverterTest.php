@@ -65,9 +65,9 @@ class TemporalConverterTest extends TestCase
 
         self::assertInstanceOf(LocalDateTime::class, $iso);
         self::assertInstanceOf(LocalDateTime::class, $formatted);
-        self::assertSame('2026-11-08T10:00:00.500000000', $iso->toIso8601());
-        self::assertSame('2026-11-08T10:00:00.250000000', $formatted->toIso8601());
-        self::assertSame('2026-11-08T10:00:00.500000000', new TemporalConverter()->encode($iso, self::context(LocalDateTime::class)));
+        self::assertSame('2026-11-08T10:00:00.5', $iso->toIso8601());
+        self::assertSame('2026-11-08T10:00:00.25', $formatted->toIso8601());
+        self::assertSame('2026-11-08T10:00:00.5', new TemporalConverter()->encode($iso, self::context(LocalDateTime::class)));
     }
 
     public function testDecodeLocalDateTimeRejectsAnOffset(): void
@@ -394,7 +394,7 @@ class TemporalConverterTest extends TestCase
     public function testEncodeDefaultKeepsIso8601(): void
     {
         self::assertSame(
-            '2026-12-06T15:00:00+01:00',
+            '2026-12-06T15:00:00.123456789+01:00',
             new TemporalConverter()->encode(
                 Instant::parse('2026-12-06T15:00:00.123456789+01:00[Europe/Copenhagen]'),
                 self::context(InstantInterface::class),

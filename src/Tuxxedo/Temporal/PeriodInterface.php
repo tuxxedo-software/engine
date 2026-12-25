@@ -23,6 +23,10 @@ interface PeriodInterface extends Iso8601Interface, Rfc9557Interface
         get;
     }
 
+    public function toIso8601(
+        ?TimePrecision $precision = null,
+    ): string;
+
     public function contains(
         InstantInterface $instant,
     ): bool;

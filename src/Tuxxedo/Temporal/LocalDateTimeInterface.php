@@ -23,6 +23,10 @@ interface LocalDateTimeInterface extends Iso8601Interface, FormattableInterface
         get;
     }
 
+    public function toIso8601(
+        ?TimePrecision $precision = null,
+    ): string;
+
     public function equals(
         LocalDateTimeInterface $other,
     ): bool;

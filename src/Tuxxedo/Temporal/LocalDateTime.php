@@ -201,9 +201,12 @@ class LocalDateTime implements LocalDateTimeInterface
         return $this->toUtcDateTime()->format($pattern);
     }
 
-    public function toIso8601(): string
-    {
-        return $this->date->toIso8601() . 'T' . $this->time->toIso8601();
+    public function toIso8601(
+        ?TimePrecision $precision = null,
+    ): string {
+        return $this->date->toIso8601() . 'T' . $this->time->toIso8601(
+            precision: $precision,
+        );
     }
 
     public function plusDays(

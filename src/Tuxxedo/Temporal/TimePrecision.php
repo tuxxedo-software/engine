@@ -35,4 +35,23 @@ enum TimePrecision
             self::NANOSECONDS => 9,
         };
     }
+
+    public static function fraction(
+        int $nanoseconds,
+        ?self $precision,
+    ): string {
+        $padded = \sprintf('%09d', $nanoseconds);
+
+        if ($precision === null) {
+            return $nanoseconds === 0
+                ? ''
+                : '.' . \rtrim($padded, '0');
+        }
+
+        $digits = $precision->digits();
+
+        return $digits === 0
+            ? ''
+            : '.' . \substr($padded, 0, $digits);
+    }
 }

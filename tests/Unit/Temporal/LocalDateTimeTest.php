@@ -81,7 +81,7 @@ class LocalDateTimeTest extends TestCase
 
         yield 'fraction' => [
             '2026-07-16T09:30:15.5',
-            '2026-07-16T09:30:15.500000000',
+            '2026-07-16T09:30:15.5',
         ];
 
         yield 'space and lowercase separator' => [

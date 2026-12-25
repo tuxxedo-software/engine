@@ -33,7 +33,7 @@ class LocalDateTimeCoercerTest extends TestCase
     {
         $result = (new LocalDateTimeCoercer(format: 'Y-m-d H:i:s.u'))->hydrate(value: '2026-10-25 02:30:15.123456');
 
-        self::assertSame('2026-10-25T02:30:15.123456000', $result->toIso8601());
+        self::assertSame('2026-10-25T02:30:15.123456', $result->toIso8601());
     }
 
     public function testHydrateWithAnIso8601FormatEnum(): void

@@ -172,23 +172,17 @@ class LocalTime implements LocalTimeInterface
         return $today->format($pattern);
     }
 
-    public function toIso8601(): string
-    {
-        if ($this->nanosecond === 0) {
-            return \sprintf(
-                '%02d:%02d:%02d',
-                $this->hour,
-                $this->minute,
-                $this->second,
-            );
-        }
-
+    public function toIso8601(
+        ?TimePrecision $precision = null,
+    ): string {
         return \sprintf(
-            '%02d:%02d:%02d.%09d',
+            '%02d:%02d:%02d',
             $this->hour,
             $this->minute,
             $this->second,
-            $this->nanosecond,
+        ) . TimePrecision::fraction(
+            nanoseconds: $this->nanosecond,
+            precision: $precision,
         );
     }
 

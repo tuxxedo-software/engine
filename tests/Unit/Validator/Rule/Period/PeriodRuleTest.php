@@ -21,6 +21,7 @@ use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\InstantInterface;
 use Tuxxedo\Temporal\Period;
 use Tuxxedo\Temporal\PeriodInterface;
+use Tuxxedo\Temporal\TimePrecision;
 use Tuxxedo\Validator\CommonViolationCode;
 use Tuxxedo\Validator\Rule\Period\PeriodRule;
 use Tuxxedo\Validator\Rule\Period\PeriodViolationCode;
@@ -111,8 +112,9 @@ class PeriodRuleTest extends TestCase
                 return Duration::fromSeconds(seconds: 0);
             }
 
-            public function toIso8601(): string
-            {
+            public function toIso8601(
+                ?TimePrecision $precision = null,
+            ): string {
                 return '';
             }
 

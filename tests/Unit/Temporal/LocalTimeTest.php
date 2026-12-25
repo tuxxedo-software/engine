@@ -19,6 +19,7 @@ use Tuxxedo\Temporal\Instant;
 use Tuxxedo\Temporal\LocalDate;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\TemporalException;
+use Tuxxedo\Temporal\TimePrecision;
 use Tuxxedo\Temporal\TimeZone;
 
 class LocalTimeTest extends TestCase
@@ -271,11 +272,65 @@ class LocalTimeTest extends TestCase
         );
     }
 
-    public function testToIso8601IncludesFullNanosecondFractionWhenPresent(): void
+    public function testToIso8601PrintsTheShortestExactFraction(): void
     {
         self::assertSame(
-            '09:30:15.000000500',
+            '09:30:15.0000005',
             LocalTime::of(hour: 9, minute: 30, second: 15, nanosecond: 500)->toIso8601(),
+        );
+
+        self::assertSame(
+            '09:30:15.25',
+            LocalTime::of(hour: 9, minute: 30, second: 15, nanosecond: 250_000_000)->toIso8601(),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{TimePrecision, string}>
+     */
+    public static function iso8601PrecisionDataProvider(): \Generator
+    {
+        yield 'seconds' => [
+            TimePrecision::SECONDS,
+            '09:30:15',
+        ];
+
+        yield 'milliseconds' => [
+            TimePrecision::MILLISECONDS,
+            '09:30:15.123',
+        ];
+
+        yield 'microseconds' => [
+            TimePrecision::MICROSECONDS,
+            '09:30:15.123456',
+        ];
+
+        yield 'nanoseconds' => [
+            TimePrecision::NANOSECONDS,
+            '09:30:15.123456789',
+        ];
+    }
+
+    #[DataProvider('iso8601PrecisionDataProvider')]
+    public function testToIso8601WithPrecision(
+        TimePrecision $precision,
+        string $expected,
+    ): void {
+        self::assertSame(
+            $expected,
+            LocalTime::of(hour: 9, minute: 30, second: 15, nanosecond: 123_456_789)->toIso8601(
+                precision: $precision,
+            ),
+        );
+    }
+
+    public function testToIso8601WithPrecisionPadsAZeroFraction(): void
+    {
+        self::assertSame(
+            '09:30:15.000',
+            LocalTime::of(hour: 9, minute: 30, second: 15)->toIso8601(
+                precision: TimePrecision::MILLISECONDS,
+            ),
         );
     }
 }
