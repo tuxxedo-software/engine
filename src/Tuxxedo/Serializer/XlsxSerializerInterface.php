@@ -33,6 +33,7 @@ interface XlsxSerializerInterface
     /**
      * @template TClassName of object
      * @param class-string<TClassName> $className
+     * @param list<TabularColumnInterface>|null $columns
      * @return list<TClassName>
      * @throws SerializerException
      * @throws ValidationException
@@ -43,12 +44,14 @@ interface XlsxSerializerInterface
         string $className,
         string|int|null $sheet = null,
         ?string $range = null,
+        ?array $columns = null,
     ): array;
 
     /**
      * @template TClassName of object
      * @param resource $stream
      * @param class-string<TClassName> $className
+     * @param list<TabularColumnInterface>|null $columns
      * @return \Generator<int, TClassName>
      * @throws SerializerException
      * @throws ValidationException
@@ -59,22 +62,54 @@ interface XlsxSerializerInterface
         string $className,
         string|int|null $sheet = null,
         ?string $range = null,
+        ?array $columns = null,
+    ): \Generator;
+
+    /**
+     * @param resource $stream
+     * @param class-string $className
+     * @param list<TabularColumnInterface>|null $columns
+     * @return \Generator<int, TabularRowResultInterface>
+     * @throws SerializerException
+     * @throws ValidatorException
+     */
+    public function decodeResults(
+        mixed $stream,
+        string $className,
+        string|int|null $sheet = null,
+        ?string $range = null,
+        ?array $columns = null,
+    ): \Generator;
+
+    /**
+     * @param resource $stream
+     * @return \Generator<int, list<string|null>>
+     * @throws SerializerException
+     */
+    public function readStream(
+        mixed $stream,
+        string|int|null $sheet = null,
+        ?string $range = null,
     ): \Generator;
 
     /**
      * @param iterable<object> $values
+     * @param list<TabularColumnInterface>|null $columns
      * @throws SerializerException
      */
     public function encode(
         iterable $values,
+        ?array $columns = null,
     ): string;
 
     /**
      * @param iterable<object> $values
+     * @param list<TabularColumnInterface>|null $columns
      * @return \Generator<int, string>
      * @throws SerializerException
      */
     public function encodeStream(
         iterable $values,
+        ?array $columns = null,
     ): \Generator;
 }

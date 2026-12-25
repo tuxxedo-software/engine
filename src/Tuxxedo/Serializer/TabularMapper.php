@@ -73,6 +73,59 @@ class TabularMapper
     }
 
     /**
+     * @param array<string, PropertyMetaData> $available
+     * @param list<TabularColumnInterface> $columns
+     * @return array<string, PropertyMetaData>
+     *
+     * @throws SerializerException
+     */
+    public function select(
+        array $available,
+        array $columns,
+    ): array {
+        $selected = [];
+        $headers = [];
+
+        foreach ($columns as $column) {
+            if (isset($selected[$column->key])) {
+                throw SerializerException::fromTabularDuplicateColumn($column->key);
+            }
+
+            if (isset($headers[$column->header])) {
+                throw SerializerException::fromTabularDuplicateColumn($column->header);
+            }
+
+            $selected[$column->key] = $available[$column->key] ?? throw SerializerException::fromTabularUnknownColumn($column->key);
+            $headers[$column->header] = true;
+        }
+
+        return $selected;
+    }
+
+    /**
+     * @param list<string|null> $header
+     * @param list<TabularColumnInterface> $columns
+     * @return list<string|null>
+     */
+    public function mapHeader(
+        array $header,
+        array $columns,
+    ): array {
+        $keys = [];
+
+        foreach ($columns as $column) {
+            $keys[$column->header] = $column->key;
+        }
+
+        return \array_map(
+            static fn (?string $cell): ?string => $cell !== null
+                ? $keys[$cell] ?? null
+                : null,
+            $header,
+        );
+    }
+
+    /**
      * @param array<mixed> $data
      * @return array<string, mixed>
      *
@@ -132,13 +185,13 @@ class TabularMapper
         foreach ($header as $index => $column) {
             $value = $fields[$index] ?? null;
 
-            if ($value === null || $value === '') {
+            if ($column === null || $value === null || $value === '') {
                 continue;
             }
 
             $row = $this->assign(
                 target: $row,
-                segments: \explode('.', (string) $column),
+                segments: \explode('.', $column),
                 value: $value,
             );
         }

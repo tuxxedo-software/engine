@@ -161,6 +161,44 @@ abstract class AbstractSerializer
     }
 
     /**
+     * @param array<mixed> $data
+     * @param class-string $className
+     *
+     * @throws SerializerException
+     * @throws ValidatorException
+     */
+    protected function hydrateRow(
+        array $data,
+        string $className,
+        int $rowNumber,
+    ): TabularRowResultInterface {
+        $violations = [];
+        $object = $this->mapper->hydrate(
+            data: $data,
+            className: $className,
+            casting: $this->casting(),
+            path: '',
+            violations: $violations,
+        );
+
+        if ($object !== null) {
+            $this->validate(
+                object: $object,
+                prefix: '',
+                violations: $violations,
+            );
+        }
+
+        return new TabularRowResult(
+            rowNumber: $rowNumber,
+            value: \sizeof($violations) === 0
+                ? $object
+                : null,
+            violations: $violations,
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      *
      * @throws SerializerException

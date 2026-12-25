@@ -93,6 +93,7 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         string $className,
         string|int|null $sheet = null,
         ?string $range = null,
+        ?array $columns = null,
     ): array {
         $handle = \fopen('php://temp', 'r+');
 
@@ -108,6 +109,10 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
                     stream: $handle,
                     sheet: $sheet,
                     range: $range,
+                    columns: $this->columnsFor(
+                        className: $className,
+                        columns: $columns,
+                    ),
                 ),
                 preserve_keys: false,
             );
@@ -123,29 +128,101 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         string $className,
         string|int|null $sheet = null,
         ?string $range = null,
+        ?array $columns = null,
     ): \Generator {
         $records = $this->records(
             stream: $stream,
             sheet: $sheet,
             range: $range,
+            columns: $this->columnsFor(
+                className: $className,
+                columns: $columns,
+            ),
         );
 
-        foreach ($records as $index => $row) {
+        $index = 0;
+
+        foreach ($records as $row) {
             yield $index => $this->hydrateObject(
                 data: $row,
                 className: $className,
                 path: (string) $index,
             );
+
+            $index++;
+        }
+    }
+
+    public function decodeResults(
+        mixed $stream,
+        string $className,
+        string|int|null $sheet = null,
+        ?string $range = null,
+        ?array $columns = null,
+    ): \Generator {
+        $records = $this->records(
+            stream: $stream,
+            sheet: $sheet,
+            range: $range,
+            columns: $this->columnsFor(
+                className: $className,
+                columns: $columns,
+            ),
+        );
+
+        $index = 0;
+
+        foreach ($records as $rowNumber => $row) {
+            yield $index => $this->hydrateRow(
+                data: $row,
+                className: $className,
+                rowNumber: $rowNumber,
+            );
+
+            $index++;
+        }
+    }
+
+    public function readStream(
+        mixed $stream,
+        string|int|null $sheet = null,
+        ?string $range = null,
+    ): \Generator {
+        $bounds = $range !== null
+            ? self::parseRange($range)
+            : null;
+
+        $firstColumn = $bounds['firstColumn'] ?? 1;
+
+        $rows = $this->sheetRows(
+            stream: $stream,
+            sheet: $sheet,
+            bounds: $bounds,
+        );
+
+        foreach ($rows as $number => $cells) {
+            $lastColumn = \max(\array_keys($cells));
+            $fields = [];
+
+            for ($column = $firstColumn; $column <= $lastColumn; $column++) {
+                $fields[] = $cells[$column] ?? null;
+            }
+
+            yield $number => $fields;
         }
     }
 
     public function encode(
         iterable $values,
+        ?array $columns = null,
     ): string {
         return \implode(
             '',
             \iterator_to_array(
-                iterator: $this->encodeStream($values),
+                iterator: $this->encodeStream(
+                    values: $values,
+                    columns: $columns,
+                ),
                 preserve_keys: false,
             ),
         );
@@ -153,8 +230,14 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
 
     public function encodeStream(
         iterable $values,
+        ?array $columns = null,
     ): \Generator {
-        return $this->writer->write($this->rows($values));
+        return $this->writer->write(
+            $this->rows(
+                values: $values,
+                columns: $columns,
+            ),
+        );
     }
 
     protected function casting(): Casting
@@ -164,15 +247,17 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
 
     /**
      * @param iterable<object> $values
+     * @param list<TabularColumnInterface>|null $columns
      * @return \Generator<int, string>
      *
      * @throws SerializerException
      */
     private function rows(
         iterable $values,
+        ?array $columns,
     ): \Generator {
         $className = null;
-        $columns = [];
+        $selected = [];
         $number = 1;
 
         foreach ($values as $value) {
@@ -180,9 +265,23 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
 
             if ($className === null) {
                 $className = $value::class;
-                $columns = $this->tabular->columns($metaData);
+                $selected = $this->tabular->columns($metaData);
 
-                yield $this->writer->header(\array_map(\strval(...), \array_keys($columns)));
+                if ($columns === null) {
+                    yield $this->writer->header(\array_map(\strval(...), \array_keys($selected)));
+                } else {
+                    $selected = $this->tabular->select(
+                        available: $selected,
+                        columns: $columns,
+                    );
+
+                    yield $this->writer->header(
+                        \array_map(
+                            static fn (TabularColumnInterface $column): string => $column->header,
+                            $columns,
+                        ),
+                    );
+                }
             } elseif ($value::class !== $className) {
                 throw SerializerException::fromXlsxMixedClasses(
                     expected: $className,
@@ -194,7 +293,7 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
 
             yield $this->writer->row(
                 number: $number,
-                columns: $columns,
+                columns: $selected,
                 values: $this->tabular->flatten(
                     data: $this->extractObject($value),
                     metaData: $metaData,
@@ -204,7 +303,59 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
     }
 
     /**
+     * @param class-string $className
+     * @param list<TabularColumnInterface>|null $columns
+     * @return list<TabularColumnInterface>|null
+     *
+     * @throws SerializerException
+     */
+    private function columnsFor(
+        string $className,
+        ?array $columns,
+    ): ?array {
+        if ($columns !== null) {
+            $this->tabular->select(
+                available: $this->tabular->columns($this->metaData->read($className)),
+                columns: $columns,
+            );
+        }
+
+        return $columns;
+    }
+
+    /**
      * @param resource $stream
+     * @param array{firstColumn: int, firstRow: int, lastColumn: int, lastRow: int}|null $bounds
+     * @return \Generator<int, non-empty-array<int, string>>
+     *
+     * @throws SerializerException
+     */
+    private function sheetRows(
+        mixed $stream,
+        string|int|null $sheet,
+        ?array $bounds,
+    ): \Generator {
+        if (\is_int($sheet) && $sheet < 0) {
+            throw SerializerException::fromXlsxSheetIndex($sheet);
+        }
+
+        $reader = new XlsxReader(
+            zip: new ZipReader($stream),
+            errorCells: $this->errorCells,
+        );
+
+        yield from $reader->rows(
+            sheet: $sheet,
+            firstRow: $bounds['firstRow'] ?? 1,
+            firstColumn: $bounds['firstColumn'] ?? 1,
+            lastRow: $bounds['lastRow'] ?? \PHP_INT_MAX,
+            lastColumn: $bounds['lastColumn'] ?? \PHP_INT_MAX,
+        );
+    }
+
+    /**
+     * @param resource $stream
+     * @param list<TabularColumnInterface>|null $columns
      * @return \Generator<int, array<mixed>>
      *
      * @throws SerializerException
@@ -213,30 +364,20 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
         mixed $stream,
         string|int|null $sheet,
         ?string $range,
+        ?array $columns,
     ): \Generator {
-        if (\is_int($sheet) && $sheet < 0) {
-            throw SerializerException::fromXlsxSheetIndex($sheet);
-        }
-
         $bounds = $range !== null
             ? self::parseRange($range)
             : null;
 
-        $reader = new XlsxReader(
-            zip: new ZipReader($stream),
-            errorCells: $this->errorCells,
-        );
-
         $firstRow = $bounds['firstRow'] ?? 1;
         $header = null;
-        $index = 0;
+        $keys = null;
 
-        $rows = $reader->rows(
+        $rows = $this->sheetRows(
+            stream: $stream,
             sheet: $sheet,
-            firstRow: $firstRow,
-            firstColumn: $bounds['firstColumn'] ?? 1,
-            lastRow: $bounds['lastRow'] ?? \PHP_INT_MAX,
-            lastColumn: $bounds['lastColumn'] ?? \PHP_INT_MAX,
+            bounds: $bounds,
         );
 
         foreach ($rows as $number => $cells) {
@@ -260,8 +401,15 @@ class XlsxSerializer extends AbstractSerializer implements XlsxSerializerInterfa
                 continue;
             }
 
-            yield $index++ => $this->tabular->unflatten(
-                header: \array_values($header),
+            $keys ??= $columns !== null
+                ? $this->tabular->mapHeader(
+                    header: \array_values($header),
+                    columns: $columns,
+                )
+                : \array_values($header);
+
+            yield $number => $this->tabular->unflatten(
+                header: $keys,
                 fields: $fields,
             );
         }

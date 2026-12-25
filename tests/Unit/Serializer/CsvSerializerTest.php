@@ -24,8 +24,10 @@ use Tuxxedo\Container\Container;
 use Tuxxedo\Serializer\CsvSerializer;
 use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\SerializerManager;
+use Tuxxedo\Serializer\TabularColumn;
 use Tuxxedo\Validator\ValidationException;
 use Tuxxedo\Validator\Validator;
+use Tuxxedo\Validator\ViolationInterface;
 
 class CsvSerializerTest extends TestCase
 {
@@ -502,6 +504,285 @@ class CsvSerializerTest extends TestCase
         self::assertSame(';', $csv->separator);
         self::assertSame("'", $csv->enclosure);
         self::assertTrue($csv->bom);
+    }
+
+    public function testEncodeWritesTheChosenColumnsInOrderWithTheirHeaders(): void
+    {
+        self::assertSame(
+            "City,Number\n" .
+            "Prague,7\n" .
+            ",8\n",
+            $this->serializer()->encode(
+                values: [
+                    new Contact(
+                        id: 7,
+                        fullName: 'Ada',
+                        homeAddress: new Address('Main 1', 'Prague'),
+                    ),
+                    new Contact(
+                        id: 8,
+                        fullName: 'Bob',
+                    ),
+                ],
+                columns: self::contactColumns(),
+            ),
+        );
+    }
+
+    public function testEncodeRejectsColumnsThatAreNotColumnsOfTheClass(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Column "nickname" is not a column of the class');
+
+        $this->serializer()->encode(
+            values: [
+                new Contact(
+                    id: 7,
+                    fullName: 'Ada',
+                ),
+            ],
+            columns: [
+                new TabularColumn(
+                    key: 'nickname',
+                    header: 'Nickname',
+                ),
+            ],
+        );
+    }
+
+    public function testEncodeRejectsDuplicateHeaders(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Column "Name" is listed more than once');
+
+        $this->serializer()->encode(
+            values: [
+                new Contact(
+                    id: 7,
+                    fullName: 'Ada',
+                ),
+            ],
+            columns: [
+                new TabularColumn(
+                    key: 'id',
+                    header: 'Name',
+                ),
+                new TabularColumn(
+                    key: 'full_name',
+                    header: 'Name',
+                ),
+            ],
+        );
+    }
+
+    public function testDecodeMapsHeadersThroughTheColumnsAndIgnoresTheRest(): void
+    {
+        self::assertEquals(
+            [
+                new Contact(
+                    id: 7,
+                    fullName: 'Ada',
+                    homeAddress: new Address(
+                        street: 'Main 1',
+                        city: 'Prague',
+                    ),
+                ),
+            ],
+            $this->serializer(
+                skipUnknownKeys: false,
+            )->decode(
+                csv: "Name,Notes,Street,City,Number\nAda,ignored,Main 1,Prague,7\n",
+                className: Contact::class,
+                columns: [
+                    new TabularColumn(
+                        key: 'full_name',
+                        header: 'Name',
+                    ),
+                    new TabularColumn(
+                        key: 'home_address.street',
+                        header: 'Street',
+                    ),
+                    ...self::contactColumns(),
+                ],
+            ),
+        );
+    }
+
+    public function testDecodeStreamReadsBackAnEncodeWithColumns(): void
+    {
+        $serializer = $this->serializer();
+        $columns = [
+            new TabularColumn(
+                key: 'full_name',
+                header: 'Name',
+            ),
+            new TabularColumn(
+                key: 'home_address.street',
+                header: 'Street',
+            ),
+            ...self::contactColumns(),
+        ];
+
+        $contacts = [
+            new Contact(
+                id: 7,
+                fullName: 'Ada',
+                homeAddress: new Address(
+                    street: 'Main 1',
+                    city: 'Prague',
+                ),
+            ),
+        ];
+
+        self::assertEquals(
+            $contacts,
+            \iterator_to_array(
+                $serializer->decodeStream(
+                    stream: self::stream(
+                        $serializer->encode(
+                            values: $contacts,
+                            columns: $columns,
+                        ),
+                    ),
+                    className: Contact::class,
+                    columns: $columns,
+                ),
+            ),
+        );
+    }
+
+    public function testDecodeRejectsColumnsThatAreNotColumnsOfTheClass(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Column "nickname" is not a column of the class');
+
+        $this->serializer()->decode(
+            csv: "Nickname\nAda\n",
+            className: Contact::class,
+            columns: [
+                new TabularColumn(
+                    key: 'nickname',
+                    header: 'Nickname',
+                ),
+            ],
+        );
+    }
+
+    public function testDecodeResultsCarryOnPastInvalidRows(): void
+    {
+        $results = [];
+
+        $rows = $this->serializer()->decodeResults(
+            stream: self::stream("quantity\n1\n\n-3\nx\n4\n"),
+            className: Validated::class,
+        );
+
+        foreach ($rows as $index => $result) {
+            $results[$index] = [
+                $result->rowNumber,
+                $result->value,
+                \array_map(
+                    static fn (ViolationInterface $violation): string => $violation->propertyPath,
+                    $result->violations,
+                ),
+            ];
+        }
+
+        self::assertEquals(
+            [
+                0 => [
+                    2,
+                    new Validated(1),
+                    [],
+                ],
+                1 => [
+                    4,
+                    null,
+                    [
+                        'quantity',
+                    ],
+                ],
+                2 => [
+                    5,
+                    null,
+                    [
+                        'quantity',
+                    ],
+                ],
+                3 => [
+                    6,
+                    new Validated(4),
+                    [],
+                ],
+            ],
+            $results,
+        );
+    }
+
+    public function testDecodeResultsMapHeadersThroughTheColumns(): void
+    {
+        $results = \iterator_to_array(
+            $this->serializer()->decodeResults(
+                stream: self::stream("Number\n7\n"),
+                className: Contact::class,
+                columns: [
+                    new TabularColumn(
+                        key: 'id',
+                        header: 'Number',
+                    ),
+                ],
+            ),
+        );
+
+        self::assertCount(
+            1,
+            $results,
+        );
+
+        self::assertNull($results[0]->value);
+
+        self::assertNotSame(
+            [],
+            $results[0]->violations,
+        );
+    }
+
+    public function testReadStreamYieldsRawRowsByRowNumber(): void
+    {
+        self::assertSame(
+            [
+                1 => [
+                    'id',
+                    'full_name',
+                ],
+                3 => [
+                    '1',
+                    'Ada, L.',
+                ],
+            ],
+            \iterator_to_array(
+                $this->serializer()->readStream(
+                    self::stream("\xEF\xBB\xBFid,full_name\n\n1,\"Ada, L.\"\n"),
+                ),
+            ),
+        );
+    }
+
+    /**
+     * @return list<TabularColumn>
+     */
+    private static function contactColumns(): array
+    {
+        return [
+            new TabularColumn(
+                key: 'home_address.city',
+                header: 'City',
+            ),
+            new TabularColumn(
+                key: 'id',
+                header: 'Number',
+            ),
+        ];
     }
 
     private function serializer(

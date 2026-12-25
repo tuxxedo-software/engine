@@ -147,6 +147,28 @@ class SerializerException extends Exception
         );
     }
 
+    public static function fromTabularUnknownColumn(
+        string $key,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Column "%s" is not a column of the class',
+                $key,
+            ),
+        );
+    }
+
+    public static function fromTabularDuplicateColumn(
+        string $column,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Column "%s" is listed more than once',
+                $column,
+            ),
+        );
+    }
+
     public static function fromXmlCharacter(): self
     {
         return new self(

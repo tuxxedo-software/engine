@@ -64,6 +64,7 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
     public function decode(
         string $csv,
         string $className,
+        ?array $columns = null,
     ): array {
         if (\str_starts_with($csv, self::BOM)) {
             $csv = \substr($csv, \strlen(self::BOM));
@@ -76,7 +77,13 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
             \rewind($handle);
 
             $data = \iterator_to_array(
-                iterator: $this->rows($handle),
+                iterator: $this->rows(
+                    handle: $handle,
+                    columns: $this->columnsFor(
+                        className: $className,
+                        columns: $columns,
+                    ),
+                ),
                 preserve_keys: false,
             );
         } finally {
@@ -89,21 +96,83 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
     public function decodeStream(
         mixed $stream,
         string $className,
+        ?array $columns = null,
     ): \Generator {
-        foreach ($this->rows($stream) as $index => $row) {
+        $rows = $this->rows(
+            handle: $stream,
+            columns: $this->columnsFor(
+                className: $className,
+                columns: $columns,
+            ),
+        );
+
+        $index = 0;
+
+        foreach ($rows as $row) {
             yield $index => $this->hydrateObject(
                 data: $row,
                 className: $className,
                 path: (string) $index,
             );
+
+            $index++;
+        }
+    }
+
+    public function decodeResults(
+        mixed $stream,
+        string $className,
+        ?array $columns = null,
+    ): \Generator {
+        $rows = $this->rows(
+            handle: $stream,
+            columns: $this->columnsFor(
+                className: $className,
+                columns: $columns,
+            ),
+        );
+
+        $index = 0;
+
+        foreach ($rows as $rowNumber => $row) {
+            yield $index => $this->hydrateRow(
+                data: $row,
+                className: $className,
+                rowNumber: $rowNumber,
+            );
+
+            $index++;
+        }
+    }
+
+    public function readStream(
+        mixed $stream,
+    ): \Generator {
+        $rowNumber = 0;
+        $first = true;
+
+        while (($fields = $this->readRow($stream)) !== null) {
+            $rowNumber++;
+
+            if ($fields === [null]) {
+                continue;
+            }
+
+            if ($first) {
+                $fields = $this->stripBom($fields);
+                $first = false;
+            }
+
+            yield $rowNumber => $fields;
         }
     }
 
     public function encode(
         iterable $values,
+        ?array $columns = null,
     ): string {
         $rows = [];
-        $columns = [];
+        $available = [];
         $classes = [];
 
         foreach ($values as $value) {
@@ -111,7 +180,7 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
 
             if (!isset($classes[$value::class])) {
                 $classes[$value::class] = true;
-                $columns += $this->tabular->columns($metaData);
+                $available += $this->tabular->columns($metaData);
             }
 
             $rows[] = $this->tabular->flatten(
@@ -124,7 +193,26 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
             return '';
         }
 
-        $header = \array_map(\strval(...), \array_keys($columns));
+        $keys = \array_map(\strval(...), \array_keys($available));
+        $header = $keys;
+
+        if ($columns !== null) {
+            $keys = \array_map(
+                \strval(...),
+                \array_keys(
+                    $this->tabular->select(
+                        available: $available,
+                        columns: $columns,
+                    ),
+                ),
+            );
+
+            $header = \array_map(
+                static fn (TabularColumnInterface $column): string => $column->header,
+                $columns,
+            );
+        }
+
         $handle = $this->buffer();
 
         try {
@@ -133,7 +221,7 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
             foreach ($rows as $row) {
                 $cells = [];
 
-                foreach ($header as $column) {
+                foreach ($keys as $column) {
                     $cells[] = self::cell($row[$column] ?? null);
                 }
 
@@ -174,24 +262,48 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
     }
 
     /**
+     * @param class-string $className
+     * @param list<TabularColumnInterface>|null $columns
+     * @return list<TabularColumnInterface>|null
+     *
+     * @throws SerializerException
+     */
+    private function columnsFor(
+        string $className,
+        ?array $columns,
+    ): ?array {
+        if ($columns !== null) {
+            $this->tabular->select(
+                available: $this->tabular->columns($this->metaData->read($className)),
+                columns: $columns,
+            );
+        }
+
+        return $columns;
+    }
+
+    /**
      * @param resource $handle
+     * @param list<TabularColumnInterface>|null $columns
      * @return \Generator<int, array<mixed>>
      *
      * @throws SerializerInputException
      */
     private function rows(
         mixed $handle,
+        ?array $columns,
     ): \Generator {
         $header = null;
         $index = 0;
 
-        while (($fields = $this->readRow($handle)) !== null) {
-            if ($fields === [null]) {
-                continue;
-            }
-
+        foreach ($this->readStream($handle) as $rowNumber => $fields) {
             if ($header === null) {
-                $header = $this->stripBom($fields);
+                $header = $columns !== null
+                    ? $this->tabular->mapHeader(
+                        header: $fields,
+                        columns: $columns,
+                    )
+                    : $fields;
 
                 continue;
             }
@@ -204,7 +316,9 @@ class CsvSerializer extends AbstractSerializer implements CsvSerializerInterface
                 );
             }
 
-            yield $index++ => $this->tabular->unflatten(
+            $index++;
+
+            yield $rowNumber => $this->tabular->unflatten(
                 header: $header,
                 fields: $fields,
             );

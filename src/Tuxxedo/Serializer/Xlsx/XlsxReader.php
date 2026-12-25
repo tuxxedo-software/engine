@@ -31,7 +31,7 @@ class XlsxReader
     }
 
     /**
-     * @return \Generator<int, array<int, string>>
+     * @return \Generator<int, non-empty-array<int, string>>
      *
      * @throws SerializerException
      * @throws SerializerInputException
@@ -136,7 +136,7 @@ class XlsxReader
     /**
      * @param list<string> $sharedStrings
      * @param array<int, string|null> $styles
-     * @return \Generator<int, array<int, string>>
+     * @return \Generator<int, non-empty-array<int, string>>
      *
      * @throws SerializerInputException
      */

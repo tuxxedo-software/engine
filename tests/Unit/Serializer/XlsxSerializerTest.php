@@ -26,6 +26,7 @@ use Tuxxedo\Serializer\Converter\TemporalConverter;
 use Tuxxedo\Serializer\SerializerException;
 use Tuxxedo\Serializer\SerializerInputException;
 use Tuxxedo\Serializer\SerializerManager;
+use Tuxxedo\Serializer\TabularColumn;
 use Tuxxedo\Serializer\Xlsx\ZipReader;
 use Tuxxedo\Serializer\XlsxErrorCells;
 use Tuxxedo\Serializer\XlsxSerializer;
@@ -35,6 +36,7 @@ use Tuxxedo\Temporal\LocalDateTime;
 use Tuxxedo\Temporal\LocalTime;
 use Tuxxedo\Temporal\TimeZone;
 use Tuxxedo\Validator\Validator;
+use Tuxxedo\Validator\ViolationInterface;
 
 class XlsxSerializerTest extends TestCase
 {
@@ -642,6 +644,277 @@ class XlsxSerializerTest extends TestCase
             className: Parcel::class,
             range: 'F2:B100',
         );
+    }
+
+    public function testEncodeWritesTheChosenColumnsInOrderWithTheirHeaders(): void
+    {
+        $serializer = $this->serializer();
+
+        self::assertSame(
+            [
+                1 => [
+                    'Number',
+                    'Name',
+                    'Note',
+                ],
+                2 => [
+                    '1',
+                    'Box',
+                    'fragile',
+                ],
+                3 => [
+                    '2',
+                    'Bag',
+                ],
+            ],
+            \iterator_to_array(
+                $serializer->readStream(
+                    self::stream(
+                        $serializer->encode(
+                            values: self::parcels(),
+                            columns: self::parcelColumns(),
+                        ),
+                    ),
+                ),
+            ),
+        );
+    }
+
+    public function testReadStreamStartsEachRowAtTheFirstColumnOfTheRange(): void
+    {
+        $serializer = $this->serializer();
+
+        self::assertSame(
+            [
+                1 => [
+                    'Name',
+                    'Note',
+                ],
+                2 => [
+                    'Box',
+                    'fragile',
+                ],
+                3 => [
+                    'Bag',
+                ],
+            ],
+            \iterator_to_array(
+                $serializer->readStream(
+                    stream: self::stream(
+                        $serializer->encode(
+                            values: self::parcels(),
+                            columns: self::parcelColumns(),
+                        ),
+                    ),
+                    range: 'B1:C10',
+                ),
+            ),
+        );
+    }
+
+    public function testEncodeRejectsColumnsThatAreNotColumnsOfTheClass(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Column "nickname" is not a column of the class');
+
+        $this->serializer()->encode(
+            values: self::parcels(),
+            columns: [
+                new TabularColumn(
+                    key: 'nickname',
+                    header: 'Nickname',
+                ),
+            ],
+        );
+    }
+
+    public function testDecodeReadsBackAnEncodeWithColumns(): void
+    {
+        $serializer = $this->serializer();
+
+        self::assertEquals(
+            self::parcels(),
+            $serializer->decode(
+                xlsx: $serializer->encode(
+                    values: self::parcels(),
+                    columns: self::parcelColumns(),
+                ),
+                className: Parcel::class,
+                columns: self::parcelColumns(),
+            ),
+        );
+    }
+
+    public function testDecodeRejectsColumnsThatAreNotColumnsOfTheClass(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Column "nickname" is not a column of the class');
+
+        $serializer = $this->serializer();
+
+        $serializer->decode(
+            xlsx: $serializer->encode(
+                values: self::parcels(),
+            ),
+            className: Parcel::class,
+            columns: [
+                new TabularColumn(
+                    key: 'nickname',
+                    header: 'Nickname',
+                ),
+            ],
+        );
+    }
+
+    public function testDecodeResultsMapHeadersAndCarryOnPastInvalidRows(): void
+    {
+        $serializer = $this->serializer();
+
+        $xlsx = $serializer->encode(
+            values: [
+                new Parcel(
+                    id: 1,
+                    label: '7',
+                ),
+                new Parcel(
+                    id: 2,
+                    label: 'x',
+                ),
+                new Parcel(
+                    id: 3,
+                    label: '9',
+                ),
+            ],
+            columns: [
+                new TabularColumn(
+                    key: 'id',
+                    header: 'Row',
+                ),
+                new TabularColumn(
+                    key: 'label',
+                    header: 'Number',
+                ),
+            ],
+        );
+
+        $results = [];
+
+        $rows = $serializer->decodeResults(
+            stream: self::stream($xlsx),
+            className: Contact::class,
+            columns: self::contactColumns(),
+        );
+
+        foreach ($rows as $index => $result) {
+            $results[$index] = [
+                $result->rowNumber,
+                $result->value,
+                \array_map(
+                    static fn (ViolationInterface $violation): string => $violation->propertyPath,
+                    $result->violations,
+                ),
+            ];
+        }
+
+        self::assertEquals(
+            [
+                0 => [
+                    2,
+                    new Contact(
+                        id: 7,
+                        fullName: '1',
+                    ),
+                    [],
+                ],
+                1 => [
+                    3,
+                    null,
+                    [
+                        'id',
+                    ],
+                ],
+                2 => [
+                    4,
+                    new Contact(
+                        id: 9,
+                        fullName: '3',
+                    ),
+                    [],
+                ],
+            ],
+            $results,
+        );
+    }
+
+    /**
+     * @return list<Parcel>
+     */
+    private static function parcels(): array
+    {
+        return [
+            new Parcel(
+                id: 1,
+                label: 'Box',
+                note: 'fragile',
+            ),
+            new Parcel(
+                id: 2,
+                label: 'Bag',
+            ),
+        ];
+    }
+
+    /**
+     * @return list<TabularColumn>
+     */
+    private static function parcelColumns(): array
+    {
+        return [
+            new TabularColumn(
+                key: 'id',
+                header: 'Number',
+            ),
+            new TabularColumn(
+                key: 'label',
+                header: 'Name',
+            ),
+            new TabularColumn(
+                key: 'note',
+                header: 'Note',
+            ),
+        ];
+    }
+
+    /**
+     * @return list<TabularColumn>
+     */
+    private static function contactColumns(): array
+    {
+        return [
+            new TabularColumn(
+                key: 'id',
+                header: 'Number',
+            ),
+            new TabularColumn(
+                key: 'full_name',
+                header: 'Row',
+            ),
+        ];
+    }
+
+    /**
+     * @return resource
+     */
+    private static function stream(
+        string $xlsx,
+    ): mixed {
+        $stream = \fopen('php://memory', 'r+');
+
+        self::assertIsResource($stream);
+
+        \fwrite($stream, $xlsx);
+
+        return $stream;
     }
 
     public function testManagerPassesOptionsThrough(): void

@@ -34,6 +34,7 @@ interface CsvSerializerInterface
      * @template TClassName of object
      *
      * @param class-string<TClassName> $className
+     * @param list<TabularColumnInterface>|null $columns
      * @return list<TClassName>
      *
      * @throws SerializerException
@@ -43,6 +44,7 @@ interface CsvSerializerInterface
     public function decode(
         string $csv,
         string $className,
+        ?array $columns = null,
     ): array;
 
     /**
@@ -50,6 +52,7 @@ interface CsvSerializerInterface
      *
      * @param resource $stream
      * @param class-string<TClassName> $className
+     * @param list<TabularColumnInterface>|null $columns
      * @return \Generator<int, TClassName>
      *
      * @throws SerializerException
@@ -59,14 +62,40 @@ interface CsvSerializerInterface
     public function decodeStream(
         mixed $stream,
         string $className,
+        ?array $columns = null,
+    ): \Generator;
+
+    /**
+     * @param resource $stream
+     * @param class-string $className
+     * @param list<TabularColumnInterface>|null $columns
+     * @return \Generator<int, TabularRowResultInterface>
+     *
+     * @throws SerializerException
+     * @throws ValidatorException
+     */
+    public function decodeResults(
+        mixed $stream,
+        string $className,
+        ?array $columns = null,
+    ): \Generator;
+
+    /**
+     * @param resource $stream
+     * @return \Generator<int, list<string|null>>
+     */
+    public function readStream(
+        mixed $stream,
     ): \Generator;
 
     /**
      * @param iterable<object> $values
+     * @param list<TabularColumnInterface>|null $columns
      *
      * @throws SerializerException
      */
     public function encode(
         iterable $values,
+        ?array $columns = null,
     ): string;
 }

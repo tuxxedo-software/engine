@@ -20,6 +20,7 @@ use Fixture\Serializer\Schedule;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Serializer\MetaData\MetaDataReader;
 use Tuxxedo\Serializer\SerializerException;
+use Tuxxedo\Serializer\TabularColumn;
 use Tuxxedo\Serializer\TabularMapper;
 
 class TabularMapperTest extends TestCase
@@ -141,6 +142,100 @@ class TabularMapperTest extends TestCase
                     '',
                     null,
                     'Prague',
+                ],
+            ),
+        );
+    }
+
+    public function testSelectKeepsTheOrderOfTheColumns(): void
+    {
+        self::assertSame(
+            [
+                'home_address.city',
+                'id',
+            ],
+            \array_keys(
+                $this->mapper->select(
+                    available: $this->mapper->columns($this->metaData->read(Contact::class)),
+                    columns: [
+                        new TabularColumn(
+                            key: 'home_address.city',
+                            header: 'City',
+                        ),
+                        new TabularColumn(
+                            key: 'id',
+                            header: 'Number',
+                        ),
+                    ],
+                ),
+            ),
+        );
+    }
+
+    public function testSelectRejectsDuplicateKeys(): void
+    {
+        self::expectException(SerializerException::class);
+        self::expectExceptionMessage('Column "id" is listed more than once');
+
+        $this->mapper->select(
+            available: $this->mapper->columns($this->metaData->read(Contact::class)),
+            columns: [
+                new TabularColumn(
+                    key: 'id',
+                    header: 'Number',
+                ),
+                new TabularColumn(
+                    key: 'id',
+                    header: 'Id',
+                ),
+            ],
+        );
+    }
+
+    public function testMapHeaderTurnsHeadersIntoKeysAndUnknownHeadersIntoNull(): void
+    {
+        self::assertSame(
+            [
+                'id',
+                null,
+                'home_address.city',
+                null,
+            ],
+            $this->mapper->mapHeader(
+                header: [
+                    'Number',
+                    'Notes',
+                    'City',
+                    null,
+                ],
+                columns: [
+                    new TabularColumn(
+                        key: 'home_address.city',
+                        header: 'City',
+                    ),
+                    new TabularColumn(
+                        key: 'id',
+                        header: 'Number',
+                    ),
+                ],
+            ),
+        );
+    }
+
+    public function testUnflattenSkipsColumnsWithoutAKey(): void
+    {
+        self::assertSame(
+            [
+                'id' => '1',
+            ],
+            $this->mapper->unflatten(
+                header: [
+                    'id',
+                    null,
+                ],
+                fields: [
+                    '1',
+                    'ignored',
                 ],
             ),
         );
