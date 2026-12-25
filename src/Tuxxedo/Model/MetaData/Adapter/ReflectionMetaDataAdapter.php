@@ -731,9 +731,14 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
         $pivotTargetColumns = null;
 
         if ($attribute instanceof MorphOne || $attribute instanceof MorphMany) {
-            $sourceKeyColumns = $this->resolveSourceKeyColumns($sourcePrimaryKey, $sourceCompositeKey);
+            $referencedKeyColumns = RelationKeyNormalizer::toExplicitColumnsOrNull(
+                value: $attribute->localKey,
+                modelClass: $modelClass,
+                property: $property,
+                keyKind: 'localKey',
+            ) ?? $this->resolveSourceKeyColumns($sourcePrimaryKey, $sourceCompositeKey);
 
-            if ($sourceKeyColumns === null) {
+            if ($referencedKeyColumns === null) {
                 throw ModelException::fromRelationRequiresPrimaryKey(
                     modelClass: $modelClass,
                     property: $property,
@@ -743,19 +748,11 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
 
             $foreignKeyColumns = RelationKeyNormalizer::toParentOrderedColumns(
                 value: $attribute->idColumn,
-                parentPkColumns: $sourceKeyColumns,
+                parentPkColumns: $referencedKeyColumns,
                 modelClass: $modelClass,
                 property: $property,
                 keyKind: 'idColumn',
             );
-
-            $referencedKeyColumns = RelationKeyNormalizer::toParentOrderedColumnsOrNull(
-                value: $attribute->localKey,
-                parentPkColumns: $sourceKeyColumns,
-                modelClass: $modelClass,
-                property: $property,
-                keyKind: 'localKey',
-            ) ?? $sourceKeyColumns;
 
             if (!\in_array($attribute->typeColumn, $targetColumnNames, true)) {
                 throw ModelException::fromRelationKeyReferencesUnknownColumn(
@@ -1405,9 +1402,14 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
         ?ModelCompositeKeyInterface $sourceCompositeKey,
     ): array {
         if ($attribute instanceof HasOne || $attribute instanceof HasMany) {
-            $sourceKeyColumns = $this->resolveSourceKeyColumns($sourcePrimaryKey, $sourceCompositeKey);
+            $referencedKeyColumns = RelationKeyNormalizer::toExplicitColumnsOrNull(
+                value: $attribute->localKey,
+                modelClass: $modelClass,
+                property: $property,
+                keyKind: 'localKey',
+            ) ?? $this->resolveSourceKeyColumns($sourcePrimaryKey, $sourceCompositeKey);
 
-            if ($sourceKeyColumns === null) {
+            if ($referencedKeyColumns === null) {
                 throw ModelException::fromRelationRequiresPrimaryKey(
                     modelClass: $modelClass,
                     property: $property,
@@ -1417,19 +1419,11 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
 
             $foreignKeyColumns = RelationKeyNormalizer::toParentOrderedColumns(
                 value: $attribute->foreignKey,
-                parentPkColumns: $sourceKeyColumns,
+                parentPkColumns: $referencedKeyColumns,
                 modelClass: $modelClass,
                 property: $property,
                 keyKind: 'foreignKey',
             );
-
-            $referencedKeyColumns = RelationKeyNormalizer::toParentOrderedColumnsOrNull(
-                value: $attribute->localKey,
-                parentPkColumns: $sourceKeyColumns,
-                modelClass: $modelClass,
-                property: $property,
-                keyKind: 'localKey',
-            ) ?? $sourceKeyColumns;
 
             foreach ($foreignKeyColumns as $column) {
                 if (!\in_array($column, $targetColumnNames, true)) {
@@ -1464,9 +1458,14 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
         }
 
         if ($attribute instanceof BelongsTo) {
-            $targetKeyColumns = $this->resolveTargetKeyColumnsFromReflection($relatedReflection);
+            $referencedKeyColumns = RelationKeyNormalizer::toExplicitColumnsOrNull(
+                value: $attribute->ownerKey,
+                modelClass: $modelClass,
+                property: $property,
+                keyKind: 'ownerKey',
+            ) ?? $this->resolveTargetKeyColumnsFromReflection($relatedReflection);
 
-            if ($targetKeyColumns === null) {
+            if ($referencedKeyColumns === null) {
                 throw ModelException::fromRelationRequiresPrimaryKey(
                     modelClass: $modelClass,
                     property: $property,
@@ -1476,19 +1475,11 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
 
             $foreignKeyColumns = RelationKeyNormalizer::toParentOrderedColumns(
                 value: $attribute->foreignKey,
-                parentPkColumns: $targetKeyColumns,
+                parentPkColumns: $referencedKeyColumns,
                 modelClass: $modelClass,
                 property: $property,
                 keyKind: 'foreignKey',
             );
-
-            $referencedKeyColumns = RelationKeyNormalizer::toParentOrderedColumnsOrNull(
-                value: $attribute->ownerKey,
-                parentPkColumns: $targetKeyColumns,
-                modelClass: $modelClass,
-                property: $property,
-                keyKind: 'ownerKey',
-            ) ?? $targetKeyColumns;
 
             foreach ($foreignKeyColumns as $column) {
                 if (!\in_array($column, $sourceColumnNames, true)) {

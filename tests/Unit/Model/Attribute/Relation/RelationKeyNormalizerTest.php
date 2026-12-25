@@ -172,40 +172,64 @@ class RelationKeyNormalizerTest extends TestCase
         }
     }
 
-    public function testToParentOrderedColumnsOrNullShortCircuitsOnNull(): void
+    public function testToExplicitColumnsOrNullReturnsNullWhenNotDeclared(): void
     {
-        self::assertNull(RelationKeyNormalizer::toParentOrderedColumnsOrNull(
-            value: null,
-            parentPkColumns: [
-                'scope',
-                'name',
-            ],
-            modelClass: \stdClass::class,
-            property: 'y',
-            keyKind: 'foreignKey',
-        ));
+        self::assertNull(
+            RelationKeyNormalizer::toExplicitColumnsOrNull(
+                value: null,
+                modelClass: \stdClass::class,
+                property: 'y',
+                keyKind: 'localKey',
+            ),
+        );
     }
 
-    public function testToParentOrderedColumnsOrNullDelegatesWhenValueGiven(): void
+    public function testToExplicitColumnsOrNullWrapsAString(): void
     {
         self::assertSame(
             [
-                'owner_scope',
-                'owner_name',
+                'slug',
             ],
-            RelationKeyNormalizer::toParentOrderedColumnsOrNull(
+            RelationKeyNormalizer::toExplicitColumnsOrNull(
+                value: 'slug',
+                modelClass: \stdClass::class,
+                property: 'y',
+                keyKind: 'localKey',
+            ),
+        );
+    }
+
+    public function testToExplicitColumnsOrNullKeepsTheListOrder(): void
+    {
+        self::assertSame(
+            [
+                'tenant_id',
+                'slug',
+            ],
+            RelationKeyNormalizer::toExplicitColumnsOrNull(
                 value: [
-                    'owner_scope',
-                    'owner_name',
-                ],
-                parentPkColumns: [
-                    'scope',
-                    'name',
+                    'tenant_id',
+                    'slug',
                 ],
                 modelClass: \stdClass::class,
                 property: 'y',
-                keyKind: 'foreignKey',
+                keyKind: 'localKey',
             ),
+        );
+    }
+
+    public function testToExplicitColumnsOrNullRejectsAMap(): void
+    {
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('declares ownerKey as a map');
+
+        RelationKeyNormalizer::toExplicitColumnsOrNull(
+            value: [
+                'id' => 'tenant_id',
+            ],
+            modelClass: \stdClass::class,
+            property: 'y',
+            keyKind: 'ownerKey',
         );
     }
 }

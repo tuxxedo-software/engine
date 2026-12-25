@@ -29,6 +29,9 @@ use Fixture\Model\Profile;
 use Fixture\Model\Role;
 use Fixture\Model\SnakeCaseProduct;
 use Fixture\Model\Tag;
+use Fixture\Model\UniqueKey\UniqueKeyKeylessSite;
+use Fixture\Model\UniqueKey\UniqueKeyPage;
+use Fixture\Model\UniqueKey\UniqueKeySite;
 use Fixture\Model\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -744,5 +747,69 @@ class ReflectionMetaDataAdapterTest extends TestCase
         foreach ($meta->columns as $column) {
             self::assertSame($column->property, $column->column);
         }
+    }
+
+    public function testHasManyLocalKeyMayNameAKeyWiderThanThePrimaryKey(): void
+    {
+        $relation = $this->adapter->getModel(UniqueKeySite::class)->relations[0];
+
+        self::assertSame(
+            [
+                'tenant_id',
+                'site_slug',
+            ],
+            $relation->foreignKeyColumns,
+        );
+
+        self::assertSame(
+            [
+                'tenant_id',
+                'slug',
+            ],
+            $relation->referencedKeyColumns,
+        );
+    }
+
+    public function testBelongsToOwnerKeyMayNameAKeyWiderThanThePrimaryKey(): void
+    {
+        $relation = $this->adapter->getModel(UniqueKeyPage::class)->relations[0];
+
+        self::assertSame(
+            [
+                'tenant_id',
+                'site_slug',
+            ],
+            $relation->foreignKeyColumns,
+        );
+
+        self::assertSame(
+            [
+                'tenant_id',
+                'slug',
+            ],
+            $relation->referencedKeyColumns,
+        );
+    }
+
+    public function testLocalKeyLetsAModelWithoutPrimaryKeyDeclareARelationAndOrdersAForeignKeyMap(): void
+    {
+        $metaData = $this->adapter->getModel(UniqueKeyKeylessSite::class);
+
+        self::assertNull($metaData->key);
+        self::assertSame(
+            [
+                'tenant_id',
+                'site_slug',
+            ],
+            $metaData->relations[0]->foreignKeyColumns,
+        );
+
+        self::assertSame(
+            [
+                'tenant_id',
+                'slug',
+            ],
+            $metaData->relations[0]->referencedKeyColumns,
+        );
     }
 }

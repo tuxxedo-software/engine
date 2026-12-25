@@ -17,6 +17,7 @@ use Fixture\Model\Broken\BarePropertySkipped;
 use Fixture\Model\Broken\BelongsToForeignKeyUnknown;
 use Fixture\Model\Broken\BelongsToManySourceNoPrimaryKey;
 use Fixture\Model\Broken\BelongsToManyTargetNoPrimaryKey;
+use Fixture\Model\Broken\BelongsToOwnerKeyArityMismatch;
 use Fixture\Model\Broken\BelongsToOwnerKeyUnknown;
 use Fixture\Model\Broken\BelongsToTargetNoPrimaryKey;
 use Fixture\Model\Broken\BothKeyTypes;
@@ -32,6 +33,7 @@ use Fixture\Model\Broken\DateUnixFormat;
 use Fixture\Model\Broken\DuplicatePrimaryKey;
 use Fixture\Model\Broken\HardParentSoftChildCascadeMismatch;
 use Fixture\Model\Broken\HasManyForeignKeyUnknown;
+use Fixture\Model\Broken\HasManyLocalKeyAsMap;
 use Fixture\Model\Broken\HasManyLocalKeyUnknown;
 use Fixture\Model\Broken\HasManyNoPrimaryKey;
 use Fixture\Model\Broken\HasOneForeignKeyUnknown;
@@ -620,6 +622,22 @@ class ReflectionMetaDataAdapterValidationTest extends TestCase
         $this->assertRejectsModelWithMessage(
             modelClass: TimeUnixFormatString::class,
             needle: 'uses the UNIX format',
+        );
+    }
+
+    public function testRejectsLocalKeyGivenAsAMap(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: HasManyLocalKeyAsMap::class,
+            needle: 'declares localKey as a map',
+        );
+    }
+
+    public function testRejectsForeignKeyWithFewerColumnsThanTheOwnerKey(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: BelongsToOwnerKeyArityMismatch::class,
+            needle: 'the arities must match',
         );
     }
 }

@@ -102,15 +102,13 @@ class RelationKeyNormalizer
 
     /**
      * @param string|non-empty-array<string>|null $value
-     * @param non-empty-list<string> $parentPkColumns
      * @param class-string $modelClass
      * @return non-empty-list<string>|null
      *
      * @throws ModelException
      */
-    public static function toParentOrderedColumnsOrNull(
+    public static function toExplicitColumnsOrNull(
         string|array|null $value,
-        array $parentPkColumns,
         string $modelClass,
         string $property,
         string $keyKind,
@@ -119,12 +117,14 @@ class RelationKeyNormalizer
             return null;
         }
 
-        return self::toParentOrderedColumns(
-            value: $value,
-            parentPkColumns: $parentPkColumns,
-            modelClass: $modelClass,
-            property: $property,
-            keyKind: $keyKind,
-        );
+        if (\is_array($value) && !\array_is_list($value)) {
+            throw ModelException::fromRelationKeyMustBeList(
+                modelClass: $modelClass,
+                property: $property,
+                keyKind: $keyKind,
+            );
+        }
+
+        return self::toColumns($value);
     }
 }

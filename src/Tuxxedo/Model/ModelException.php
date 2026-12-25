@@ -1590,4 +1590,22 @@ class ModelException extends Exception
             ),
         );
     }
+
+    /**
+     * @param class-string $modelClass
+     */
+    public static function fromRelationKeyMustBeList(
+        string $modelClass,
+        string $property,
+        string $keyKind,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%s": relation on property "%s" declares %s as a map; it names the referenced columns, so it must be a column name or a list of column names',
+                $modelClass,
+                $property,
+                $keyKind,
+            ),
+        );
+    }
 }
