@@ -34,35 +34,58 @@ class Instant implements InstantInterface
         string $input,
         ?TimeZoneInterface $default = null,
     ): self {
-        $value = $input;
-        $timeZone = null;
-        $nanosecondFraction = 0;
-
-        if (\preg_match('/^(.+)\[([^\[\]]+)\]$/D', $value, $matches) === 1) {
-            $value = $matches[1];
-            $timeZone = TimeZone::parse(
-                input: $matches[2],
-            );
-        }
-
-        if (\preg_match('/^(.*\d{2}:\d{2}:\d{2})\.(\d{1,9})(?!\d)(.*)$/D', $value, $matches) === 1) {
-            $fraction = \str_pad($matches[2], 9, '0');
-            $value = $matches[1] . '.' . \substr($fraction, 0, 6) . $matches[3];
-            $nanosecondFraction = (int) \substr($fraction, 6);
-        }
-
-        try {
-            $dateTime = new \DateTimeImmutable(
-                datetime: $value,
-                timezone: $timeZone->dateTimeZone ?? $default?->dateTimeZone,
-            );
-        } catch (\Exception $exception) {
+        if (\preg_match(
+            pattern: '/^(-?\d{4,})-(\d{2})-(\d{2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?([Zz]|[+-]\d{2}:?\d{2})?)?(?:\[([^\[\]]+)\])?$/D',
+            subject: $input,
+            matches: $matches,
+        ) !== 1) {
             throw TemporalException::fromMalformedInstantParse(
                 input: $input,
             );
         }
 
+        $year = (int) $matches[1];
+        $month = (int) $matches[2];
+        $day = (int) $matches[3];
+        $hour = (int) ($matches[4] ?? 0);
+        $minute = (int) ($matches[5] ?? 0);
+        $second = (int) ($matches[6] ?? 0);
+        $fraction = \str_pad($matches[7] ?? '', 9, '0');
+        $offset = $matches[8] ?? '';
+        $zone = $matches[9] ?? '';
+
+        if ($month < 1 || $month > 12 || $day < 1 || $day > Month::from($month)->lengthInDays(year: $year) || $hour > 23 || $minute > 59 || $second > 59) {
+            throw TemporalException::fromMalformedInstantParse(
+                input: $input,
+            );
+        }
+
+        $timeZone = $zone !== ''
+            ? TimeZone::parse(
+                input: $zone,
+            )
+            : null;
+
+        $offsetZone = $offset !== ''
+            ? self::parseOffset($input, $offset)
+            : null;
+
+        $dateTime = (new \DateTimeImmutable(
+            datetime: '@0',
+        ))
+            ->setTimezone($offsetZone ?? $timeZone->dateTimeZone ?? $default->dateTimeZone ?? new \DateTimeZone(\date_default_timezone_get()))
+            ->setDate($year, $month, $day)
+            ->setTime($hour, $minute, $second, (int) \substr($fraction, 0, 6));
+
         if ($timeZone !== null) {
+            if ($offsetZone !== null && $timeZone->dateTimeZone->getOffset($dateTime) !== $offsetZone->getOffset($dateTime)) {
+                throw TemporalException::fromInstantOffsetZoneMismatch(
+                    input: $input,
+                    offset: $offset,
+                    zone: $zone,
+                );
+            }
+
             $dateTime = $dateTime->setTimezone(
                 timezone: $timeZone->dateTimeZone,
             );
@@ -70,7 +93,7 @@ class Instant implements InstantInterface
 
         return new self(
             dateTime: $dateTime,
-            nanosecondFraction: $nanosecondFraction,
+            nanosecondFraction: (int) \substr($fraction, 6),
         );
     }
 
@@ -353,5 +376,26 @@ class Instant implements InstantInterface
         );
 
         return $epochSeconds * self::NANOS_PER_SECOND + $microseconds * self::NANOS_PER_MICROSECOND + $instant->nanosecondFraction;
+    }
+
+    private static function parseOffset(
+        string $input,
+        string $offset,
+    ): \DateTimeZone {
+        if ($offset === 'Z' || $offset === 'z') {
+            return new \DateTimeZone('+00:00');
+        }
+
+        $digits = \str_replace(':', '', \substr($offset, 1));
+        $hours = (int) \substr($digits, 0, 2);
+        $minutes = (int) \substr($digits, 2, 2);
+
+        if ($hours > 23 || $minutes > 59) {
+            throw TemporalException::fromMalformedInstantParse(
+                input: $input,
+            );
+        }
+
+        return new \DateTimeZone(\sprintf('%s%02d:%02d', $offset[0], $hours, $minutes));
     }
 }

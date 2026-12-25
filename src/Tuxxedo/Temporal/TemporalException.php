@@ -88,6 +88,21 @@ class TemporalException extends Exception
         );
     }
 
+    public static function fromInstantOffsetZoneMismatch(
+        string $input,
+        string $offset,
+        string $zone,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Cannot parse "%s" as an Instant: offset "%s" does not match time zone "%s" at that moment',
+                $input,
+                $offset,
+                $zone,
+            ),
+        );
+    }
+
     public static function fromInvertedPeriod(
         InstantInterface $start,
         InstantInterface $end,

@@ -566,23 +566,164 @@ class InstantTest extends TestCase
         );
     }
 
-    public function testParseZoneSuffixLetsOffsetDecideMoment(): void
+    public function testParseRejectsAnOffsetThatDisagreesWithTheZoneSuffix(): void
     {
-        $instant = Instant::parse(
+        $this->expectException(TemporalException::class);
+        $this->expectExceptionMessage('offset "+00:00" does not match time zone "Europe/Copenhagen"');
+
+        Instant::parse(
             input: '2026-07-16T12:00:00+00:00[Europe/Copenhagen]',
+        );
+    }
+
+    public function testParseAcceptsBothOffsetsOfADaylightSavingOverlap(): void
+    {
+        $summer = Instant::parse(
+            input: '2026-10-25T02:30:00+02:00[Europe/Copenhagen]',
+        );
+
+        $winter = Instant::parse(
+            input: '2026-10-25T02:30:00+01:00[Europe/Copenhagen]',
         );
 
         self::assertTrue(
-            $instant->equals(
+            $summer->equals(
                 Instant::parse(
-                    input: '2026-07-16T12:00:00Z',
+                    input: '2026-10-25T00:30:00Z',
                 ),
             ),
         );
 
-        self::assertSame(
-            '2026-07-16T14:00:00+02:00',
-            $instant->toIso8601(),
+        self::assertTrue(
+            $winter->equals(
+                Instant::parse(
+                    input: '2026-10-25T01:30:00Z',
+                ),
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{string, string}>
+     */
+    public static function equivalentInputDataProvider(): \Generator
+    {
+        yield 'seconds are optional' => [
+            '2026-07-16T13:05Z',
+            '2026-07-16T13:05:00Z',
+        ];
+
+        yield 'compact offset' => [
+            '2026-07-16T13:05:00+0200',
+            '2026-07-16T11:05:00Z',
+        ];
+
+        yield 'lowercase separator and zulu' => [
+            '2026-07-16t13:05:00z',
+            '2026-07-16T13:05:00Z',
+        ];
+
+        yield 'space separator' => [
+            '2026-07-16 13:05:00+00:00',
+            '2026-07-16T13:05:00Z',
+        ];
+
+        yield 'leap day' => [
+            '2028-02-29',
+            '2028-02-29T00:00:00',
+        ];
+    }
+
+    #[DataProvider('equivalentInputDataProvider')]
+    public function testParseAcceptsEquivalentStrictForms(
+        string $input,
+        string $expected,
+    ): void {
+        self::assertTrue(
+            Instant::parse(input: $input)->equals(
+                Instant::parse(input: $expected),
+            ),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{string}>
+     */
+    public static function nonStrictInputDataProvider(): \Generator
+    {
+        yield 'empty' => [
+            '',
+        ];
+
+        yield 'now' => [
+            'now',
+        ];
+
+        yield 'relative word' => [
+            'tomorrow',
+        ];
+
+        yield 'relative offset' => [
+            '+1 day',
+        ];
+
+        yield 'unix timestamp' => [
+            '@1700000000',
+        ];
+
+        yield 'free text' => [
+            'Dec 25 2026',
+        ];
+
+        yield 'day overflow' => [
+            '2026-02-30T10:00:00Z',
+        ];
+
+        yield 'no leap day' => [
+            '2026-02-29',
+        ];
+
+        yield 'month overflow' => [
+            '2026-13-01',
+        ];
+
+        yield 'hour overflow' => [
+            '2026-01-01T24:00:00Z',
+        ];
+
+        yield 'minute overflow' => [
+            '2026-01-01T12:60:00Z',
+        ];
+
+        yield 'leap second' => [
+            '2026-01-01T12:00:60Z',
+        ];
+
+        yield 'offset overflow' => [
+            '2026-01-01T12:00:00+24:00',
+        ];
+
+        yield 'offset without time' => [
+            '2026-01-15Z',
+        ];
+
+        yield 'fraction without seconds' => [
+            '2026-01-01T12:00.5Z',
+        ];
+
+        yield 'trailing newline' => [
+            "2026-01-01T12:00:00Z\n",
+        ];
+    }
+
+    #[DataProvider('nonStrictInputDataProvider')]
+    public function testParseRejectsNonStrictInput(
+        string $input,
+    ): void {
+        $this->expectException(TemporalException::class);
+
+        Instant::parse(
+            input: $input,
         );
     }
 
