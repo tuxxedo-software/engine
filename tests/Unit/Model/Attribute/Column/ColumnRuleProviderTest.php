@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\CharColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatement;
 use Tuxxedo\Model\Attribute\Column\BigInteger;
@@ -336,6 +337,30 @@ class ColumnRuleProviderTest extends TestCase
             -32768,
             32767,
         ];
+
+        yield 'unsigned TinyInteger' => [
+            new TinyInteger(
+                unsigned: true,
+            ),
+            0,
+            255,
+        ];
+
+        yield 'unsigned SmallInteger' => [
+            new SmallInteger(
+                unsigned: true,
+            ),
+            0,
+            65535,
+        ];
+
+        yield 'unsigned Integer' => [
+            new Integer(
+                unsigned: true,
+            ),
+            0,
+            4294967295,
+        ];
     }
 
     #[DataProvider('boundedIntegerDataProvider')]
@@ -404,6 +429,51 @@ class ColumnRuleProviderTest extends TestCase
         $column = new Uuid();
 
         self::assertNull($column->coercer);
+    }
+
+    public function testIntegerColumnsPassUnsignedToTheColumnType(): void
+    {
+        $statement = new CreateTableStatement(
+            table: 'entities',
+        );
+
+        $columns = [
+            (new TinyInteger(
+                unsigned: true,
+            ))->toColumnType(
+                statement: $statement,
+                columnName: 'tiny',
+            ),
+            (new SmallInteger(
+                unsigned: true,
+            ))->toColumnType(
+                statement: $statement,
+                columnName: 'small',
+            ),
+            (new Integer(
+                unsigned: true,
+            ))->toColumnType(
+                statement: $statement,
+                columnName: 'regular',
+            ),
+            (new Integer())->toColumnType(
+                statement: $statement,
+                columnName: 'signed',
+            ),
+        ];
+
+        self::assertSame(
+            [
+                true,
+                true,
+                true,
+                false,
+            ],
+            \array_map(
+                static fn (object $column): bool => $column instanceof IntegerColumnInterface && $column->unsigned,
+                $columns,
+            ),
+        );
     }
 
     public function testUuidToColumnTypeProducesUuidColumn(): void

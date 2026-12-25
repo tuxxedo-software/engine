@@ -21,6 +21,8 @@ use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Lock\LockMode;
 use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ForeignKeyAction;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
@@ -847,6 +849,33 @@ class MysqlDialectTest extends TestCase
                 'table' => 'widgets',
             ],
             $result->parameters,
+        );
+    }
+
+    public function testUnsignedIntegerColumns(): void
+    {
+        $dialect = new MysqlDialect();
+
+        self::assertSame(
+            [
+                '`tiny` TINYINT UNSIGNED NOT NULL',
+                '`small` SMALLINT UNSIGNED NOT NULL',
+                '`regular` INTEGER UNSIGNED NOT NULL',
+            ],
+            [
+                (new TinyIntegerColumn(
+                    name: 'tiny',
+                    unsigned: true,
+                ))->toSql($dialect),
+                (new SmallIntegerColumn(
+                    name: 'small',
+                    unsigned: true,
+                ))->toSql($dialect),
+                (new IntegerColumn(
+                    name: 'regular',
+                    unsigned: true,
+                ))->toSql($dialect),
+            ],
         );
     }
 }

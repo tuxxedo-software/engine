@@ -252,6 +252,7 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
         bool $autoIncrement = false,
         bool $unique = false,
         int|null $default = null,
+        bool $unsigned = false,
     ): ColumnInterface {
         return $this->columns[] = new IntegerColumn(
             name: $name,
@@ -260,6 +261,7 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
             autoIncrement: $autoIncrement,
             unique: $unique,
             default: $default,
+            unsigned: $unsigned,
         );
     }
 
@@ -280,6 +282,7 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
         bool $autoIncrement = false,
         bool $unique = false,
         int|null $default = null,
+        bool $unsigned = false,
     ): ColumnInterface {
         return $this->columns[] = new SmallIntegerColumn(
             name: $name,
@@ -288,6 +291,7 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
             autoIncrement: $autoIncrement,
             unique: $unique,
             default: $default,
+            unsigned: $unsigned,
         );
     }
 
@@ -324,6 +328,7 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
         bool $autoIncrement = false,
         bool $unique = false,
         int|null $default = null,
+        bool $unsigned = false,
     ): ColumnInterface {
         return $this->columns[] = new TinyIntegerColumn(
             name: $name,
@@ -332,6 +337,7 @@ class CreateTableStatement extends AbstractTableStatement implements CreateTable
             autoIncrement: $autoIncrement,
             unique: $unique,
             default: $default,
+            unsigned: $unsigned,
         );
     }
 

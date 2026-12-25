@@ -29,6 +29,18 @@ class RelationSubqueryTest extends TestCase
         ))->whereHas('author');
     }
 
+    public function testWhereHasWithCountWithoutModelContextThrows(): void
+    {
+        $this->expectException(ModelException::class);
+
+        (new RelationSubquery(
+            table: 'comments',
+        ))->whereHas(
+            relationName: 'author',
+            count: 2,
+        );
+    }
+
     public function testWhereDoesntHaveWithoutModelContextThrows(): void
     {
         $this->expectException(ModelException::class);

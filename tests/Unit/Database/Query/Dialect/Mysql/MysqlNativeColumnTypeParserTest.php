@@ -344,6 +344,34 @@ class MysqlNativeColumnTypeParserTest extends TestCase
         self::assertTrue($column->autoIncrement);
     }
 
+    public function testParsesUnsignedIntegerTypes(): void
+    {
+        $tiny = $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'tinyint(3) unsigned'),
+        );
+
+        $small = $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'smallint unsigned'),
+        );
+
+        $regular = $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'int(10) unsigned'),
+        );
+
+        $signed = $this->parser->parse(
+            description: $this->makeDescription(nativeType: 'int'),
+        );
+
+        self::assertInstanceOf(TinyIntegerColumn::class, $tiny);
+        self::assertInstanceOf(SmallIntegerColumn::class, $small);
+        self::assertInstanceOf(IntegerColumn::class, $regular);
+        self::assertInstanceOf(IntegerColumn::class, $signed);
+        self::assertTrue($tiny->unsigned);
+        self::assertTrue($small->unsigned);
+        self::assertTrue($regular->unsigned);
+        self::assertFalse($signed->unsigned);
+    }
+
     public function testCoercesIntegerDefault(): void
     {
         $column = $this->parser->parse(

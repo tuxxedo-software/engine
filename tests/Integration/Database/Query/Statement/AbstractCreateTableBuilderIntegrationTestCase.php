@@ -803,6 +803,82 @@ abstract class AbstractCreateTableBuilderIntegrationTestCase extends AbstractBui
         );
     }
 
+    public function testCreateTableWithUnsignedIntegerColumnsAcceptsTheUnsignedRange(): void
+    {
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->tinyInteger(
+            name: 'tiny',
+            unsigned: true,
+        );
+
+        $table->smallInteger(
+            name: 'small',
+            unsigned: true,
+        );
+
+        $table->integer(
+            name: 'regular',
+            unsigned: true,
+        );
+
+        $table->execute();
+
+        $this->connection->insert(
+            table: 'widgets',
+        )
+            ->set(
+                column: 'tiny',
+                value: 255,
+            )
+            ->set(
+                column: 'small',
+                value: 65535,
+            )
+            ->set(
+                column: 'regular',
+                value: 4294967295,
+            )
+            ->execute();
+
+        $row = $this->connection->query(
+            sql: 'SELECT tiny, small, regular FROM widgets',
+            native: true,
+        )->fetchAssoc();
+
+        self::assertEquals(
+            [
+                'tiny' => 255,
+                'small' => 65535,
+                'regular' => 4294967295,
+            ],
+            $row,
+        );
+    }
+
+    public function testCreateTableWithUnsignedIntegerColumnRejectsNegativeValues(): void
+    {
+        $table = $this->connection->createTable(
+            table: 'widgets',
+        );
+
+        $table->integer(
+            name: 'regular',
+            unsigned: true,
+        );
+
+        $table->execute();
+
+        $this->expectException(DatabaseException::class);
+
+        $this->connection->query(
+            sql: 'INSERT INTO widgets (regular) VALUES (-1)',
+            native: true,
+        );
+    }
+
     public function testCreateTableWithVarcharColumn(): void
     {
         $table = $this->connection->createTable(

@@ -21,6 +21,8 @@ use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
 use Tuxxedo\Database\Query\Statement\Lock\LockMode;
 use Tuxxedo\Database\Query\Statement\Lock\LockWait;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddForeignKey;
@@ -600,6 +602,33 @@ class SqliteDialectTest extends TestCase
                 'table' => 'widgets',
             ],
             $result->parameters,
+        );
+    }
+
+    public function testUnsignedIntegerColumns(): void
+    {
+        $dialect = new SqliteDialect();
+
+        self::assertSame(
+            [
+                '"tiny" TINYINT CONSTRAINT "tiny_check" CHECK ("tiny" >= 0) NOT NULL',
+                '"small" SMALLINT CONSTRAINT "small_check" CHECK ("small" >= 0) NOT NULL',
+                '"regular" INTEGER CONSTRAINT "regular_check" CHECK ("regular" >= 0) NOT NULL',
+            ],
+            [
+                (new TinyIntegerColumn(
+                    name: 'tiny',
+                    unsigned: true,
+                ))->toSql($dialect),
+                (new SmallIntegerColumn(
+                    name: 'small',
+                    unsigned: true,
+                ))->toSql($dialect),
+                (new IntegerColumn(
+                    name: 'regular',
+                    unsigned: true,
+                ))->toSql($dialect),
+            ],
         );
     }
 }

@@ -1714,6 +1714,7 @@ abstract class AbstractQueryable implements QueryableInterface
 
     /**
      * @param (\Closure(RelationSubqueryInterface): void)|null $callback
+     * @param list<string>|null $scope
      * @return array{subquery: RelationSubquery, target: ModelMetaDataInterface, qualifier: string}
      */
     private function buildRelationJoinChain(
@@ -1723,12 +1724,14 @@ abstract class AbstractQueryable implements QueryableInterface
         ?\Closure $callback,
         bool $includeDeleted,
         string $methodName,
+        ?string $parentQualifier = null,
+        ?array $scope = null,
     ): array {
-        $scope = [
+        $scope ??= [
             $parentMetaData->table,
         ];
 
-        $parentQualifier = $parentMetaData->table;
+        $parentQualifier ??= $parentMetaData->table;
         $steps = [];
 
         foreach (\explode('.', $relationName) as $segment) {
@@ -1886,6 +1889,16 @@ abstract class AbstractQueryable implements QueryableInterface
                 callback: $callback,
                 includeDeleted: $includeDeleted,
             ),
+            countFactory: fn (string $relationName, ?\Closure $callback, bool $includeDeleted): SelectStatementInterface => $this->buildRelationJoinChain(
+                manager: $manager,
+                parentMetaData: $metaData,
+                relationName: $relationName,
+                callback: $callback,
+                includeDeleted: $includeDeleted,
+                methodName: 'whereHas',
+                parentQualifier: $factoryQualifier,
+                scope: $scope,
+            )['subquery']->selectCount(),
             pivotQualifier: $pivotQualifier,
         );
 

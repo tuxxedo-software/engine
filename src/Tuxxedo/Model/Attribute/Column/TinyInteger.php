@@ -43,6 +43,7 @@ readonly class TinyInteger implements ColumnInterface, RuleProviderInterface
         public bool $autoIncrement = false,
         public bool $unique = false,
         public ?int $default = null,
+        public bool $unsigned = false,
     ) {
         $this->coercerArguments = [];
     }
@@ -54,8 +55,12 @@ readonly class TinyInteger implements ColumnInterface, RuleProviderInterface
         );
 
         yield new RangeRule(
-            min: -128,
-            max: 127,
+            min: $this->unsigned
+                ? 0
+                : -128,
+            max: $this->unsigned
+                ? 255
+                : 127,
         );
     }
 
@@ -70,6 +75,7 @@ readonly class TinyInteger implements ColumnInterface, RuleProviderInterface
             autoIncrement: $this->autoIncrement,
             unique: $this->unique,
             default: $this->default,
+            unsigned: $this->unsigned,
         );
     }
 }

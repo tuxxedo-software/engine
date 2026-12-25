@@ -25,6 +25,8 @@ use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\VarcharColumn;
 use Tuxxedo\Database\Query\Statement\Table\ForeignKeyAction;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
@@ -1032,5 +1034,32 @@ class PgsqlDialectTest extends TestCase
     {
         self::assertSame('?', (new PgsqlDialect())->literalQuestionMark());
         self::assertSame('??', (new PgsqlDialect(usePositionalPlaceholders: true))->literalQuestionMark());
+    }
+
+    public function testUnsignedIntegerColumns(): void
+    {
+        $dialect = new PgsqlDialect();
+
+        self::assertSame(
+            [
+                '"tiny" SMALLINT CONSTRAINT "tiny_check" CHECK ("tiny" >= 0) NOT NULL',
+                '"small" INTEGER CONSTRAINT "small_check" CHECK ("small" >= 0) NOT NULL',
+                '"regular" BIGINT CONSTRAINT "regular_check" CHECK ("regular" >= 0) NOT NULL',
+            ],
+            [
+                (new TinyIntegerColumn(
+                    name: 'tiny',
+                    unsigned: true,
+                ))->toSql($dialect),
+                (new SmallIntegerColumn(
+                    name: 'small',
+                    unsigned: true,
+                ))->toSql($dialect),
+                (new IntegerColumn(
+                    name: 'regular',
+                    unsigned: true,
+                ))->toSql($dialect),
+            ],
+        );
     }
 }

@@ -15,7 +15,7 @@ namespace Tuxxedo\Database\Query\Statement\Table\Column;
 
 use Tuxxedo\Database\Query\Dialect\DialectInterface;
 
-class IntegerColumn extends AbstractColumn
+class IntegerColumn extends AbstractColumn implements IntegerColumnInterface
 {
     public function __construct(
         string $name,
@@ -24,6 +24,7 @@ class IntegerColumn extends AbstractColumn
         bool $autoIncrement = false,
         bool $unique = false,
         int|null $default = null,
+        public readonly bool $unsigned = false,
     ) {
         parent::__construct(
             name: $name,

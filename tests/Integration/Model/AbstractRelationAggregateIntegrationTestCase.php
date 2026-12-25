@@ -451,6 +451,114 @@ abstract class AbstractRelationAggregateIntegrationTestCase extends AbstractMode
         );
     }
 
+    public function testNestedWhereHasWithCountThresholdInsideRelationCallback(): void
+    {
+        self::assertSame(
+            [
+                $this->ownerOneId,
+            ],
+            $this->ownerIds(
+                $this->modelsManager
+                    ->query(AggregateOrder::class)
+                    ->whereHas(
+                        relationName: 'owner',
+                        callback: static function (RelationSubqueryInterface $owner): void {
+                            $owner->whereHas(
+                                relationName: 'orders',
+                                count: 3,
+                            );
+                        },
+                    ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                $this->ownerTwoId,
+            ],
+            $this->ownerIds(
+                $this->modelsManager
+                    ->query(AggregateOrder::class)
+                    ->whereHas(
+                        relationName: 'owner',
+                        callback: static function (RelationSubqueryInterface $owner): void {
+                            $owner->whereHas(
+                                relationName: 'orders',
+                                operator: '=',
+                                count: 2,
+                            );
+                        },
+                    ),
+            ),
+        );
+    }
+
+    public function testNestedOrWhereHasWithCountThresholdInsideRelationCallback(): void
+    {
+        self::assertSame(
+            [
+                $this->ownerOneId,
+                $this->ownerTwoId,
+            ],
+            $this->ownerIds(
+                $this->modelsManager
+                    ->query(AggregateOrder::class)
+                    ->whereHas(
+                        relationName: 'owner',
+                        callback: static function (RelationSubqueryInterface $owner): void {
+                            $owner
+                                ->where('aggregate_owners.label', 'two')
+                                ->orWhereHas(
+                                    relationName: 'orders',
+                                    count: 3,
+                                );
+                        },
+                    ),
+            ),
+        );
+    }
+
+    public function testNestedWhereHasWithCountThresholdOnNestedPathInsideRelationCallback(): void
+    {
+        self::assertSame(
+            [
+                $this->ownerOneId,
+                $this->ownerTwoId,
+            ],
+            $this->ownerIds(
+                $this->modelsManager
+                    ->query(AggregateOrder::class)
+                    ->whereHas(
+                        relationName: 'owner',
+                        callback: static function (RelationSubqueryInterface $owner): void {
+                            $owner->whereHas(
+                                relationName: 'region.owners',
+                                operator: '=',
+                                count: 2,
+                            );
+                        },
+                    ),
+            ),
+        );
+
+        self::assertSame(
+            [],
+            $this->ownerIds(
+                $this->modelsManager
+                    ->query(AggregateOrder::class)
+                    ->whereHas(
+                        relationName: 'owner',
+                        callback: static function (RelationSubqueryInterface $owner): void {
+                            $owner->whereHas(
+                                relationName: 'region.owners',
+                                count: 3,
+                            );
+                        },
+                    ),
+            ),
+        );
+    }
+
     public function testNestedOrWhereDoesntHaveInsideRelationCallback(): void
     {
         self::assertSame(

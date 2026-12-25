@@ -25,6 +25,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\BinaryColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\DropColumn;
@@ -97,6 +98,13 @@ class SqliteDialect implements DialectInterface
     public function columnCheck(
         ColumnInterface $column,
     ): ?string {
+        if ($column instanceof IntegerColumnInterface && $column->unsigned) {
+            return \sprintf(
+                '%s >= 0',
+                $this->identifier($column->name),
+            );
+        }
+
         if (!$column instanceof EnumerationColumn) {
             return null;
         }

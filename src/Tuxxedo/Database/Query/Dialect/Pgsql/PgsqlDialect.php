@@ -29,7 +29,10 @@ use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\DateTimeColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\DoubleColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\UuidColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
@@ -142,6 +145,14 @@ class PgsqlDialect implements DialectInterface
             return 'JSONB';
         }
 
+        if ($column instanceof SmallIntegerColumn && $column->unsigned) {
+            return 'INTEGER';
+        }
+
+        if ($column instanceof IntegerColumn && $column->unsigned) {
+            return 'BIGINT';
+        }
+
         if ($column instanceof TinyIntegerColumn) {
             return 'SMALLINT';
         }
@@ -156,6 +167,13 @@ class PgsqlDialect implements DialectInterface
     public function columnCheck(
         ColumnInterface $column,
     ): ?string {
+        if ($column instanceof IntegerColumnInterface && $column->unsigned) {
+            return \sprintf(
+                '%s >= 0',
+                $this->identifier($column->name),
+            );
+        }
+
         if (!$column instanceof EnumerationColumn) {
             return null;
         }

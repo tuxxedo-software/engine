@@ -19,6 +19,7 @@ use Tuxxedo\Model\Attribute\ColumnInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Validator\Rule\Integer\IntegerRule;
+use Tuxxedo\Validator\Rule\Range\RangeRule;
 use Tuxxedo\Validator\RuleProviderInterface;
 
 #[\Attribute(flags: \Attribute::TARGET_PROPERTY)]
@@ -42,6 +43,7 @@ readonly class Integer implements ColumnInterface, RuleProviderInterface
         public bool $autoIncrement = false,
         public bool $unique = false,
         public ?int $default = null,
+        public bool $unsigned = false,
     ) {
         $this->coercerArguments = [];
     }
@@ -51,6 +53,13 @@ readonly class Integer implements ColumnInterface, RuleProviderInterface
         yield new IntegerRule(
             strict: true,
         );
+
+        if ($this->unsigned) {
+            yield new RangeRule(
+                min: 0,
+                max: 4294967295,
+            );
+        }
     }
 
     public function toColumnType(
@@ -64,6 +73,7 @@ readonly class Integer implements ColumnInterface, RuleProviderInterface
             autoIncrement: $this->autoIncrement,
             unique: $this->unique,
             default: $this->default,
+            unsigned: $this->unsigned,
         );
     }
 }

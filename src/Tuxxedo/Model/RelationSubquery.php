@@ -28,15 +28,22 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
      */
     private ?\Closure $existsFactory = null;
 
+    /**
+     * @var (\Closure(string, (\Closure(RelationSubqueryInterface): void)|null, bool): SelectStatementInterface)|null
+     */
+    private ?\Closure $countFactory = null;
+
     private ?string $pivotQualifier = null;
 
     /**
      * @param \Closure(string, (\Closure(RelationSubqueryInterface): void)|null, bool): SelectStatementInterface $existsFactory
+     * @param \Closure(string, (\Closure(RelationSubqueryInterface): void)|null, bool): SelectStatementInterface $countFactory
      */
     public static function createForRelation(
         string $table,
         ConnectionInterface $connection,
         \Closure $existsFactory,
+        \Closure $countFactory,
         ?string $pivotQualifier = null,
     ): static {
         $subquery = new static(
@@ -45,6 +52,7 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
         );
 
         $subquery->existsFactory = $existsFactory;
+        $subquery->countFactory = $countFactory;
         $subquery->pivotQualifier = $pivotQualifier;
 
         return $subquery;
@@ -54,13 +62,31 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
         string $relationName,
         ?\Closure $callback = null,
         bool $includeDeleted = false,
+        ConditionOperator|string $operator = ConditionOperator::GREATER_THAN_OR_EQUAL,
+        int $count = 1,
     ): static {
-        return $this->whereExists(
-            $this->buildExistsSubquery(
+        if (\is_string($operator)) {
+            $operator = ConditionOperator::fromInput($operator);
+        }
+
+        if ($operator === ConditionOperator::GREATER_THAN_OR_EQUAL && $count === 1) {
+            return $this->whereExists(
+                $this->buildExistsSubquery(
+                    relationName: $relationName,
+                    callback: $callback,
+                    includeDeleted: $includeDeleted,
+                ),
+            );
+        }
+
+        return $this->whereSubquery(
+            subquery: $this->buildCountSubquery(
                 relationName: $relationName,
                 callback: $callback,
                 includeDeleted: $includeDeleted,
             ),
+            value: $count,
+            operator: $operator,
         );
     }
 
@@ -105,13 +131,31 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
         string $relationName,
         ?\Closure $callback = null,
         bool $includeDeleted = false,
+        ConditionOperator|string $operator = ConditionOperator::GREATER_THAN_OR_EQUAL,
+        int $count = 1,
     ): static {
-        return $this->orWhereExists(
-            $this->buildExistsSubquery(
+        if (\is_string($operator)) {
+            $operator = ConditionOperator::fromInput($operator);
+        }
+
+        if ($operator === ConditionOperator::GREATER_THAN_OR_EQUAL && $count === 1) {
+            return $this->orWhereExists(
+                $this->buildExistsSubquery(
+                    relationName: $relationName,
+                    callback: $callback,
+                    includeDeleted: $includeDeleted,
+                ),
+            );
+        }
+
+        return $this->orWhereSubquery(
+            subquery: $this->buildCountSubquery(
                 relationName: $relationName,
                 callback: $callback,
                 includeDeleted: $includeDeleted,
             ),
+            value: $count,
+            operator: $operator,
         );
     }
 
@@ -146,6 +190,23 @@ class RelationSubquery extends SelectStatement implements RelationSubqueryInterf
         }
 
         return ($this->existsFactory)($relationName, $callback, $includeDeleted);
+    }
+
+    /**
+     * @param (\Closure(RelationSubqueryInterface): void)|null $callback
+     */
+    private function buildCountSubquery(
+        string $relationName,
+        ?\Closure $callback,
+        bool $includeDeleted,
+    ): SelectStatementInterface {
+        if ($this->countFactory === null) {
+            throw ModelException::fromChainMethodRequiresModelContext(
+                method: 'whereHas',
+            );
+        }
+
+        return ($this->countFactory)($relationName, $callback, $includeDeleted);
     }
 
     public function wherePivot(

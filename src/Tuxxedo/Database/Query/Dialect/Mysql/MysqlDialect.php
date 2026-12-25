@@ -26,8 +26,11 @@ use Tuxxedo\Database\Query\Statement\Table\Column\BlobColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\BooleanColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\Column\EnumerationColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\IntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\JsonColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\SmallIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Column\TextColumn;
+use Tuxxedo\Database\Query\Statement\Table\Column\TinyIntegerColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddColumn;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddForeignKey;
 use Tuxxedo\Database\Query\Statement\Table\Operation\AddFullTextIndex;
@@ -115,6 +118,18 @@ class MysqlDialect implements DialectInterface
 
         if ($column instanceof TextColumn) {
             return 'LONGTEXT';
+        }
+
+        if ($column instanceof TinyIntegerColumn && $column->unsigned) {
+            return 'TINYINT UNSIGNED';
+        }
+
+        if ($column instanceof SmallIntegerColumn && $column->unsigned) {
+            return 'SMALLINT UNSIGNED';
+        }
+
+        if ($column instanceof IntegerColumn && $column->unsigned) {
+            return 'INTEGER UNSIGNED';
         }
 
         return null;

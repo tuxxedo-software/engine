@@ -35,6 +35,8 @@ interface RelationSubqueryInterface extends SelectStatementInterface
         string $relationName,
         ?\Closure $callback = null,
         bool $includeDeleted = false,
+        ConditionOperator|string $operator = ConditionOperator::GREATER_THAN_OR_EQUAL,
+        int $count = 1,
     ): static;
 
     /**
@@ -57,6 +59,8 @@ interface RelationSubqueryInterface extends SelectStatementInterface
         string $relationName,
         ?\Closure $callback = null,
         bool $includeDeleted = false,
+        ConditionOperator|string $operator = ConditionOperator::GREATER_THAN_OR_EQUAL,
+        int $count = 1,
     ): static;
 
     /**

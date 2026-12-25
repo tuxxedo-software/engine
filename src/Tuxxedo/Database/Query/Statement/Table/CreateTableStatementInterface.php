@@ -111,6 +111,7 @@ interface CreateTableStatementInterface extends StatementInterface
         bool $autoIncrement = false,
         bool $unique = false,
         int|null $default = null,
+        bool $unsigned = false,
     ): ColumnInterface;
 
     public function json(
@@ -125,6 +126,7 @@ interface CreateTableStatementInterface extends StatementInterface
         bool $autoIncrement = false,
         bool $unique = false,
         int|null $default = null,
+        bool $unsigned = false,
     ): ColumnInterface;
 
     public function text(
@@ -147,6 +149,7 @@ interface CreateTableStatementInterface extends StatementInterface
         bool $autoIncrement = false,
         bool $unique = false,
         int|null $default = null,
+        bool $unsigned = false,
     ): ColumnInterface;
 
     public function binary(

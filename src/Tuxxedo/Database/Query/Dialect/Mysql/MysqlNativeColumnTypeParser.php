@@ -46,15 +46,17 @@ class MysqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
         $normalized = \strtolower(\trim($description->nativeType));
         $baseType = $this->extractBaseType($normalized);
         $arguments = $this->extractArguments($normalized);
+        $unsigned = \str_contains($normalized, ' unsigned');
 
         return match ($baseType) {
-            'tinyint' => $this->parseTinyInteger($description, $arguments),
+            'tinyint' => $this->parseTinyInteger($description, $arguments, $unsigned),
             'smallint' => new SmallIntegerColumn(
                 name: $description->name,
                 nullable: $description->nullable,
                 primaryKey: $description->primary,
                 autoIncrement: $description->autoIncrement,
                 default: $this->coerceIntDefault($description->default),
+                unsigned: $unsigned,
             ),
             'mediumint', 'int', 'integer' => new IntegerColumn(
                 name: $description->name,
@@ -62,6 +64,7 @@ class MysqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
                 primaryKey: $description->primary,
                 autoIncrement: $description->autoIncrement,
                 default: $this->coerceIntDefault($description->default),
+                unsigned: $unsigned,
             ),
             'bigint' => new BigIntegerColumn(
                 name: $description->name,
@@ -119,6 +122,7 @@ class MysqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
     private function parseTinyInteger(
         ColumnDescriptionInterface $description,
         string $arguments,
+        bool $unsigned,
     ): ColumnInterface {
         if ($arguments === '1') {
             return new BooleanColumn(
@@ -134,6 +138,7 @@ class MysqlNativeColumnTypeParser implements NativeColumnTypeParserInterface
             primaryKey: $description->primary,
             autoIncrement: $description->autoIncrement,
             default: $this->coerceIntDefault($description->default),
+            unsigned: $unsigned,
         );
     }
 
