@@ -22,6 +22,7 @@ use Fixture\Model\Aggregate\AggregateTag;
 use Tuxxedo\Database\Query\Statement\Join\JoinConditionInterface;
 use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 use Tuxxedo\Model\ModelException;
+use Tuxxedo\Model\Relation;
 use Tuxxedo\Model\RelationSubqueryInterface;
 
 abstract class AbstractRelationAggregateIntegrationTestCase extends AbstractModelIntegrationTestCase
@@ -1118,6 +1119,118 @@ abstract class AbstractRelationAggregateIntegrationTestCase extends AbstractMode
         self::assertSame(300, $regions['north']->ordersTotal);
     }
 
+    public function testEagerHasManyFollowsTheConstraintOrder(): void
+    {
+        self::assertSame(
+            [
+                'empty' => [],
+                'one' => [
+                    30,
+                    20,
+                    10,
+                ],
+                'two' => [
+                    200,
+                    100,
+                ],
+            ],
+            $this->orderAmountsByLabel(
+                $this->modelsManager->findAll(
+                    class: AggregateOwner::class,
+                    with: [
+                        'orders' => static fn (Relation $orders): Relation => $orders->orderBy(
+                            column: 'amount',
+                            direction: OrderDirection::DESC,
+                        ),
+                    ],
+                ),
+            ),
+        );
+    }
+
+    public function testEagerHasManyLimitTakesTheFirstRowsInConstraintOrder(): void
+    {
+        self::assertSame(
+            [
+                'empty' => [],
+                'one' => [
+                    30,
+                    20,
+                ],
+                'two' => [
+                    200,
+                    100,
+                ],
+            ],
+            $this->orderAmountsByLabel(
+                $this->modelsManager->findAll(
+                    class: AggregateOwner::class,
+                    with: [
+                        'orders' => static fn (Relation $orders): Relation => $orders
+                            ->orderBy(
+                                column: 'amount',
+                                direction: OrderDirection::DESC,
+                            )
+                            ->page(
+                                limit: 2,
+                            ),
+                    ],
+                ),
+            ),
+        );
+    }
+
+    public function testEagerHasManyThroughFollowsTheConstraintOrder(): void
+    {
+        self::assertSame(
+            [
+                'north' => [
+                    200,
+                    100,
+                    30,
+                    20,
+                    10,
+                ],
+                'south' => [],
+            ],
+            $this->orderAmountsByLabel(
+                $this->modelsManager->findAll(
+                    class: AggregateRegion::class,
+                    with: [
+                        'orders' => static fn (Relation $orders): Relation => $orders->orderBy(
+                            column: 'amount',
+                            direction: OrderDirection::DESC,
+                        ),
+                    ],
+                ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'north' => [
+                    10,
+                    20,
+                ],
+                'south' => [],
+            ],
+            $this->orderAmountsByLabel(
+                $this->modelsManager->findAll(
+                    class: AggregateRegion::class,
+                    with: [
+                        'orders' => static fn (Relation $orders): Relation => $orders
+                            ->orderBy(
+                                column: 'amount',
+                            )
+                            ->page(
+                                limit: 2,
+                            ),
+                    ],
+                ),
+            ),
+        );
+    }
+
     public function testNestedPathCallbackWhereHasResolvesFromLastSegment(): void
     {
         $regions = $this->regionsByLabel(
@@ -1713,6 +1826,32 @@ abstract class AbstractRelationAggregateIntegrationTestCase extends AbstractMode
         }
 
         return $labels;
+    }
+
+    /**
+     * @param iterable<AggregateOwner|AggregateRegion> $models
+     * @return array<string, list<int>>
+     */
+    private function orderAmountsByLabel(
+        iterable $models,
+    ): array {
+        $amounts = [];
+
+        foreach ($models as $model) {
+            self::assertInstanceOf(Relation::class, $model->orders);
+
+            $amounts[$model->label] = [];
+
+            foreach ($model->orders as $order) {
+                self::assertInstanceOf(AggregateOrder::class, $order);
+
+                $amounts[$model->label][] = $order->amount;
+            }
+        }
+
+        \ksort($amounts);
+
+        return $amounts;
     }
 
     /**

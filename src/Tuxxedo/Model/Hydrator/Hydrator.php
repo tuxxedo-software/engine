@@ -49,6 +49,8 @@ use Tuxxedo\Reflection\PropertyReflector;
 
 class Hydrator implements HydratorInterface
 {
+    private const string EAGER_PARENT_KEY_ALIAS = 'tuxxedo_eager_parent_key_';
+
     public function __construct(
         private readonly ModelsManagerInterface $modelsManager,
         private readonly MetaDataInterface $metaData,
@@ -1080,21 +1082,21 @@ class Hydrator implements HydratorInterface
                 if ($attribute instanceof HasMany) {
                     $this->eagerLoadHasMany($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof BelongsToMany) {
-                    $this->eagerLoadBelongsToMany($chunk, $metaData, $relation, $shaped, $keyListSize);
+                    $this->eagerLoadBelongsToMany($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof HasManyThrough) {
-                    $this->eagerLoadHasManyThrough($chunk, $metaData, $relation, $shaped, $keyListSize);
+                    $this->eagerLoadHasManyThrough($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof HasOne) {
                     $this->eagerLoadHasOne($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof BelongsTo) {
                     $this->eagerLoadBelongsTo($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof HasOneThrough) {
-                    $this->eagerLoadHasOneThrough($chunk, $metaData, $relation, $shaped, $keyListSize);
+                    $this->eagerLoadHasOneThrough($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof MorphOne) {
                     $this->eagerLoadMorphOne($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof MorphMany) {
                     $this->eagerLoadMorphMany($chunk, $metaData, $relation, $shaped);
                 } elseif ($attribute instanceof MorphToMany) {
-                    $this->eagerLoadMorphToMany($chunk, $metaData, $relation, $shaped, $keyListSize);
+                    $this->eagerLoadMorphToMany($chunk, $metaData, $relation, $shaped);
                 } else {
                     // @codeCoverageIgnoreStart
                     throw ModelException::fromEagerLoadingNotYetSupported(
@@ -1259,6 +1261,8 @@ class Hydrator implements HydratorInterface
             $shaped = $this->shapeConstraint($constraint, $targetClass);
             $this->applyConstraintToBatch($targetQuery, $shaped);
             $manager->applyFilters($targetQuery, $targetMetaData);
+
+            self::applyOrderBy($targetQuery, $shaped->orderBy ?? []);
 
             $rows = $targetQuery->fetchAll($targetClass, $manager->hydrator);
 
@@ -1557,6 +1561,8 @@ class Hydrator implements HydratorInterface
             $this->applyConstraintToBatch($batchQuery, $shaped);
             $manager->applyFilters($batchQuery, $targetMetaData);
 
+            self::applyOrderBy($batchQuery, $shaped->orderBy ?? []);
+
             $batchRows = $batchQuery->fetchAll($relatedClass, $manager->hydrator);
 
             foreach ($batchRows as $row) {
@@ -1634,14 +1640,12 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
-     * @param positive-int $keyListSize
      */
     private function eagerLoadBelongsToMany(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
-        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var BelongsToMany $attribute */
         $attribute = $relation->attribute;
@@ -1678,16 +1682,6 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        $targetPropertyNames = [];
-
-        foreach ($targetPkColumns as $targetColumn) {
-            $targetPropertyNames[$targetColumn] = $this->findPropertyByColumn(
-                metaData: $targetMetaData,
-                column: $targetColumn,
-                relationProperty: $relation->property,
-            );
-        }
-
         /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $parentTuplesByHash */
         $parentTuplesByHash = [];
 
@@ -1701,89 +1695,24 @@ class Hydrator implements HydratorInterface
             $parentTuplesByHash[RelationKeyTupleHasher::hash(\array_values($tuple))] = $tuple;
         }
 
-        /** @var array<string, list<string>> $targetHashesByParent */
-        $targetHashesByParent = [];
-        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $targetTuplesByHash */
-        $targetTuplesByHash = [];
-        /** @var array<string, object> $targetsByHash */
-        $targetsByHash = [];
-        /** @var array<string, array<string, object>> $pivotsByParent */
-        $pivotsByParent = [];
         $pivotClass = $attribute->pivot;
         $pivotsComplete = $shaped === null || $shaped->pivotCriteria === [];
 
-        if (\sizeof($parentTuplesByHash) > 0) {
-            $pivotQuery = $manager->connection->select($pivotTable);
-
-            if ($pivotClass === null) {
-                $pivotQuery->select(...$pivotSourceColumns, ...$pivotTargetColumns);
-            }
-
-            $this->applyCompositeTuplesFilter($pivotQuery, $parentPkColumns, $pivotSourceColumns, $parentTuplesByHash);
-            $this->applyPivotConstraintToBatch($pivotQuery, $shaped, $pivotTable);
-
-            $pivotResult = $pivotQuery->execute();
-
-            foreach ($pivotResult as $row) {
-                /** @var non-empty-array<string, BinaryInterface|int|string> $parentTuple */
-                $parentTuple = [];
-                /** @var non-empty-array<string, BinaryInterface|int|string> $targetTuple */
-                $targetTuple = [];
-
-                foreach ($pivotSourceColumns as $index => $pivotSourceColumn) {
-                    $value = $row->properties[$pivotSourceColumn] ?? null;
-
-                    if (!\is_int($value) && !\is_string($value)) {
-                        continue 2; // @codeCoverageIgnore
-                    }
-
-                    $parentTuple[$parentPkColumns[$index]] = $this->rowKeyValue($metaData, $parentPkColumns[$index], $value);
-                }
-
-                foreach ($pivotTargetColumns as $index => $pivotTargetColumn) {
-                    $value = $row->properties[$pivotTargetColumn] ?? null;
-
-                    if (!\is_int($value) && !\is_string($value)) {
-                        continue 2; // @codeCoverageIgnore
-                    }
-
-                    $targetTuple[$targetPkColumns[$index]] = $this->rowKeyValue($targetMetaData, $targetPkColumns[$index], $value);
-                }
-
-                $parentHash = RelationKeyTupleHasher::hash(\array_values($parentTuple));
-                $targetHash = RelationKeyTupleHasher::hash(\array_values($targetTuple));
-
-                $targetHashesByParent[$parentHash][] = $targetHash;
-                $targetTuplesByHash[$targetHash] = $targetTuple;
-
-                if ($pivotClass !== null && $pivotsComplete) {
-                    /** @var array<string, mixed> $pivotValues */
-                    $pivotValues = $row->properties;
-
-                    $pivotsByParent[$parentHash][$targetHash] = $this->hydrate($pivotClass, $pivotValues);
-                }
-            }
-
-            foreach (\array_chunk($targetTuplesByHash, $keyListSize, true) as $targetTuplesChunk) {
-                $targetQuery = $manager->connection->select($targetTable);
-
-                $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesChunk);
-                $this->applyConstraintToBatch($targetQuery, $shaped);
-                $manager->applyFilters($targetQuery, $targetMetaData);
-
-                $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
-
-                foreach ($targetRows as $row) {
-                    $rowTuple = $this->readTupleFromModelByColumnMap($row, $targetPropertyNames, $targetPkColumns, $targetPkColumns);
-
-                    if ($rowTuple === null) {
-                        continue; // @codeCoverageIgnore
-                    }
-
-                    $targetsByHash[RelationKeyTupleHasher::hash(\array_values($rowTuple))] = $row;
-                }
-            }
-        }
+        [$targetsByParent, $pivotsByParent] = $this->fetchPivotBatch(
+            metaData: $metaData,
+            targetMetaData: $targetMetaData,
+            relatedClass: $relatedClass,
+            parentTuplesByHash: $parentTuplesByHash,
+            parentPkColumns: $parentPkColumns,
+            targetPkColumns: $targetPkColumns,
+            pivotTable: $pivotTable,
+            pivotSourceColumns: $pivotSourceColumns,
+            pivotTargetColumns: $pivotTargetColumns,
+            pivotClass: $pivotsComplete
+                ? $pivotClass
+                : null,
+            shaped: $shaped,
+        );
 
         foreach ($parents as $parent) {
             $tuple = $this->readTupleFromModel($parent, $metaData, $parentPkColumns, $sourcePropertyNames);
@@ -1793,12 +1722,7 @@ class Hydrator implements HydratorInterface
 
             if ($tuple !== null) {
                 $parentHash = RelationKeyTupleHasher::hash(\array_values($tuple));
-
-                foreach ($targetHashesByParent[$parentHash] ?? [] as $targetHash) {
-                    if (isset($targetsByHash[$targetHash])) {
-                        $prefetched[] = $targetsByHash[$targetHash];
-                    }
-                }
+                $prefetched = $targetsByParent[$parentHash] ?? [];
             }
 
             $prefetched = $this->sliceForConstraint($prefetched, $shaped);
@@ -1830,6 +1754,151 @@ class Hydrator implements HydratorInterface
 
             PropertyReflector::createFromObject($parent, $relation->property)->setValue($parent, $relationInstance);
         }
+    }
+
+    /**
+     * @param class-string $relatedClass
+     * @param array<string, non-empty-array<string, BinaryInterface|int|string>> $parentTuplesByHash
+     * @param non-empty-list<string> $parentPkColumns
+     * @param non-empty-list<string> $targetPkColumns
+     * @param non-empty-list<string> $pivotSourceColumns
+     * @param non-empty-list<string> $pivotTargetColumns
+     * @param class-string|null $pivotClass
+     * @param Relation<object>|null $shaped
+     * @return array{array<string, list<object>>, array<string, array<string, object>>}
+     */
+    private function fetchPivotBatch(
+        ModelMetaDataInterface $metaData,
+        ModelMetaDataInterface $targetMetaData,
+        string $relatedClass,
+        array $parentTuplesByHash,
+        array $parentPkColumns,
+        array $targetPkColumns,
+        string $pivotTable,
+        array $pivotSourceColumns,
+        array $pivotTargetColumns,
+        ?string $pivotClass,
+        ?Relation $shaped,
+        ?string $pivotTypeColumn = null,
+        ?string $typeValue = null,
+    ): array {
+        /** @var array<string, list<object>> $targetsByParent */
+        $targetsByParent = [];
+
+        /** @var array<string, array<string, object>> $pivotsByParent */
+        $pivotsByParent = [];
+
+        if (\sizeof($parentTuplesByHash) === 0) {
+            return [
+                $targetsByParent,
+                $pivotsByParent,
+            ];
+        }
+
+        $manager = $this->modelsManager;
+        $targetTable = $targetMetaData->table;
+        $qualifiedPivotSourceColumns = [];
+
+        foreach ($pivotSourceColumns as $pivotSourceColumn) {
+            $qualifiedPivotSourceColumns[] = $pivotTable . '.' . $pivotSourceColumn;
+        }
+
+        if ($pivotClass !== null) {
+            $pivotQuery = $manager->connection->select($pivotTable);
+
+            if ($pivotTypeColumn !== null) {
+                $pivotQuery->where($pivotTable . '.' . $pivotTypeColumn, $typeValue);
+            }
+
+            $this->applyCompositeTuplesFilter($pivotQuery, $parentPkColumns, $qualifiedPivotSourceColumns, $parentTuplesByHash);
+
+            foreach ($pivotQuery->execute() as $row) {
+                $parentHash = $this->rowKeyHash($row->properties, $pivotSourceColumns, $metaData, $parentPkColumns);
+                $targetHash = $this->rowKeyHash($row->properties, $pivotTargetColumns, $targetMetaData, $targetPkColumns);
+
+                if ($parentHash === null || $targetHash === null) {
+                    continue; // @codeCoverageIgnore
+                }
+
+                /** @var array<string, mixed> $pivotValues */
+                $pivotValues = $row->properties;
+
+                $pivotsByParent[$parentHash][$targetHash] = $this->hydrate($pivotClass, $pivotValues);
+            }
+        }
+
+        $targetQuery = $manager->connection
+            ->select($targetTable)
+            ->select($targetTable . '.*');
+
+        $parentKeyAliases = [];
+
+        foreach ($qualifiedPivotSourceColumns as $index => $qualifiedPivotSourceColumn) {
+            $parentKeyAliases[] = self::EAGER_PARENT_KEY_ALIAS . $index;
+
+            $targetQuery->selectAs($qualifiedPivotSourceColumn, self::EAGER_PARENT_KEY_ALIAS . $index);
+        }
+
+        $this->applyBelongsToManyPivotJoinColumns($targetQuery, $pivotTable, $pivotTargetColumns, $targetTable, $targetPkColumns);
+
+        if ($pivotTypeColumn !== null) {
+            $targetQuery->where($pivotTable . '.' . $pivotTypeColumn, $typeValue);
+        }
+
+        $this->applyCompositeTuplesFilter($targetQuery, $parentPkColumns, $qualifiedPivotSourceColumns, $parentTuplesByHash);
+        $this->applyPivotConstraintToBatch($targetQuery, $shaped, $pivotTable);
+        $this->applyConstraintToBatch($targetQuery, $shaped);
+        $manager->applyFilters($targetQuery, $targetMetaData);
+
+        self::applyOrderBy($targetQuery, $shaped->orderBy ?? []);
+
+        /** @var array<string, object> $targetsByHash */
+        $targetsByHash = [];
+
+        foreach ($targetQuery->execute() as $row) {
+            $parentHash = $this->rowKeyHash($row->properties, $parentKeyAliases, $metaData, $parentPkColumns);
+            $targetHash = $this->rowKeyHash($row->properties, $targetPkColumns, $targetMetaData, $targetPkColumns);
+
+            if ($parentHash === null || $targetHash === null) {
+                continue; // @codeCoverageIgnore
+            }
+
+            /** @var array<string, mixed> $targetValues */
+            $targetValues = $row->properties;
+
+            $targetsByParent[$parentHash][] = $targetsByHash[$targetHash] ??= $this->hydrate($relatedClass, $targetValues);
+        }
+
+        return [
+            $targetsByParent,
+            $pivotsByParent,
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $properties
+     * @param non-empty-list<string> $rowColumns
+     * @param non-empty-list<string> $keyColumns
+     */
+    private function rowKeyHash(
+        array $properties,
+        array $rowColumns,
+        ModelMetaDataInterface $metaData,
+        array $keyColumns,
+    ): ?string {
+        $values = [];
+
+        foreach ($rowColumns as $index => $rowColumn) {
+            $value = $properties[$rowColumn] ?? null;
+
+            if (!\is_int($value) && !\is_string($value)) {
+                return null; // @codeCoverageIgnore
+            }
+
+            $values[] = $this->rowKeyValue($metaData, $keyColumns[$index], $value);
+        }
+
+        return RelationKeyTupleHasher::hash($values);
     }
 
     /**
@@ -1891,14 +1960,12 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
-     * @param positive-int $keyListSize
      */
     private function eagerLoadHasManyThrough(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
-        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var HasManyThrough $attribute */
         $attribute = $relation->attribute;
@@ -1920,7 +1987,7 @@ class Hydrator implements HydratorInterface
         $sourcePropertyNames = $this->propertyNamesForColumns($metaData, $columns[0], $relation->property);
         $throughTable = $manager->metaData->getModel($attribute->through)->table;
 
-        [$throughPairs, $targetsByHash] = $this->fetchThroughBatch(
+        $targetsByParent = $this->fetchThroughBatch(
             parents: $parents,
             metaData: $metaData,
             relation: $relation,
@@ -1928,7 +1995,6 @@ class Hydrator implements HydratorInterface
             sourcePropertyNames: $sourcePropertyNames,
             throughTable: $throughTable,
             shaped: $shaped,
-            keyListSize: $keyListSize,
         );
 
         foreach ($parents as $parent) {
@@ -1947,14 +2013,7 @@ class Hydrator implements HydratorInterface
                 continue;
             }
 
-            /** @var list<object> $prefetched */
-            $prefetched = [];
-
-            foreach ($throughPairs[RelationKeyTupleHasher::hash(\array_values($sourceTuple))] ?? [] as $targetHash) {
-                foreach ($targetsByHash[$targetHash] ?? [] as $targetRow) {
-                    $prefetched[] = $targetRow;
-                }
-            }
+            $prefetched = $targetsByParent[RelationKeyTupleHasher::hash(\array_values($sourceTuple))] ?? [];
 
             $relationInstance = $this->buildHasManyThroughRelation(
                 manager: $manager,
@@ -2011,8 +2070,7 @@ class Hydrator implements HydratorInterface
      * @param array{non-empty-list<string>, non-empty-list<string>, non-empty-list<string>, non-empty-list<string>} $columns
      * @param array<string, string> $sourcePropertyNames
      * @param Relation<object>|null $shaped
-     * @param positive-int $keyListSize
-     * @return array{array<string, list<string>>, array<string, list<object>>}
+     * @return array<string, list<object>>
      */
     private function fetchThroughBatch(
         array $parents,
@@ -2022,7 +2080,6 @@ class Hydrator implements HydratorInterface
         array $sourcePropertyNames,
         string $throughTable,
         ?Relation $shaped,
-        int $keyListSize,
     ): array {
         [$localKeyColumns, $firstKeyColumns, $secondLocalKeyColumns, $secondKeyColumns] = $columns;
 
@@ -2030,12 +2087,10 @@ class Hydrator implements HydratorInterface
         $relatedClass = $relation->relatedClass;
         $manager = $this->modelsManager;
         $targetMetaData = $manager->metaData->getModel($relatedClass);
+        $targetTable = $targetMetaData->table;
 
-        /** @var array<string, list<string>> $throughPairs */
-        $throughPairs = [];
-
-        /** @var array<string, list<object>> $targetsByHash */
-        $targetsByHash = [];
+        /** @var array<string, list<object>> $targetsByParent */
+        $targetsByParent = [];
 
         /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $sourceTuples */
         $sourceTuples = [];
@@ -2049,10 +2104,13 @@ class Hydrator implements HydratorInterface
         }
 
         if (\sizeof($sourceTuples) === 0) {
-            return [
-                $throughPairs,
-                $targetsByHash,
-            ];
+            return $targetsByParent;
+        }
+
+        $qualifiedFirstKeyColumns = [];
+
+        foreach ($firstKeyColumns as $firstKeyColumn) {
+            $qualifiedFirstKeyColumns[] = $throughTable . '.' . $firstKeyColumn;
         }
 
         $throughQuery = $manager->connection
@@ -2062,8 +2120,8 @@ class Hydrator implements HydratorInterface
 
         $this->applyCompositeTuplesFilter($throughQuery, $localKeyColumns, $firstKeyColumns, $sourceTuples);
 
-        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $targetTuples */
-        $targetTuples = [];
+        /** @var array<string, list<string>> $parentsBySecondKey */
+        $parentsBySecondKey = [];
 
         foreach ($throughQuery->execute() as $row) {
             $firstValues = self::rowValues($row->properties, $firstKeyColumns);
@@ -2073,48 +2131,53 @@ class Hydrator implements HydratorInterface
                 continue; // @codeCoverageIgnore
             }
 
-            $targetHash = RelationKeyTupleHasher::hash($secondValues);
-            $throughPairs[RelationKeyTupleHasher::hash($firstValues)][] = $targetHash;
-            $targetTuple = [];
+            $parentsBySecondKey[RelationKeyTupleHasher::hash($secondValues)][] = RelationKeyTupleHasher::hash($firstValues);
+        }
 
+        if (\sizeof($parentsBySecondKey) === 0) {
+            return $targetsByParent;
+        }
+
+        $targetQuery = $manager->connection->select($targetTable);
+        $throughSubquery = $manager->connection->select($throughTable);
+
+        $this->applyCompositeTuplesFilter($throughSubquery, $localKeyColumns, $qualifiedFirstKeyColumns, $sourceTuples);
+
+        if (\sizeof($secondKeyColumns) === 1) {
+            $targetQuery->whereIn(
+                column: $targetTable . '.' . $secondKeyColumns[0],
+                values: $throughSubquery->select($throughTable . '.' . $secondLocalKeyColumns[0]),
+            );
+        } else {
             foreach ($secondLocalKeyColumns as $index => $secondLocalKeyColumn) {
-                $targetTuple[$secondLocalKeyColumn] = $secondValues[$index];
+                $throughSubquery->whereColumn($throughTable . '.' . $secondLocalKeyColumn, $targetTable . '.' . $secondKeyColumns[$index]);
             }
 
-            $targetTuples[$targetHash] = $targetTuple;
+            $targetQuery->whereExists($throughSubquery);
         }
 
-        if (\sizeof($targetTuples) === 0) {
-            return [
-                $throughPairs,
-                $targetsByHash,
-            ];
-        }
+        $this->applyConstraintToBatch($targetQuery, $shaped);
+        $manager->applyFilters($targetQuery, $targetMetaData);
 
-        $targetPropertyNames = $this->propertyNamesForColumns($targetMetaData, $secondKeyColumns, $relation->property);
+        self::applyOrderBy($targetQuery, $shaped->orderBy ?? []);
 
-        foreach (\array_chunk($targetTuples, $keyListSize, true) as $targetTuplesChunk) {
-            $targetQuery = $manager->connection->select($targetMetaData->table);
+        foreach ($targetQuery->execute() as $row) {
+            $secondValues = self::rowValues($row->properties, $secondKeyColumns);
 
-            $this->applyCompositeTuplesFilter($targetQuery, $secondLocalKeyColumns, $secondKeyColumns, $targetTuplesChunk);
-            $this->applyConstraintToBatch($targetQuery, $shaped);
-            $manager->applyFilters($targetQuery, $targetMetaData);
+            if ($secondValues === null) {
+                continue; // @codeCoverageIgnore
+            }
 
-            foreach ($targetQuery->fetchAll($relatedClass, $manager->hydrator) as $targetRow) {
-                $targetTuple = $this->readTupleFromModelByColumnMap($targetRow, $targetPropertyNames, $secondLocalKeyColumns, $secondKeyColumns);
+            /** @var array<string, mixed> $targetValues */
+            $targetValues = $row->properties;
+            $target = $this->hydrate($relatedClass, $targetValues);
 
-                if ($targetTuple === null) {
-                    continue; // @codeCoverageIgnore
-                }
-
-                $targetsByHash[RelationKeyTupleHasher::hash(\array_values($targetTuple))][] = $targetRow;
+            foreach ($parentsBySecondKey[RelationKeyTupleHasher::hash($secondValues)] ?? [] as $parentHash) {
+                $targetsByParent[$parentHash][] = $target;
             }
         }
 
-        return [
-            $throughPairs,
-            $targetsByHash,
-        ];
+        return $targetsByParent;
     }
 
     /**
@@ -2203,6 +2266,8 @@ class Hydrator implements HydratorInterface
             $this->applyConstraintToBatch($targetQuery, $shaped);
             $manager->applyFilters($targetQuery, $targetMetaData);
 
+            self::applyOrderBy($targetQuery, $shaped->orderBy ?? []);
+
             $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
             foreach ($targetRows as $row) {
@@ -2212,7 +2277,7 @@ class Hydrator implements HydratorInterface
                     continue; // @codeCoverageIgnore
                 }
 
-                $targetsByHash[RelationKeyTupleHasher::hash(\array_values($rowTuple))] = $row;
+                $targetsByHash[RelationKeyTupleHasher::hash(\array_values($rowTuple))] ??= $row;
             }
         }
 
@@ -2294,6 +2359,8 @@ class Hydrator implements HydratorInterface
             $this->applyConstraintToBatch($targetQuery, $shaped);
             $manager->applyFilters($targetQuery, $targetMetaData);
 
+            self::applyOrderBy($targetQuery, $shaped->orderBy ?? []);
+
             $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
             foreach ($targetRows as $row) {
@@ -2326,21 +2393,19 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
-     * @param positive-int $keyListSize
      */
     private function eagerLoadHasOneThrough(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
-        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var HasOneThrough $attribute */
         $attribute = $relation->attribute;
         $columns = $this->throughColumns($metaData, $relation);
         $sourcePropertyNames = $this->propertyNamesForColumns($metaData, $columns[0], $relation->property);
 
-        [$throughPairs, $targetsByHash] = $this->fetchThroughBatch(
+        $targetsByParent = $this->fetchThroughBatch(
             parents: $parents,
             metaData: $metaData,
             relation: $relation,
@@ -2348,7 +2413,6 @@ class Hydrator implements HydratorInterface
             sourcePropertyNames: $sourcePropertyNames,
             throughTable: $this->modelsManager->metaData->getModel($attribute->through)->table,
             shaped: $shaped,
-            keyListSize: $keyListSize,
         );
 
         foreach ($parents as $parent) {
@@ -2356,11 +2420,7 @@ class Hydrator implements HydratorInterface
             $target = null;
 
             if ($sourceTuple !== null) {
-                $targetHash = $throughPairs[RelationKeyTupleHasher::hash(\array_values($sourceTuple))][0] ?? null;
-
-                if ($targetHash !== null) {
-                    $target = $targetsByHash[$targetHash][0] ?? null;
-                }
+                $target = $targetsByParent[RelationKeyTupleHasher::hash(\array_values($sourceTuple))][0] ?? null;
             }
 
             $this->assignSingleRowEager(
@@ -2453,6 +2513,8 @@ class Hydrator implements HydratorInterface
             $this->applyConstraintToBatch($targetQuery, $shaped);
             $manager->applyFilters($targetQuery, $targetMetaData);
 
+            self::applyOrderBy($targetQuery, $shaped->orderBy ?? []);
+
             $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
 
             foreach ($targetRows as $row) {
@@ -2462,7 +2524,7 @@ class Hydrator implements HydratorInterface
                     continue; // @codeCoverageIgnore
                 }
 
-                $targetsByHash[RelationKeyTupleHasher::hash(\array_values($rowTuple))] = $row;
+                $targetsByHash[RelationKeyTupleHasher::hash(\array_values($rowTuple))] ??= $row;
             }
         }
 
@@ -2561,6 +2623,8 @@ class Hydrator implements HydratorInterface
             $this->applyConstraintToBatch($batchQuery, $shaped);
             $manager->applyFilters($batchQuery, $targetMetaData);
 
+            self::applyOrderBy($batchQuery, $shaped->orderBy ?? []);
+
             $batchRows = $batchQuery->fetchAll($relatedClass, $manager->hydrator);
 
             foreach ($batchRows as $row) {
@@ -2641,14 +2705,12 @@ class Hydrator implements HydratorInterface
     /**
      * @param object[] $parents
      * @param Relation<object>|null $shaped
-     * @param positive-int $keyListSize
      */
     private function eagerLoadMorphToMany(
         array $parents,
         ModelMetaDataInterface $metaData,
         ModelRelationInterface $relation,
         ?Relation $shaped = null,
-        int $keyListSize = ModelsManagerInterface::DEFAULT_EAGER_KEY_LIST_SIZE,
     ): void {
         /** @var MorphToMany $attribute */
         $attribute = $relation->attribute;
@@ -2690,16 +2752,6 @@ class Hydrator implements HydratorInterface
             );
         }
 
-        $targetPropertyNames = [];
-
-        foreach ($targetPkColumns as $targetColumn) {
-            $targetPropertyNames[$targetColumn] = $this->findPropertyByColumn(
-                metaData: $targetMetaData,
-                column: $targetColumn,
-                relationProperty: $relation->property,
-            );
-        }
-
         /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $parentTuplesByHash */
         $parentTuplesByHash = [];
 
@@ -2713,91 +2765,26 @@ class Hydrator implements HydratorInterface
             $parentTuplesByHash[RelationKeyTupleHasher::hash(\array_values($tuple))] = $tuple;
         }
 
-        /** @var array<string, list<string>> $targetHashesByParent */
-        $targetHashesByParent = [];
-        /** @var array<string, non-empty-array<string, BinaryInterface|int|string>> $targetTuplesByHash */
-        $targetTuplesByHash = [];
-        /** @var array<string, object> $targetsByHash */
-        $targetsByHash = [];
-        /** @var array<string, array<string, object>> $pivotsByParent */
-        $pivotsByParent = [];
         $pivotClass = $attribute->pivot;
         $pivotsComplete = $shaped === null || $shaped->pivotCriteria === [];
 
-        if (\sizeof($parentTuplesByHash) > 0) {
-            $pivotQuery = $manager->connection
-                ->select($pivotTable)
-                ->where($pivotTypeColumn, $typeValue);
-
-            if ($pivotClass === null) {
-                $pivotQuery->select(...$pivotSourceColumns, ...$pivotTargetColumns);
-            }
-
-            $this->applyCompositeTuplesFilter($pivotQuery, $parentPkColumns, $pivotSourceColumns, $parentTuplesByHash);
-            $this->applyPivotConstraintToBatch($pivotQuery, $shaped, $pivotTable);
-
-            $pivotResult = $pivotQuery->execute();
-
-            foreach ($pivotResult as $row) {
-                /** @var non-empty-array<string, BinaryInterface|int|string> $parentTuple */
-                $parentTuple = [];
-                /** @var non-empty-array<string, BinaryInterface|int|string> $targetTuple */
-                $targetTuple = [];
-
-                foreach ($pivotSourceColumns as $index => $pivotSourceColumn) {
-                    $value = $row->properties[$pivotSourceColumn] ?? null;
-
-                    if (!\is_int($value) && !\is_string($value)) {
-                        continue 2; // @codeCoverageIgnore
-                    }
-
-                    $parentTuple[$parentPkColumns[$index]] = $this->rowKeyValue($metaData, $parentPkColumns[$index], $value);
-                }
-
-                foreach ($pivotTargetColumns as $index => $pivotTargetColumn) {
-                    $value = $row->properties[$pivotTargetColumn] ?? null;
-
-                    if (!\is_int($value) && !\is_string($value)) {
-                        continue 2; // @codeCoverageIgnore
-                    }
-
-                    $targetTuple[$targetPkColumns[$index]] = $this->rowKeyValue($targetMetaData, $targetPkColumns[$index], $value);
-                }
-
-                $parentHash = RelationKeyTupleHasher::hash(\array_values($parentTuple));
-                $targetHash = RelationKeyTupleHasher::hash(\array_values($targetTuple));
-
-                $targetHashesByParent[$parentHash][] = $targetHash;
-                $targetTuplesByHash[$targetHash] = $targetTuple;
-
-                if ($pivotClass !== null && $pivotsComplete) {
-                    /** @var array<string, mixed> $pivotValues */
-                    $pivotValues = $row->properties;
-
-                    $pivotsByParent[$parentHash][$targetHash] = $this->hydrate($pivotClass, $pivotValues);
-                }
-            }
-
-            foreach (\array_chunk($targetTuplesByHash, $keyListSize, true) as $targetTuplesChunk) {
-                $targetQuery = $manager->connection->select($targetTable);
-
-                $this->applyCompositeTuplesFilter($targetQuery, $targetPkColumns, $targetPkColumns, $targetTuplesChunk);
-                $this->applyConstraintToBatch($targetQuery, $shaped);
-                $manager->applyFilters($targetQuery, $targetMetaData);
-
-                $targetRows = $targetQuery->fetchAll($relatedClass, $manager->hydrator);
-
-                foreach ($targetRows as $row) {
-                    $rowTuple = $this->readTupleFromModelByColumnMap($row, $targetPropertyNames, $targetPkColumns, $targetPkColumns);
-
-                    if ($rowTuple === null) {
-                        continue; // @codeCoverageIgnore
-                    }
-
-                    $targetsByHash[RelationKeyTupleHasher::hash(\array_values($rowTuple))] = $row;
-                }
-            }
-        }
+        [$targetsByParent, $pivotsByParent] = $this->fetchPivotBatch(
+            metaData: $metaData,
+            targetMetaData: $targetMetaData,
+            relatedClass: $relatedClass,
+            parentTuplesByHash: $parentTuplesByHash,
+            parentPkColumns: $parentPkColumns,
+            targetPkColumns: $targetPkColumns,
+            pivotTable: $pivotTable,
+            pivotSourceColumns: $pivotSourceColumns,
+            pivotTargetColumns: $pivotTargetColumns,
+            pivotClass: $pivotsComplete
+                ? $pivotClass
+                : null,
+            shaped: $shaped,
+            pivotTypeColumn: $pivotTypeColumn,
+            typeValue: $typeValue,
+        );
 
         foreach ($parents as $parent) {
             $tuple = $this->readTupleFromModel($parent, $metaData, $parentPkColumns, $sourcePropertyNames);
@@ -2807,12 +2794,7 @@ class Hydrator implements HydratorInterface
 
             if ($tuple !== null) {
                 $parentHash = RelationKeyTupleHasher::hash(\array_values($tuple));
-
-                foreach ($targetHashesByParent[$parentHash] ?? [] as $targetHash) {
-                    if (isset($targetsByHash[$targetHash])) {
-                        $prefetched[] = $targetsByHash[$targetHash];
-                    }
-                }
+                $prefetched = $targetsByParent[$parentHash] ?? [];
             }
 
             $prefetched = $this->sliceForConstraint($prefetched, $shaped);
@@ -3144,6 +3126,25 @@ class Hydrator implements HydratorInterface
         array $parentPkColumns,
         array $parentValues,
     ): void {
+        $this->applyBelongsToManyPivotJoinColumns($statement, $pivotTable, $pivotTargetColumns, $targetTable, $targetPkColumns);
+
+        foreach ($pivotSourceColumns as $index => $pivotSourceColumn) {
+            $parentColumn = $parentPkColumns[$index];
+            $statement->where($pivotTable . '.' . $pivotSourceColumn, $parentValues[$parentColumn]);
+        }
+    }
+
+    /**
+     * @param non-empty-list<string> $pivotTargetColumns
+     * @param non-empty-list<string> $targetPkColumns
+     */
+    private function applyBelongsToManyPivotJoinColumns(
+        WhereStatementInterface $statement,
+        string $pivotTable,
+        array $pivotTargetColumns,
+        string $targetTable,
+        array $targetPkColumns,
+    ): void {
         $statement->innerJoin(
             table: $pivotTable,
             first: $pivotTable . '.' . $pivotTargetColumns[0],
@@ -3157,11 +3158,6 @@ class Hydrator implements HydratorInterface
                 column: $pivotTable . '.' . $pivotTargetColumns[$index],
                 other: $targetTable . '.' . $targetPkColumns[$index],
             );
-        }
-
-        foreach ($pivotSourceColumns as $index => $pivotSourceColumn) {
-            $parentColumn = $parentPkColumns[$index];
-            $statement->where($pivotTable . '.' . $pivotSourceColumn, $parentValues[$parentColumn]);
         }
     }
 
@@ -3305,23 +3301,27 @@ class Hydrator implements HydratorInterface
             return;
         }
 
-        $isFirst = true;
+        $statement->whereGroup(
+            static function (WhereStatementInterface $tuples) use ($sourceColumns, $targetColumns, $tuplesByHash): void {
+                $isFirst = true;
 
-        foreach ($tuplesByHash as $tuple) {
-            $groupCallback = static function (WhereStatementInterface $inner) use ($sourceColumns, $targetColumns, $tuple): void {
-                foreach ($sourceColumns as $index => $sourceColumn) {
-                    $targetColumn = $targetColumns[$index];
-                    $inner->where($targetColumn, $tuple[$sourceColumn]);
+                foreach ($tuplesByHash as $tuple) {
+                    $groupCallback = static function (WhereStatementInterface $inner) use ($sourceColumns, $targetColumns, $tuple): void {
+                        foreach ($sourceColumns as $index => $sourceColumn) {
+                            $targetColumn = $targetColumns[$index];
+                            $inner->where($targetColumn, $tuple[$sourceColumn]);
+                        }
+                    };
+
+                    if ($isFirst) {
+                        $tuples->whereGroup($groupCallback);
+                        $isFirst = false;
+                    } else {
+                        $tuples->orWhereGroup($groupCallback);
+                    }
                 }
-            };
-
-            if ($isFirst) {
-                $statement->whereGroup($groupCallback);
-                $isFirst = false;
-            } else {
-                $statement->orWhereGroup($groupCallback);
-            }
-        }
+            },
+        );
     }
 
     private function findPropertyByColumn(

@@ -15,6 +15,7 @@ namespace Tuxxedo\Model;
 
 use Tuxxedo\Database\Query\Binary\BinaryInterface;
 use Tuxxedo\Database\Query\Statement\Condition\ConditionOperator;
+use Tuxxedo\Database\Query\Statement\Order\OrderDirection;
 
 /**
  * @template TModel of object
@@ -89,6 +90,15 @@ interface RelationInterface extends QueryableInterface
     public function hasPendingChanges(): bool;
 
     public function clearPending(): void;
+
+    /**
+     * @throws ModelException
+     */
+    #[\NoDiscard]
+    public function orderByPivot(
+        string $column,
+        OrderDirection|string $direction = OrderDirection::ASC,
+    ): static;
 
     /**
      * @throws ModelException

@@ -589,6 +589,19 @@ class Relation extends AbstractQueryable implements RelationInterface
         );
     }
 
+    #[\NoDiscard]
+    public function orderByPivot(
+        string $column,
+        OrderDirection|string $direction = OrderDirection::ASC,
+    ): static {
+        $pivot = $this->requirePivot('orderByPivot()');
+
+        return $this->orderBy(
+            column: $pivot->table . '.' . $column,
+            direction: $direction,
+        );
+    }
+
     /**
      * @return list<\Closure(WhereStatementInterface): void>
      */

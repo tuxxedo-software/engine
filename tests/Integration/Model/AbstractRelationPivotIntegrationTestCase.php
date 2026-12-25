@@ -947,6 +947,7 @@ abstract class AbstractRelationPivotIntegrationTestCase extends AbstractModelInt
     private function eagerCategoryNames(
         string $relation,
         \Closure $constraint,
+        bool $sorted = true,
     ): array {
         /** @var list<PivotProduct> $products */
         $products = \iterator_to_array($this->modelsManager->findAll(
@@ -965,12 +966,236 @@ abstract class AbstractRelationPivotIntegrationTestCase extends AbstractModelInt
 
             self::assertInstanceOf(Relation::class, $categories);
 
-            $names[$product->name] = $this->names($categories);
+            $names[$product->name] = $sorted
+                ? $this->names($categories)
+                : $this->orderedNames($categories);
         }
 
         \ksort($names);
 
         return $names;
+    }
+
+    /**
+     * @param iterable<object> $categories
+     * @return list<string>
+     */
+    private function orderedNames(
+        iterable $categories,
+    ): array {
+        $names = [];
+
+        foreach ($categories as $category) {
+            self::assertInstanceOf(PivotCategory::class, $category);
+
+            $names[] = $category->name;
+        }
+
+        return $names;
+    }
+
+    private function linkNewToShirt(): void
+    {
+        $this->seedCategoryProduct(
+            productId: 1,
+            categoryId: 12,
+            sort: 0,
+            priority: 1,
+            note: null,
+        );
+    }
+
+    public function testOrderByPivotOrdersALazyRelation(): void
+    {
+        $this->linkNewToShirt();
+
+        self::assertSame(
+            [
+                'Sale',
+                'Men',
+                'New',
+            ],
+            $this->orderedNames(
+                $this->categoriesOf(1)->orderByPivot(
+                    column: 'sort',
+                    direction: 'DESC',
+                ),
+            ),
+        );
+    }
+
+    public function testOrderByPivotOrdersAnEagerRelation(): void
+    {
+        $this->linkNewToShirt();
+
+        self::assertSame(
+            [
+                'Hat' => [
+                    'New',
+                ],
+                'Shirt' => [
+                    'New',
+                    'Men',
+                    'Sale',
+                ],
+            ],
+            $this->eagerCategoryNames(
+                relation: 'categories',
+                constraint: static fn (Relation $categories): Relation => $categories->orderByPivot(
+                    column: 'sort',
+                ),
+                sorted: false,
+            ),
+        );
+    }
+
+    public function testOrderByPivotKeepsCallOrderWithOrderBy(): void
+    {
+        $this->linkNewToShirt();
+
+        $expected = [
+            'Sale',
+            'New',
+            'Men',
+        ];
+
+        self::assertSame(
+            $expected,
+            $this->orderedNames(
+                $this->categoriesOf(1)
+                    ->orderByPivot(
+                        column: 'priority',
+                    )
+                    ->orderBy(
+                        column: 'name',
+                        direction: 'DESC',
+                    ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Hat' => [
+                    'New',
+                ],
+                'Shirt' => $expected,
+            ],
+            $this->eagerCategoryNames(
+                relation: 'categories',
+                constraint: static fn (Relation $categories): Relation => $categories
+                    ->orderByPivot(
+                        column: 'priority',
+                    )
+                    ->orderBy(
+                        column: 'name',
+                        direction: 'DESC',
+                    ),
+                sorted: false,
+            ),
+        );
+    }
+
+    public function testOrderByPivotWithLimitAndWherePivotOnAnEagerRelation(): void
+    {
+        $this->linkNewToShirt();
+
+        self::assertSame(
+            [
+                'Hat' => [
+                    'New',
+                ],
+                'Shirt' => [
+                    'Sale',
+                ],
+            ],
+            $this->eagerCategoryNames(
+                relation: 'categories',
+                constraint: static fn (Relation $categories): Relation => $categories
+                    ->orderByPivot(
+                        column: 'sort',
+                        direction: 'DESC',
+                    )
+                    ->page(
+                        limit: 1,
+                    ),
+                sorted: false,
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Hat' => [],
+                'Shirt' => [
+                    'Sale',
+                    'New',
+                ],
+            ],
+            $this->eagerCategoryNames(
+                relation: 'categories',
+                constraint: static fn (Relation $categories): Relation => $categories
+                    ->wherePivotIn(
+                        column: 'priority',
+                        values: [
+                            1,
+                        ],
+                    )
+                    ->orderByPivot(
+                        column: 'sort',
+                        direction: 'DESC',
+                    ),
+                sorted: false,
+            ),
+        );
+    }
+
+    public function testOrderByPivotOnMorphToManyLazyAndEager(): void
+    {
+        foreach (
+            [
+                10 => 1,
+                11 => 9,
+            ] as $categoryId => $weight
+        ) {
+            $this->connection->insert(
+                table: 'pivot_labelables',
+            )
+                ->set(column: 'labelable_type', value: PivotProduct::class)
+                ->set(column: 'labelable_id', value: 1)
+                ->set(column: 'category_id', value: $categoryId)
+                ->set(column: 'weight', value: $weight)
+                ->execute();
+        }
+
+        $expected = [
+            'Sale',
+            'New',
+            'Men',
+        ];
+
+        self::assertSame(
+            $expected,
+            $this->orderedNames(
+                $this->labelsOf(1)->orderByPivot(
+                    column: 'weight',
+                    direction: 'DESC',
+                ),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'Hat' => [],
+                'Shirt' => $expected,
+            ],
+            $this->eagerCategoryNames(
+                relation: 'labels',
+                constraint: static fn (Relation $labels): Relation => $labels->orderByPivot(
+                    column: 'weight',
+                    direction: 'DESC',
+                ),
+                sorted: false,
+            ),
+        );
     }
 
     public function testWherePivotFiltersALazyRelation(): void

@@ -158,4 +158,18 @@ class RelationTest extends TestCase
             value: 'admin',
         );
     }
+
+    public function testOrderByPivotWithoutPivotThrows(): void
+    {
+        $relation = Relation::createFromPrefetched(
+            values: [],
+        );
+
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('does not support orderByPivot()');
+
+        (void) $relation->orderByPivot(
+            column: 'sort',
+        );
+    }
 }
