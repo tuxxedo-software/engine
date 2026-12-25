@@ -222,6 +222,16 @@ class Relation extends AbstractQueryable implements RelationInterface
                 ...$pivot,
             ],
         );
+
+        if ($entry['key'] === null || $this->pivot === null) {
+            return;
+        }
+
+        $presented = $this->pivot->presented($this->pivot->hash($entry['key']));
+
+        if ($presented !== null) {
+            $this->pivot->fill($presented, $pivot);
+        }
     }
 
     public function remove(
@@ -238,6 +248,10 @@ class Relation extends AbstractQueryable implements RelationInterface
 
         if ($this->pivot !== null && $entry['key'] === null) {
             return;
+        }
+
+        if ($this->pivot !== null) {
+            $this->pivot->forgetPresented($this->pivot->hash($entry['key']));
         }
 
         $this->pendingRemoves[$identity] = new PendingRelationEntry(
@@ -265,6 +279,8 @@ class Relation extends AbstractQueryable implements RelationInterface
         $this->pendingSync = $sync;
         $this->pendingAdds = [];
         $this->pendingRemoves = [];
+
+        $this->pivot?->forgetAllPresented();
     }
 
     #[\NoDiscard]
@@ -278,7 +294,30 @@ class Relation extends AbstractQueryable implements RelationInterface
             return null;
         }
 
-        return $pivot->pivots()[$pivot->hash($key)] ?? null;
+        $hash = $pivot->hash($key);
+        $identity = 'k:' . $hash;
+        $pending = $this->pendingAdds[$identity] ?? null;
+        $synced = $this->pendingSync !== null && isset($this->pendingSync[$identity]);
+
+        if ($pending === null && isset($this->pendingRemoves[$identity])) {
+            return null;
+        }
+
+        if ($pending === null && $this->pendingSync !== null && !$synced) {
+            return null;
+        }
+
+        $presented = $pivot->presented($hash);
+
+        if ($presented !== null) {
+            return $presented;
+        }
+
+        if ($pending === null && !$synced && !isset($pivot->pivots()[$hash])) {
+            return null;
+        }
+
+        return $pivot->present($key, $pending->pivot ?? []);
     }
 
     public function hasPendingChanges(): bool

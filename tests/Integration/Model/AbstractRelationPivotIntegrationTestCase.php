@@ -493,6 +493,263 @@ abstract class AbstractRelationPivotIntegrationTestCase extends AbstractModelInt
         self::assertSame(Priority::LOW, $reloaded->priority);
     }
 
+    public function testPivotForShowsPendingValuesOfALinkedTarget(): void
+    {
+        $product = $this->modelsManager->fetchById(
+            class: PivotProduct::class,
+            id: 1,
+        );
+
+        self::assertInstanceOf(Relation::class, $product->categories);
+
+        $product->categories->add(
+            item: 10,
+            pivot: [
+                'sort' => 9,
+            ],
+        );
+
+        $pivot = $product->categories->pivotFor(10);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $pivot);
+        self::assertSame(9, $pivot->sort);
+        self::assertSame('main', $pivot->note);
+        self::assertSame($pivot, $product->categories->pivotFor(10));
+
+        (void) $this->modelsManager->save($product);
+
+        self::assertSame(9, $this->categoryPivot(1, 10)->sort);
+    }
+
+    public function testPivotForGivesAPivotForAPendingNewLinkAndSavesItsEdits(): void
+    {
+        $product = $this->modelsManager->fetchById(
+            class: PivotProduct::class,
+            id: 1,
+        );
+
+        self::assertInstanceOf(Relation::class, $product->categories);
+
+        $product->categories->add(
+            item: 12,
+            pivot: [
+                'sort' => 3,
+            ],
+        );
+
+        $pivot = $product->categories->pivotFor(12);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $pivot);
+        self::assertSame(1, $pivot->productId);
+        self::assertSame(12, $pivot->categoryId);
+        self::assertSame(3, $pivot->sort);
+        self::assertNull($pivot->note);
+        self::assertSame($pivot, $product->categories->pivotFor(12));
+
+        $pivot->note = 'edited';
+
+        (void) $this->modelsManager->save($product);
+
+        $reloaded = $this->categoryPivot(1, 12);
+
+        self::assertSame(3, $reloaded->sort);
+        self::assertSame('edited', $reloaded->note);
+        self::assertSame(3, $this->countLinks(1));
+    }
+
+    public function testEditsAndLaterAddsOnAPresentedPivotApplyInOrder(): void
+    {
+        $product = $this->modelsManager->fetchById(
+            class: PivotProduct::class,
+            id: 1,
+        );
+
+        self::assertInstanceOf(Relation::class, $product->categories);
+
+        $product->categories->add(
+            item: 10,
+            pivot: [
+                'sort' => 9,
+            ],
+        );
+
+        $product->categories->add(
+            item: 12,
+            pivot: [
+                'sort' => 3,
+            ],
+        );
+
+        $men = $product->categories->pivotFor(10);
+        $new = $product->categories->pivotFor(12);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $men);
+        self::assertInstanceOf(PivotCategoryProduct::class, $new);
+
+        $men->sort = 6;
+        $new->sort = 4;
+
+        $product->categories->add(
+            item: 10,
+            pivot: [
+                'note' => 'late',
+            ],
+        );
+
+        $product->categories->add(
+            item: 12,
+            pivot: [
+                'priority' => Priority::HIGH,
+            ],
+        );
+
+        self::assertSame('late', $men->note);
+        self::assertSame(Priority::HIGH, $new->priority);
+
+        (void) $this->modelsManager->save($product);
+
+        $reloadedMen = $this->categoryPivot(1, 10);
+        $reloadedNew = $this->categoryPivot(1, 12);
+
+        self::assertSame(6, $reloadedMen->sort);
+        self::assertSame('late', $reloadedMen->note);
+        self::assertSame(4, $reloadedNew->sort);
+        self::assertSame(Priority::HIGH, $reloadedNew->priority);
+    }
+
+    public function testPivotForFollowsAPendingRemoveAndSync(): void
+    {
+        $product = $this->modelsManager->fetchById(
+            class: PivotProduct::class,
+            id: 1,
+        );
+
+        self::assertInstanceOf(Relation::class, $product->categories);
+
+        $product->categories->remove(10);
+
+        self::assertNull($product->categories->pivotFor(10));
+
+        $product->categories->sync(
+            [
+                11,
+                12,
+            ],
+        );
+
+        self::assertNull($product->categories->pivotFor(10));
+
+        $sale = $product->categories->pivotFor(11);
+        $new = $product->categories->pivotFor(12);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $sale);
+        self::assertInstanceOf(PivotCategoryProduct::class, $new);
+        self::assertSame(2, $sale->sort);
+        self::assertSame(12, $new->categoryId);
+        self::assertSame(0, $new->sort);
+
+        $new->note = 'synced';
+
+        (void) $this->modelsManager->save($product);
+
+        self::assertSame(
+            [
+                'New',
+                'Sale',
+            ],
+            $this->names($this->categoriesOf(1)),
+        );
+
+        self::assertSame('synced', $this->categoryPivot(1, 12)->note);
+    }
+
+    public function testRemoveSyncAndClearPendingDropAPresentedNewPivot(): void
+    {
+        $product = $this->modelsManager->fetchById(
+            class: PivotProduct::class,
+            id: 1,
+        );
+
+        self::assertInstanceOf(Relation::class, $product->categories);
+
+        $product->categories->add(
+            item: 12,
+            pivot: [
+                'sort' => 3,
+            ],
+        );
+
+        $removed = $product->categories->pivotFor(12);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $removed);
+
+        $product->categories->remove(12);
+        $product->categories->add(12);
+
+        $readded = $product->categories->pivotFor(12);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $readded);
+        self::assertNotSame($removed, $readded);
+        self::assertSame(0, $readded->sort);
+
+        $product->categories->sync(
+            [
+                10,
+                11,
+                12,
+            ],
+        );
+
+        $synced = $product->categories->pivotFor(12);
+
+        self::assertInstanceOf(PivotCategoryProduct::class, $synced);
+        self::assertNotSame($readded, $synced);
+
+        $synced->note = 'dropped';
+
+        $product->categories->clearPending();
+
+        self::assertNull($product->categories->pivotFor(12));
+
+        (void) $this->modelsManager->save($product);
+
+        self::assertSame(2, $this->countLinks(1));
+    }
+
+    public function testMorphToManyPivotForGivesAPivotForAPendingNewLink(): void
+    {
+        $product = $this->modelsManager->fetchById(
+            class: PivotProduct::class,
+            id: 1,
+        );
+
+        self::assertInstanceOf(Relation::class, $product->labels);
+
+        $product->labels->add(
+            item: 10,
+            pivot: [
+                'weight' => 4,
+            ],
+        );
+
+        $pivot = $product->labels->pivotFor(10);
+
+        self::assertInstanceOf(PivotLabelable::class, $pivot);
+        self::assertSame(PivotProduct::class, $pivot->labelableType);
+        self::assertSame(1, $pivot->labelableId);
+        self::assertSame(4, $pivot->weight);
+
+        $pivot->weight = 8;
+
+        (void) $this->modelsManager->save($product);
+
+        $reloaded = $this->labelsOf(1)->pivotFor(10);
+
+        self::assertInstanceOf(PivotLabelable::class, $reloaded);
+        self::assertNotNull($reloaded->id);
+        self::assertSame(8, $reloaded->weight);
+    }
+
     public function testUnknownPivotPropertyIsRejected(): void
     {
         $categories = $this->categoriesOf(1);

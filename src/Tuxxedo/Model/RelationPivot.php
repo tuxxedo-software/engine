@@ -31,6 +31,11 @@ use Tuxxedo\Reflection\PropertyReflector;
 class RelationPivot implements RelationPivotInterface
 {
     /**
+     * @var array<string, object>
+     */
+    private array $presented = [];
+
+    /**
      * @param class-string $relatedClass
      * @param class-string|null $pivotClass
      * @param non-empty-list<string> $pivotSourceColumns
@@ -318,6 +323,7 @@ class RelationPivot implements RelationPivotInterface
     public function reset(): void
     {
         $this->pivots = null;
+        $this->presented = [];
     }
 
     public function validatePivotValues(
@@ -358,8 +364,19 @@ class RelationPivot implements RelationPivotInterface
             relatedClass: $this->relatedClass,
         );
 
-        $metaData = $this->manager->metaData->getModel($pivotClass);
         $pivot = new $pivotClass();
+
+        $this->bindKeys($pivot, $key);
+        $this->fill($pivot, $values);
+
+        return $pivot;
+    }
+
+    public function bindKeys(
+        object $pivot,
+        array $key,
+    ): void {
+        $metaData = $this->manager->metaData->getModel($pivot::class);
 
         foreach ($this->pivotSourceColumns as $index => $pivotSourceColumn) {
             $this->assignColumn($metaData, $pivot, $pivotSourceColumn, $this->parentValues[$index] ?? null);
@@ -374,10 +391,35 @@ class RelationPivot implements RelationPivotInterface
         foreach ($this->pivotTargetColumns as $index => $pivotTargetColumn) {
             $this->assignColumn($metaData, $pivot, $pivotTargetColumn, $targetValues[$index]);
         }
+    }
+
+    public function present(
+        array $key,
+        array $values,
+    ): object {
+        $hash = $this->hash($key);
+        $pivot = $this->pivots()[$hash] ?? $this->newPivot($key, []);
 
         $this->fill($pivot, $values);
 
-        return $pivot;
+        return $this->presented[$hash] = $pivot;
+    }
+
+    public function presented(
+        string $hash,
+    ): ?object {
+        return $this->presented[$hash] ?? null;
+    }
+
+    public function forgetPresented(
+        string $hash,
+    ): void {
+        unset($this->presented[$hash]);
+    }
+
+    public function forgetAllPresented(): void
+    {
+        $this->presented = [];
     }
 
     public function fill(

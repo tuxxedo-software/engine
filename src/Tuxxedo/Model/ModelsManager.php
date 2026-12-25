@@ -1370,10 +1370,20 @@ class ModelsManager implements ModelsManagerInterface
         }
 
         foreach ($desired as $hash => $entry) {
+            $presented = $value->pivot?->presented($pivot->hash($entry['key']));
+
             if (isset($existing[$hash])) {
-                if ($entry['pivot'] !== []) {
+                if ($entry['pivot'] !== [] && $presented === null) {
                     $pivot->fill($pivot->pivots()[$hash], $entry['pivot']);
                 }
+
+                continue;
+            }
+
+            if ($presented !== null) {
+                $pivot->bindKeys($presented, $entry['key']);
+
+                (void) $this->save($presented);
 
                 continue;
             }

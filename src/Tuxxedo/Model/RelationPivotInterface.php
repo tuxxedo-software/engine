@@ -136,4 +136,35 @@ interface RelationPivotInterface
         object $pivot,
         array $values,
     ): void;
+
+    /**
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool> $key
+     *
+     * @throws ModelException
+     */
+    public function bindKeys(
+        object $pivot,
+        array $key,
+    ): void;
+
+    /**
+     * @param non-empty-array<string, BinaryInterface|string|int|float|bool> $key
+     * @param array<string, mixed> $values
+     *
+     * @throws ModelException
+     */
+    public function present(
+        array $key,
+        array $values,
+    ): object;
+
+    public function presented(
+        string $hash,
+    ): ?object;
+
+    public function forgetPresented(
+        string $hash,
+    ): void;
+
+    public function forgetAllPresented(): void;
 }
