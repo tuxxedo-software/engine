@@ -169,7 +169,10 @@ class LocalTime implements LocalTimeInterface
             );                                                        // @codeCoverageIgnore
         }
 
-        return Instant::fromDateTime(dateTime: $dateTime);
+        return Instant::fromDateTime(
+            dateTime: $dateTime,
+            nanosecondFraction: $this->nanosecond % self::NANOS_PER_MICROSECOND,
+        );
     }
 
     public function format(

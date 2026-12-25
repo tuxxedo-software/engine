@@ -237,6 +237,24 @@ class LocalTimeTest extends TestCase
         self::assertSame('500000', $instant->toDateTime()->format(format: 'u'));
     }
 
+    public function testOnDateKeepsTheFullNanosecondAndRoundTrips(): void
+    {
+        $time = LocalTime::of(hour: 9, minute: 30, second: 15, nanosecond: 123_456_789);
+        $instant = $time->onDate(
+            date: LocalDate::of(year: 2026, month: 7, day: 16),
+            timeZone: TimeZone::utc(),
+        );
+
+        self::assertSame('123456', $instant->toDateTime()->format(format: 'u'));
+        self::assertSame(789, $instant->nanosecondFraction);
+        self::assertTrue(
+            LocalTime::fromInstant(
+                instant: $instant,
+                timeZone: TimeZone::utc(),
+            )->equals($time),
+        );
+    }
+
     public function testFormatDelegatesToPhpGrammar(): void
     {
         self::assertSame(

@@ -28,6 +28,17 @@ class TemporalException extends Exception
         );
     }
 
+    public static function fromNanosecondFractionOutOfRange(
+        int $nanosecondFraction,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Nanosecond fraction must be in [0, 1000); got %d',
+                $nanosecondFraction,
+            ),
+        );
+    }
+
     public static function fromNegativeMagnitude(
         string $factory,
         int $value,

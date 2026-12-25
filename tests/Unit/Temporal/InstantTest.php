@@ -116,6 +116,51 @@ class InstantTest extends TestCase
         self::assertSame(0, $instant->nanosecondFraction);
     }
 
+    public function testFromDateTimeKeepsTheNanosecondFraction(): void
+    {
+        $instant = Instant::fromDateTime(
+            dateTime: new \DateTimeImmutable(
+                datetime: '2026-06-15T09:00:00.123456Z',
+            ),
+            nanosecondFraction: 789,
+        );
+
+        self::assertSame(789, $instant->nanosecondFraction);
+        self::assertSame(
+            '2026-06-15T09:00:00.123456789+00:00',
+            $instant->toIso8601(TimePrecision::NANOSECONDS),
+        );
+    }
+
+    /**
+     * @return \Generator<string, array{int}>
+     */
+    public static function outOfRangeNanosecondFractionDataProvider(): \Generator
+    {
+        yield 'negative' => [
+            -1,
+        ];
+
+        yield 'a whole microsecond' => [
+            1_000,
+        ];
+    }
+
+    #[DataProvider('outOfRangeNanosecondFractionDataProvider')]
+    public function testFromDateTimeRejectsAnOutOfRangeNanosecondFraction(
+        int $nanosecondFraction,
+    ): void {
+        $this->expectException(TemporalException::class);
+        $this->expectExceptionMessage('Nanosecond fraction must be in [0, 1000)');
+
+        Instant::fromDateTime(
+            dateTime: new \DateTimeImmutable(
+                datetime: '2026-06-15T09:00:00Z',
+            ),
+            nanosecondFraction: $nanosecondFraction,
+        );
+    }
+
     public function testPlusAddsDuration(): void
     {
         $start = Instant::parse(

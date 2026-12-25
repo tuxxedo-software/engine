@@ -119,10 +119,17 @@ class Instant implements InstantInterface
 
     public static function fromDateTime(
         \DateTimeImmutable $dateTime,
+        int $nanosecondFraction = 0,
     ): self {
+        if ($nanosecondFraction < 0 || $nanosecondFraction >= self::NANOS_PER_MICROSECOND) {
+            throw TemporalException::fromNanosecondFractionOutOfRange(
+                nanosecondFraction: $nanosecondFraction,
+            );
+        }
+
         return new self(
             dateTime: $dateTime,
-            nanosecondFraction: 0,
+            nanosecondFraction: $nanosecondFraction,
         );
     }
 
