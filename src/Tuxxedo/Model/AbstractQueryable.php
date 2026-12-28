@@ -613,6 +613,54 @@ abstract class AbstractQueryable implements QueryableInterface
     }
 
     #[\NoDiscard]
+    public function whereContains(
+        string $column,
+        string $search,
+    ): static {
+        return $this->extend(
+            criterion: static function (WhereStatementInterface $statement) use ($column, $search): void {
+                $statement->whereContains($column, $search);
+            },
+        );
+    }
+
+    #[\NoDiscard]
+    public function orWhereContains(
+        string $column,
+        string $search,
+    ): static {
+        return $this->extend(
+            criterion: static function (WhereStatementInterface $statement) use ($column, $search): void {
+                $statement->orWhereContains($column, $search);
+            },
+        );
+    }
+
+    #[\NoDiscard]
+    public function whereEndsWith(
+        string $column,
+        string $suffix,
+    ): static {
+        return $this->extend(
+            criterion: static function (WhereStatementInterface $statement) use ($column, $suffix): void {
+                $statement->whereEndsWith($column, $suffix);
+            },
+        );
+    }
+
+    #[\NoDiscard]
+    public function orWhereEndsWith(
+        string $column,
+        string $suffix,
+    ): static {
+        return $this->extend(
+            criterion: static function (WhereStatementInterface $statement) use ($column, $suffix): void {
+                $statement->orWhereEndsWith($column, $suffix);
+            },
+        );
+    }
+
+    #[\NoDiscard]
     public function whereMatches(
         string $column,
         string $pattern,

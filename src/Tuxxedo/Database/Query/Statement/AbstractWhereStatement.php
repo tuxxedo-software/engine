@@ -763,6 +763,58 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
         return $this;
     }
 
+    public function whereContains(
+        string $column,
+        string $search,
+    ): static {
+        $this->conditions[] = $this->buildContains(
+            column: $column,
+            search: $search,
+            conjunction: ConditionConjunction::AND,
+        );
+
+        return $this;
+    }
+
+    public function orWhereContains(
+        string $column,
+        string $search,
+    ): static {
+        $this->conditions[] = $this->buildContains(
+            column: $column,
+            search: $search,
+            conjunction: ConditionConjunction::OR,
+        );
+
+        return $this;
+    }
+
+    public function whereEndsWith(
+        string $column,
+        string $suffix,
+    ): static {
+        $this->conditions[] = $this->buildEndsWith(
+            column: $column,
+            suffix: $suffix,
+            conjunction: ConditionConjunction::AND,
+        );
+
+        return $this;
+    }
+
+    public function orWhereEndsWith(
+        string $column,
+        string $suffix,
+    ): static {
+        $this->conditions[] = $this->buildEndsWith(
+            column: $column,
+            suffix: $suffix,
+            conjunction: ConditionConjunction::OR,
+        );
+
+        return $this;
+    }
+
     public function whereMatches(
         string $column,
         string $pattern,
@@ -1261,6 +1313,32 @@ abstract class AbstractWhereStatement extends AbstractStatement implements Where
         return $this->buildPattern(
             column: $column,
             pattern: self::escapePattern($prefix) . '%',
+            conjunction: $conjunction,
+            negated: false,
+        );
+    }
+
+    private function buildContains(
+        string $column,
+        string $search,
+        ConditionConjunction $conjunction,
+    ): PatternCondition {
+        return $this->buildPattern(
+            column: $column,
+            pattern: '%' . self::escapePattern($search) . '%',
+            conjunction: $conjunction,
+            negated: false,
+        );
+    }
+
+    private function buildEndsWith(
+        string $column,
+        string $suffix,
+        ConditionConjunction $conjunction,
+    ): PatternCondition {
+        return $this->buildPattern(
+            column: $column,
+            pattern: '%' . self::escapePattern($suffix),
             conjunction: $conjunction,
             negated: false,
         );

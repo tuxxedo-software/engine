@@ -79,6 +79,26 @@ interface JoinConditionInterface
         string $prefix,
     ): static;
 
+    public function whereContains(
+        string $column,
+        string $search,
+    ): static;
+
+    public function orWhereContains(
+        string $column,
+        string $search,
+    ): static;
+
+    public function whereEndsWith(
+        string $column,
+        string $suffix,
+    ): static;
+
+    public function orWhereEndsWith(
+        string $column,
+        string $suffix,
+    ): static;
+
     /**
      * @throws SqlException
      */

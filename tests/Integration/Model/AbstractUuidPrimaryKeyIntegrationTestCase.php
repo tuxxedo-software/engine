@@ -17,7 +17,7 @@ use Fixture\Model\Uuid\UlidRecord;
 use Fixture\Model\Uuid\UuidV4Explicit;
 use Fixture\Model\Uuid\UuidV7Child;
 use Fixture\Model\Uuid\UuidV7Owner;
-use Tuxxedo\Database\DatabaseException;
+use Tuxxedo\Model\ModelException;
 use Tuxxedo\Model\Relation;
 use Tuxxedo\Model\ValidationScope;
 use Tuxxedo\Uuid\Ulid;
@@ -110,7 +110,9 @@ abstract class AbstractUuidPrimaryKeyIntegrationTestCase extends AbstractModelIn
         $record = new UuidV4Explicit();
         $record->label = 'no autogen';
 
-        $this->expectException(DatabaseException::class);
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('a NULL value was supplied to property "id"');
+
         (void) $this->modelsManager->save($record);
     }
 

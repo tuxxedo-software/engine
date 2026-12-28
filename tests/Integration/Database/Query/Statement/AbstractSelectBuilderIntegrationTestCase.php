@@ -681,6 +681,90 @@ abstract class AbstractSelectBuilderIntegrationTestCase extends AbstractWhereCla
         );
     }
 
+    public function testWhereContainsAndEndsWithTreatWildcardsAsText(): void
+    {
+        $this->createUsersSchema();
+
+        foreach (
+            [
+                "('a%b', NULL)",
+                "('a_b', NULL)",
+                "('a!b', NULL)",
+                "('axb', NULL)",
+                "('x50%', NULL)",
+                "('x150', NULL)",
+            ] as $values
+        ) {
+            $this->connection->query(
+                sql: 'INSERT INTO users (name, email) VALUES ' . $values,
+                native: true,
+            );
+        }
+
+        self::assertEqualsCanonicalizing(
+            [
+                'a%b',
+                'x50%',
+            ],
+            $this->userNames(static fn (SelectStatementInterface $select): SelectStatementInterface => $select->whereContains('name', '%')),
+        );
+
+        self::assertSame(
+            [
+                'a_b',
+            ],
+            $this->userNames(static fn (SelectStatementInterface $select): SelectStatementInterface => $select->whereContains('name', '_')),
+        );
+
+        self::assertSame(
+            [
+                'a!b',
+            ],
+            $this->userNames(static fn (SelectStatementInterface $select): SelectStatementInterface => $select->whereContains('name', '!')),
+        );
+
+        self::assertSame(
+            [
+                'x50%',
+            ],
+            $this->userNames(static fn (SelectStatementInterface $select): SelectStatementInterface => $select->whereEndsWith('name', '0%')),
+        );
+
+        self::assertEqualsCanonicalizing(
+            [
+                'a%b',
+                'a_b',
+                'a!b',
+                'axb',
+            ],
+            $this->userNames(static fn (SelectStatementInterface $select): SelectStatementInterface => $select->whereEndsWith('name', 'b')),
+        );
+
+        self::assertEqualsCanonicalizing(
+            [
+                'axb',
+                'x150',
+            ],
+            $this->userNames(
+                static fn (SelectStatementInterface $select): SelectStatementInterface => $select
+                    ->where('name', 'axb')
+                    ->orWhereContains('name', '15'),
+            ),
+        );
+
+        self::assertEqualsCanonicalizing(
+            [
+                'axb',
+                'x50%',
+            ],
+            $this->userNames(
+                static fn (SelectStatementInterface $select): SelectStatementInterface => $select
+                    ->where('name', 'axb')
+                    ->orWhereEndsWith('name', '%'),
+            ),
+        );
+    }
+
     public function testWhereMatchesTranslatesWildcards(): void
     {
         $this->createUsersSchema();
@@ -941,6 +1025,10 @@ abstract class AbstractSelectBuilderIntegrationTestCase extends AbstractWhereCla
                                     ->orWhereColumn('posts.title', 'users.name')
                                     ->whereStartsWith('posts.title', 'zz')
                                     ->orWhereStartsWith('posts.title', 'yy')
+                                    ->whereContains('posts.title', 'zz')
+                                    ->orWhereContains('posts.title', 'yy')
+                                    ->whereEndsWith('posts.title', 'zz')
+                                    ->orWhereEndsWith('posts.title', 'yy')
                                     ->whereColumnStartsWith('posts.title', 'users.email')
                                     ->orWhereColumnStartsWith('posts.title', 'users.email')
                                     ->whereMatches('posts.title', 'zz?')

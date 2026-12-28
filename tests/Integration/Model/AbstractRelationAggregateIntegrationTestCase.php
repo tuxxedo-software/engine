@@ -813,6 +813,59 @@ abstract class AbstractRelationAggregateIntegrationTestCase extends AbstractMode
         );
     }
 
+    public function testContainsAndEndsWithFilterOnModelQueries(): void
+    {
+        self::assertSame(
+            [
+                'empty',
+            ],
+            $this->labels(
+                $this->modelsManager
+                    ->query(AggregateOwner::class)
+                    ->whereContains('label', 'pt'),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'two',
+            ],
+            $this->labels(
+                $this->modelsManager
+                    ->query(AggregateOwner::class)
+                    ->whereEndsWith('label', 'wo'),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'one',
+                'two',
+            ],
+            $this->labels(
+                $this->modelsManager
+                    ->query(AggregateOwner::class)
+                    ->where('label', 'one')
+                    ->orWhereContains('label', 'w')
+                    ->orderBy('id'),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'one',
+                'empty',
+            ],
+            $this->labels(
+                $this->modelsManager
+                    ->query(AggregateOwner::class)
+                    ->where('label', 'one')
+                    ->orWhereEndsWith('label', 'ty')
+                    ->orderBy('id'),
+            ),
+        );
+    }
+
     public function testStartsWithFiltersOnModelQueries(): void
     {
         self::assertSame(

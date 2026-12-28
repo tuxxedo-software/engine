@@ -125,6 +125,42 @@ class JoinCondition implements JoinConditionInterface
         return $this;
     }
 
+    public function whereContains(
+        string $column,
+        string $search,
+    ): static {
+        $this->statement->whereContains($column, $search);
+
+        return $this;
+    }
+
+    public function orWhereContains(
+        string $column,
+        string $search,
+    ): static {
+        $this->statement->orWhereContains($column, $search);
+
+        return $this;
+    }
+
+    public function whereEndsWith(
+        string $column,
+        string $suffix,
+    ): static {
+        $this->statement->whereEndsWith($column, $suffix);
+
+        return $this;
+    }
+
+    public function orWhereEndsWith(
+        string $column,
+        string $suffix,
+    ): static {
+        $this->statement->orWhereEndsWith($column, $suffix);
+
+        return $this;
+    }
+
     public function whereMatches(
         string $column,
         string $pattern,

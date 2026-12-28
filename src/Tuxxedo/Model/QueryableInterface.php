@@ -310,6 +310,30 @@ interface QueryableInterface extends PagedInterface, \IteratorAggregate, \Counta
     ): static;
 
     #[\NoDiscard]
+    public function whereContains(
+        string $column,
+        string $search,
+    ): static;
+
+    #[\NoDiscard]
+    public function orWhereContains(
+        string $column,
+        string $search,
+    ): static;
+
+    #[\NoDiscard]
+    public function whereEndsWith(
+        string $column,
+        string $suffix,
+    ): static;
+
+    #[\NoDiscard]
+    public function orWhereEndsWith(
+        string $column,
+        string $suffix,
+    ): static;
+
+    #[\NoDiscard]
     public function whereMatches(
         string $column,
         string $pattern,
