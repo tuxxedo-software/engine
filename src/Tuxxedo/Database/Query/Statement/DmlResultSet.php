@@ -44,6 +44,24 @@ class DmlResultSet implements ResultSetInterface
         throw DatabaseException::fromEmptyResultSet();
     }
 
+    public function fetchRows(): \Generator
+    {
+        yield from [];
+    }
+
+    public function fetchColumn(
+        string $column,
+    ): array {
+        return [];
+    }
+
+    public function fetchPairs(
+        string $key,
+        string $value,
+    ): array {
+        return [];
+    }
+
     /**
      * @template TClassName of object
      *

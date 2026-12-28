@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Tuxxedo\Database\Driver;
 
 use Tuxxedo\Container\ContainerInterface;
+use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Hydrator\HydratableInterface;
 use Tuxxedo\Database\Hydrator\HydratorInterface;
 
@@ -41,6 +42,59 @@ abstract class AbstractResultSet implements ResultSetInterface
     public function fetch(): ResultRowInterface
     {
         return $this->fetchObject(ResultRow::class);
+    }
+
+    public function fetchRows(): \Generator
+    {
+        for ($i = 0, $numRows = \sizeof($this); $i < $numRows; $i++) {
+            yield $this->fetchAssoc();
+        }
+    }
+
+    public function fetchColumn(
+        string $column,
+    ): array {
+        $values = [];
+
+        foreach ($this->fetchRows() as $row) {
+            if (!\array_key_exists($column, $row)) {
+                throw DatabaseException::fromUnknownResultColumn($column);
+            }
+
+            $values[] = $row[$column];
+        }
+
+        return $values;
+    }
+
+    public function fetchPairs(
+        string $key,
+        string $value,
+    ): array {
+        $pairs = [];
+
+        foreach ($this->fetchRows() as $row) {
+            if (!\array_key_exists($key, $row)) {
+                throw DatabaseException::fromUnknownResultColumn($key);
+            }
+
+            if (!\array_key_exists($value, $row)) {
+                throw DatabaseException::fromUnknownResultColumn($value);
+            }
+
+            $pairKey = $row[$key];
+
+            if (!\is_int($pairKey) && !\is_string($pairKey)) {
+                throw DatabaseException::fromInvalidResultPairKey(
+                    column: $key,
+                    type: \get_debug_type($pairKey),
+                );
+            }
+
+            $pairs[$pairKey] = $row[$value];
+        }
+
+        return $pairs;
     }
 
     /**

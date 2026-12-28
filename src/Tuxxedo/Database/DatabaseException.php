@@ -131,6 +131,30 @@ class DatabaseException extends Exception
         );
     }
 
+    public static function fromUnknownResultColumn(
+        string $column,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Column "%s" is not part of the result set',
+                $column,
+            ),
+        );
+    }
+
+    public static function fromInvalidResultPairKey(
+        string $column,
+        string $type,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Column "%s" cannot be used as a key: expected int or string, got %s',
+                $column,
+                $type,
+            ),
+        );
+    }
+
     public static function fromCannotFetch(): self
     {
         return new self(

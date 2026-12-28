@@ -29,6 +29,15 @@ class DmlResultSetTest extends TestCase
         self::assertCount(0, $result);
         self::assertSame([], \iterator_to_array($result));
         self::assertSame([], \iterator_to_array($result->fetchAll()));
+        self::assertSame([], \iterator_to_array($result->fetchRows()));
+        self::assertSame([], $result->fetchColumn('name'));
+        self::assertSame(
+            [],
+            $result->fetchPairs(
+                key: 'name',
+                value: 'email',
+            ),
+        );
         self::assertSame(0, $result->key());
 
         $result->next();

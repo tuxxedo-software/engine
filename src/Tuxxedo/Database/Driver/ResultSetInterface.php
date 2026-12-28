@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Tuxxedo\Database\Driver;
 
+use Tuxxedo\Database\DatabaseException;
 use Tuxxedo\Database\Hydrator\HydratableInterface;
 use Tuxxedo\Database\Hydrator\HydratorInterface;
 
@@ -37,6 +38,32 @@ interface ResultSetInterface extends \Countable, \Iterator
     ): \Generator;
 
     public function fetch(): ResultRowInterface;
+
+    /**
+     * @return \Generator<int, mixed[]>
+     *
+     * @throws DatabaseException
+     */
+    public function fetchRows(): \Generator;
+
+    /**
+     * @return list<mixed>
+     *
+     * @throws DatabaseException
+     */
+    public function fetchColumn(
+        string $column,
+    ): array;
+
+    /**
+     * @return array<int|string, mixed>
+     *
+     * @throws DatabaseException
+     */
+    public function fetchPairs(
+        string $key,
+        string $value,
+    ): array;
 
     /**
      * @template TClassName of object

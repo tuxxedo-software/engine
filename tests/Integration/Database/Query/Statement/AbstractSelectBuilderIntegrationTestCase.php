@@ -2011,6 +2011,94 @@ abstract class AbstractSelectBuilderIntegrationTestCase extends AbstractWhereCla
         );
     }
 
+    public function testSelectFetchesPlainRowsColumnsAndPairs(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+
+        $users = $this->connection->select(
+            table: 'users',
+        )
+            ->select('name', 'email')
+            ->orderBy('name');
+
+        self::assertSame(
+            [
+                'Alice',
+                'Bob',
+                'Charlie',
+            ],
+            \array_map(
+                static fn (array $row): mixed => $row['name'],
+                \iterator_to_array($users->fetchRows()),
+            ),
+        );
+
+        self::assertSame(
+            [
+                'alice@example.test',
+                'bob@example.test',
+                null,
+            ],
+            $users->fetchColumn('email'),
+        );
+
+        self::assertSame(
+            [
+                'Alice' => 'alice@example.test',
+                'Bob' => 'bob@example.test',
+                'Charlie' => null,
+            ],
+            $users->fetchPairs(
+                key: 'name',
+                value: 'email',
+            ),
+        );
+    }
+
+    public function testCompoundSelectFetchesPlainRowsColumnsAndPairs(): void
+    {
+        $this->createUsersSchema();
+        $this->seedUsers();
+
+        $names = $this->connection->union(
+            $this->usersNamed('Alice'),
+            $this->usersNamed('Bob'),
+        )
+            ->orderBy('name');
+
+        self::assertSame(
+            [
+                [
+                    'name' => 'Alice',
+                ],
+                [
+                    'name' => 'Bob',
+                ],
+            ],
+            \iterator_to_array($names->fetchRows()),
+        );
+
+        self::assertSame(
+            [
+                'Alice',
+                'Bob',
+            ],
+            $names->fetchColumn('name'),
+        );
+
+        self::assertSame(
+            [
+                'Alice' => 'Alice',
+                'Bob' => 'Bob',
+            ],
+            $names->fetchPairs(
+                key: 'name',
+                value: 'name',
+            ),
+        );
+    }
+
     public function testNestedUnionKeepsItsGrouping(): void
     {
         $this->createUsersSchema();

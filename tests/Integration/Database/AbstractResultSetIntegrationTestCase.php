@@ -332,6 +332,107 @@ abstract class AbstractResultSetIntegrationTestCase extends TestCase
         );
     }
 
+    public function testFetchRowsYieldsEachRowAsAnArray(): void
+    {
+        $names = [];
+
+        foreach ($this->selectAllUsers()->fetchRows() as $row) {
+            self::assertArrayHasKey(
+                'email',
+                $row,
+            );
+
+            $names[] = $row['name'];
+        }
+
+        self::assertSame(
+            [
+                'Alice',
+                'Bob',
+                'Charlie',
+            ],
+            $names,
+        );
+
+        self::assertSame(
+            [],
+            \iterator_to_array($this->selectNoUsers()->fetchRows()),
+        );
+    }
+
+    public function testFetchColumnReturnsTheColumnOfEveryRow(): void
+    {
+        self::assertSame(
+            [
+                'alice@example.test',
+                'bob@example.test',
+                null,
+            ],
+            $this->selectAllUsers()->fetchColumn('email'),
+        );
+
+        self::assertSame(
+            [],
+            $this->selectNoUsers()->fetchColumn('email'),
+        );
+    }
+
+    public function testFetchColumnRejectsAColumnOutsideTheResult(): void
+    {
+        $this->expectException(DatabaseException::class);
+        $this->expectExceptionMessage('Column "nickname" is not part of the result set');
+
+        $this->selectAllUsers()->fetchColumn('nickname');
+    }
+
+    public function testFetchPairsMapsOneColumnToAnother(): void
+    {
+        self::assertSame(
+            [
+                'Alice' => 'alice@example.test',
+                'Bob' => 'bob@example.test',
+                'Charlie' => null,
+            ],
+            $this->selectAllUsers()->fetchPairs(
+                key: 'name',
+                value: 'email',
+            ),
+        );
+    }
+
+    public function testFetchPairsRejectsAValueColumnOutsideTheResult(): void
+    {
+        $this->expectException(DatabaseException::class);
+        $this->expectExceptionMessage('Column "nickname" is not part of the result set');
+
+        $this->selectAllUsers()->fetchPairs(
+            key: 'name',
+            value: 'nickname',
+        );
+    }
+
+    public function testFetchPairsRejectsAKeyColumnOutsideTheResult(): void
+    {
+        $this->expectException(DatabaseException::class);
+        $this->expectExceptionMessage('Column "nickname" is not part of the result set');
+
+        $this->selectAllUsers()->fetchPairs(
+            key: 'nickname',
+            value: 'name',
+        );
+    }
+
+    public function testFetchPairsRejectsANullKey(): void
+    {
+        $this->expectException(DatabaseException::class);
+        $this->expectExceptionMessage('Column "email" cannot be used as a key: expected int or string, got null');
+
+        $this->selectAllUsers()->fetchPairs(
+            key: 'email',
+            value: 'name',
+        );
+    }
+
     public function testFetchAllWithHydratableClassProducesHydratedObjects(): void
     {
         $users = [];

@@ -74,6 +74,24 @@ class StubResultSet implements ResultSetInterface
         throw new \LogicException('StubResultSet: fetch not implemented');
     }
 
+    public function fetchRows(): \Generator
+    {
+        throw new \LogicException('StubResultSet: fetchRows not implemented');
+    }
+
+    public function fetchColumn(
+        string $column,
+    ): array {
+        throw new \LogicException('StubResultSet: fetchColumn not implemented');
+    }
+
+    public function fetchPairs(
+        string $key,
+        string $value,
+    ): array {
+        throw new \LogicException('StubResultSet: fetchPairs not implemented');
+    }
+
     public function fetchObject(
         string|\Closure $class = ResultRowInterface::class,
         ?HydratorInterface $hydrator = null,

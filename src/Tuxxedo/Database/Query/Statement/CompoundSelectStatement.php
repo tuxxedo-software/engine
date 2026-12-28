@@ -196,6 +196,30 @@ class CompoundSelectStatement implements CompoundSelectStatementInterface
         yield from $this->execute($connection)->fetchAll($class, $hydrator);
     }
 
+    public function fetchRows(
+        ?ConnectionInterface $connection = null,
+    ): \Generator {
+        yield from $this->execute($connection)->fetchRows();
+    }
+
+    public function fetchColumn(
+        string $column,
+        ?ConnectionInterface $connection = null,
+    ): array {
+        return $this->execute($connection)->fetchColumn($column);
+    }
+
+    public function fetchPairs(
+        string $key,
+        string $value,
+        ?ConnectionInterface $connection = null,
+    ): array {
+        return $this->execute($connection)->fetchPairs(
+            key: $key,
+            value: $value,
+        );
+    }
+
     public function renderSubquery(
         DialectInterface $dialect,
         string $parameterPrefix,

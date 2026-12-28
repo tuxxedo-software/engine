@@ -95,4 +95,40 @@ interface CompoundSelectStatementInterface extends SubqueryRenderableInterface, 
         ?HydratorInterface $hydrator = null,
         ?ConnectionInterface $connection = null,
     ): \Generator;
+
+    /**
+     * @return \Generator<int, mixed[]>
+     *
+     * @throws DatabaseException
+     * @throws SqlException
+     */
+    #[\NoDiscard]
+    public function fetchRows(
+        ?ConnectionInterface $connection = null,
+    ): \Generator;
+
+    /**
+     * @return list<mixed>
+     *
+     * @throws DatabaseException
+     * @throws SqlException
+     */
+    #[\NoDiscard]
+    public function fetchColumn(
+        string $column,
+        ?ConnectionInterface $connection = null,
+    ): array;
+
+    /**
+     * @return array<int|string, mixed>
+     *
+     * @throws DatabaseException
+     * @throws SqlException
+     */
+    #[\NoDiscard]
+    public function fetchPairs(
+        string $key,
+        string $value,
+        ?ConnectionInterface $connection = null,
+    ): array;
 }
