@@ -443,22 +443,26 @@ class ColumnRuleProviderTest extends TestCase
             ))->toColumnType(
                 statement: $statement,
                 columnName: 'tiny',
+                nullable: false,
             ),
             (new SmallInteger(
                 unsigned: true,
             ))->toColumnType(
                 statement: $statement,
                 columnName: 'small',
+                nullable: false,
             ),
             (new Integer(
                 unsigned: true,
             ))->toColumnType(
                 statement: $statement,
                 columnName: 'regular',
+                nullable: false,
             ),
             (new Integer())->toColumnType(
                 statement: $statement,
                 columnName: 'signed',
+                nullable: false,
             ),
         ];
 
@@ -485,6 +489,7 @@ class ColumnRuleProviderTest extends TestCase
         $column = (new Uuid())->toColumnType(
             statement: $statement,
             columnName: 'id',
+            nullable: false,
         );
 
         self::assertInstanceOf(UuidColumn::class, $column);
@@ -510,6 +515,7 @@ class ColumnRuleProviderTest extends TestCase
         ))->toColumnType(
             statement: $statement,
             columnName: 'id',
+            nullable: true,
         );
 
         self::assertInstanceOf(UuidColumn::class, $column);
@@ -529,6 +535,7 @@ class ColumnRuleProviderTest extends TestCase
         $column = (new Ulid())->toColumnType(
             statement: $statement,
             columnName: 'id',
+            nullable: false,
         );
 
         self::assertInstanceOf(CharColumn::class, $column);
@@ -555,6 +562,7 @@ class ColumnRuleProviderTest extends TestCase
         ))->toColumnType(
             statement: $statement,
             columnName: 'id',
+            nullable: true,
         );
 
         self::assertInstanceOf(CharColumn::class, $column);
@@ -580,6 +588,7 @@ class ColumnRuleProviderTest extends TestCase
         $column = $attribute->toColumnType(
             statement: $statement,
             columnName: 'id',
+            nullable: false,
         );
 
         self::assertInstanceOf(BinaryColumn::class, $column);
@@ -604,6 +613,7 @@ class ColumnRuleProviderTest extends TestCase
         $column = $attribute->toColumnType(
             statement: $statement,
             columnName: 'id',
+            nullable: true,
         );
 
         self::assertInstanceOf(BinaryColumn::class, $column);

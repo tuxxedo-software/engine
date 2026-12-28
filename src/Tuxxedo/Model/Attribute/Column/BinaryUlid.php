@@ -30,7 +30,7 @@ class BinaryUlid extends Ulid
         ?string $name = null,
         ?string $coercer = BinaryUlidCoercer::class,
         ?string $behavior = null,
-        bool $nullable = false,
+        ?bool $nullable = null,
         bool $primaryKey = false,
         bool $unique = false,
     ) {
@@ -47,11 +47,12 @@ class BinaryUlid extends Ulid
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         return $statement->binary(
             name: $this->name ?? $columnName,
             length: 16,
-            nullable: $this->nullable,
+            nullable: $nullable,
             primaryKey: $this->primaryKey,
             unique: $this->unique,
         );

@@ -16,6 +16,7 @@ namespace Tuxxedo\Model\MetaData\Adapter;
 use Tuxxedo\Model\Attribute\Aggregate\RelationAggregate;
 use Tuxxedo\Model\Attribute\ColumnFormatInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;
+use Tuxxedo\Model\Attribute\ColumnNullableInterface;
 use Tuxxedo\Model\Attribute\CompositeKey;
 use Tuxxedo\Model\Attribute\Filter;
 use Tuxxedo\Model\Attribute\Identifier;
@@ -1996,6 +1997,42 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
     }
 
     /**
+     * @param class-string $modelClass
+     *
+     * @throws ModelException
+     */
+    private function resolveColumnNullable(
+        string $modelClass,
+        PropertyReflectorInterface $property,
+        ColumnInterface $attribute,
+        bool $primaryKey,
+    ): bool {
+        $declared = $attribute instanceof ColumnNullableInterface
+            ? $attribute->nullable
+            : null;
+
+        if ($declared === true && $primaryKey) {
+            throw ModelException::fromNullablePrimaryKeyColumn(
+                modelClass: $modelClass,
+                property: $property->name,
+            );
+        }
+
+        if ($declared === true && !$property->isNullable()) {
+            throw ModelException::fromNullableColumnOnNonNullableProperty(
+                modelClass: $modelClass,
+                property: $property->name,
+            );
+        }
+
+        if ($primaryKey) {
+            return false;
+        }
+
+        return $declared ?? $property->isNullable();
+    }
+
+    /**
      * @throws ModelException
      */
     private function getTable(
@@ -2023,6 +2060,9 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
     ): array {
         $columns = [];
         $columnCase = $this->getColumnCase($class->reflector);
+        $compositeKeyProperties = $class->hasAttribute(CompositeKey::class)
+            ? $class->getAttribute(CompositeKey::class)->columns
+            : [];
 
         foreach ($class->properties() as $property) {
             $propertyColumns = \iterator_to_array($property->getAttributes(ColumnInterface::class));
@@ -2101,7 +2141,12 @@ class ReflectionMetaDataAdapter implements MetaDataAdapterInterface
             $columns[] = new ModelColumn(
                 property: $property->name,
                 column: $columnName,
-                nullable: $property->isNullable(),
+                nullable: $this->resolveColumnNullable(
+                    modelClass: $class->name,
+                    property: $property,
+                    attribute: $columnAttribute,
+                    primaryKey: $columnPrimaryKey || \in_array($property->name, $compositeKeyProperties, true),
+                ),
                 unique: $columnUnique,
                 readonly: $property->reflector->isReadOnly(),
                 attribute: $columnAttribute,

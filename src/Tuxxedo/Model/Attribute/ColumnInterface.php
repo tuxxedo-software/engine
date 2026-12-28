@@ -52,5 +52,6 @@ interface ColumnInterface
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface;
 }

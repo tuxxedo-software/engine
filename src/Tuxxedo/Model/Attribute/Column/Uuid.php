@@ -17,6 +17,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface as TableColumn
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatementInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;
 use Tuxxedo\Model\Attribute\ColumnLengthInterface;
+use Tuxxedo\Model\Attribute\ColumnNullableInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Behavior\UuidV4Behavior;
 use Tuxxedo\Model\Behavior\UuidV7Behavior;
@@ -27,7 +28,7 @@ use Tuxxedo\Validator\Rule\UuidV7\UuidV7Rule;
 use Tuxxedo\Validator\RuleProviderInterface;
 
 #[\Attribute(flags: \Attribute::TARGET_PROPERTY)]
-readonly class Uuid implements ColumnInterface, ColumnLengthInterface, RuleProviderInterface
+readonly class Uuid implements ColumnInterface, ColumnNullableInterface, ColumnLengthInterface, RuleProviderInterface
 {
     public int $length;
 
@@ -50,7 +51,7 @@ readonly class Uuid implements ColumnInterface, ColumnLengthInterface, RuleProvi
         public ?string $name = null,
         public ?string $coercer = null,
         ?string $behavior = null,
-        public bool $nullable = false,
+        public ?bool $nullable = null,
         public bool $primaryKey = false,
         public bool $unique = false,
         public ?string $default = null,
@@ -76,10 +77,11 @@ readonly class Uuid implements ColumnInterface, ColumnLengthInterface, RuleProvi
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         return $statement->uuid(
             name: $this->name ?? $columnName,
-            nullable: $this->nullable,
+            nullable: $nullable,
             primaryKey: $this->primaryKey,
             unique: $this->unique,
             default: $this->default,

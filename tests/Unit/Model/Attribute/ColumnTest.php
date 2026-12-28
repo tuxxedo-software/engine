@@ -61,6 +61,7 @@ class ColumnTest extends TestCase
             $column->toColumnType(
                 statement: $statement,
                 columnName: 'orphan',
+                nullable: false,
             );
 
             self::fail('Expected ModelException was not thrown');

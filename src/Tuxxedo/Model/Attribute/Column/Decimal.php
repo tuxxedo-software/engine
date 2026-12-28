@@ -16,6 +16,7 @@ namespace Tuxxedo\Model\Attribute\Column;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface as TableColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatementInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;
+use Tuxxedo\Model\Attribute\ColumnNullableInterface;
 use Tuxxedo\Model\Attribute\ColumnPrecisionInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
@@ -23,7 +24,7 @@ use Tuxxedo\Validator\Rule\Numeric\NumericRule;
 use Tuxxedo\Validator\RuleProviderInterface;
 
 #[\Attribute(flags: \Attribute::TARGET_PROPERTY)]
-readonly class Decimal implements ColumnInterface, ColumnPrecisionInterface, RuleProviderInterface
+readonly class Decimal implements ColumnInterface, ColumnNullableInterface, ColumnPrecisionInterface, RuleProviderInterface
 {
     /**
      * @var array<string, mixed>
@@ -40,7 +41,7 @@ readonly class Decimal implements ColumnInterface, ColumnPrecisionInterface, Rul
         public ?string $name = null,
         public ?string $coercer = null,
         public ?string $behavior = null,
-        public bool $nullable = false,
+        public ?bool $nullable = null,
         public bool $primaryKey = false,
         public bool $unique = false,
         public int|float|null $default = null,
@@ -58,12 +59,13 @@ readonly class Decimal implements ColumnInterface, ColumnPrecisionInterface, Rul
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         return $statement->decimal(
             name: $this->name ?? $columnName,
             precision: $this->precision,
             scale: $this->scale,
-            nullable: $this->nullable,
+            nullable: $nullable,
             primaryKey: $this->primaryKey,
             unique: $this->unique,
             default: $this->default,

@@ -27,7 +27,7 @@ readonly class CreatedAt extends DateTime
         DateTimeFormat|string $format = DateTimeFormat::DEFAULT,
         ?string $name = null,
         ?string $coercer = InstantCoercer::class,
-        bool $nullable = true,
+        ?bool $nullable = null,
         bool $unique = false,
         ?string $default = null,
         ?string $timeZone = null,

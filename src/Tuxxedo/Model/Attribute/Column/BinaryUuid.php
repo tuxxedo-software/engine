@@ -31,7 +31,7 @@ readonly class BinaryUuid extends Uuid
         ?string $name = null,
         ?string $coercer = BinaryUuidCoercer::class,
         ?string $behavior = null,
-        bool $nullable = false,
+        ?bool $nullable = null,
         bool $primaryKey = false,
         bool $unique = false,
     ) {
@@ -49,11 +49,12 @@ readonly class BinaryUuid extends Uuid
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         return $statement->binary(
             name: $this->name ?? $columnName,
             length: 16,
-            nullable: $this->nullable,
+            nullable: $nullable,
             primaryKey: $this->primaryKey,
             unique: $this->unique,
         );

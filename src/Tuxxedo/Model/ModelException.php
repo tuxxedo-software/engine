@@ -979,6 +979,38 @@ class ModelException extends Exception
 
     /**
      * @param class-string $modelClass
+     */
+    public static function fromNullableColumnOnNonNullableProperty(
+        string $modelClass,
+        string $property,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%s": property "%s" declares a nullable column but its type does not allow null',
+                $modelClass,
+                $property,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
+     */
+    public static function fromNullablePrimaryKeyColumn(
+        string $modelClass,
+        string $property,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid model class "%s": primary key property "%s" cannot be a nullable column',
+                $modelClass,
+                $property,
+            ),
+        );
+    }
+
+    /**
+     * @param class-string $modelClass
      * @param class-string $columnClass
      */
     public static function fromMorphTypeColumnMustBeString(

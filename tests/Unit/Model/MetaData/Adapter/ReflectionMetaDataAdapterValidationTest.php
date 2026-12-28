@@ -49,6 +49,8 @@ use Fixture\Model\Broken\MultipleSoftDelete;
 use Fixture\Model\Broken\NoColumns;
 use Fixture\Model\Broken\NoTable;
 use Fixture\Model\Broken\NoTableNoColumns;
+use Fixture\Model\Broken\NullableColumnOnNonNullableProperty;
+use Fixture\Model\Broken\NullablePrimaryKeyColumn;
 use Fixture\Model\Broken\PivotClassInvalid;
 use Fixture\Model\Broken\PivotClassNotAModel;
 use Fixture\Model\Broken\PivotMissingKeyColumn;
@@ -574,6 +576,22 @@ class ReflectionMetaDataAdapterValidationTest extends TestCase
         $this->assertRejectsModelWithMessage(
             modelClass: IndexByPropertyName::class,
             needle: 'references column "ownerId"',
+        );
+    }
+
+    public function testRejectsANullableColumnOnANonNullableProperty(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: NullableColumnOnNonNullableProperty::class,
+            needle: 'property "label" declares a nullable column but its type does not allow null',
+        );
+    }
+
+    public function testRejectsANullablePrimaryKeyColumn(): void
+    {
+        $this->assertRejectsModelWithMessage(
+            modelClass: NullablePrimaryKeyColumn::class,
+            needle: 'primary key property "id" cannot be a nullable column',
         );
     }
 

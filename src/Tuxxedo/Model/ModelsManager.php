@@ -562,6 +562,7 @@ class ModelsManager implements ModelsManagerInterface
             $column->attribute->toColumnType(
                 statement: $statement,
                 columnName: $column->column,
+                nullable: $column->nullable,
             );
         }
 
@@ -812,12 +813,10 @@ class ModelsManager implements ModelsManagerInterface
             $value = PropertyReflector::createFromObject($model, $column->property)->getValue($model);
 
             if ($value === null && !$column->nullable) {
-                // @codeCoverageIgnoreStart
                 throw ModelException::fromNullValueOnNonNullableColumn(
                     modelClass: $metaData->model,
                     property: $column->property,
                 );
-                // @codeCoverageIgnoreEnd
             }
 
             if ($value !== null) {
@@ -923,12 +922,10 @@ class ModelsManager implements ModelsManagerInterface
             $value = $dirty[$modelColumn->column];
 
             if ($value === null && !$modelColumn->nullable) {
-                // @codeCoverageIgnoreStart
                 throw ModelException::fromNullValueOnNonNullableColumn(
                     modelClass: $metaData->model,
                     property: $modelColumn->property,
                 );
-                // @codeCoverageIgnoreEnd
             }
 
             $value = $this->dehydrateColumnValue($metaData, $modelColumn->property, $value);

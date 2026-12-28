@@ -36,10 +36,12 @@ readonly class SearchText extends Text
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         $column = parent::toColumnType(
             statement: $statement,
             columnName: $columnName,
+            nullable: $nullable,
         );
 
         $statement->fullTextIndex($this->name ?? $columnName);

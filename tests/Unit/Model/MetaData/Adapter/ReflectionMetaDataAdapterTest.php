@@ -19,10 +19,12 @@ use Fixture\Model\ClassLevelIndex;
 use Fixture\Model\ClassLevelUnique;
 use Fixture\Model\ColumnLevelUnique;
 use Fixture\Model\Comment;
+use Fixture\Model\Composite\CompositeNullableKeyPart;
 use Fixture\Model\Country;
 use Fixture\Model\EnumKeyedRecord;
 use Fixture\Model\Filter\FilteredPost;
 use Fixture\Model\Filter\PostStatusFilter;
+use Fixture\Model\InferredNullability;
 use Fixture\Model\Post;
 use Fixture\Model\PostStatus;
 use Fixture\Model\Profile;
@@ -810,6 +812,43 @@ class ReflectionMetaDataAdapterTest extends TestCase
                 'slug',
             ],
             $metaData->relations[0]->referencedKeyColumns,
+        );
+    }
+
+    public function testColumnNullabilityFollowsThePropertyTypeUnlessDeclared(): void
+    {
+        $nullable = [];
+
+        foreach ($this->adapter->getModel(InferredNullability::class)->columns as $column) {
+            $nullable[$column->column] = $column->nullable;
+        }
+
+        self::assertSame(
+            [
+                'id' => false,
+                'revokedAt' => true,
+                'label' => false,
+                'code' => false,
+                'note' => true,
+            ],
+            $nullable,
+        );
+    }
+
+    public function testCompositeKeyColumnsAreNeverNullable(): void
+    {
+        $nullable = [];
+
+        foreach ($this->adapter->getModel(CompositeNullableKeyPart::class)->columns as $column) {
+            $nullable[$column->column] = $column->nullable;
+        }
+
+        self::assertSame(
+            [
+                'scope' => false,
+                'name' => false,
+            ],
+            $nullable,
         );
     }
 }

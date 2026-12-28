@@ -18,12 +18,14 @@ use Fixture\Model\ClassLevelIndex;
 use Fixture\Model\ClassLevelUnique;
 use Fixture\Model\Country;
 use Fixture\Model\IdentifierAlreadyUnique;
+use Fixture\Model\InferredNullability;
 use Fixture\Model\PostStatus;
 use Fixture\Model\Setting;
 use Fixture\Model\SnakeCaseProduct;
 use Fixture\Model\Tag;
 use Fixture\Model\User;
 use Tuxxedo\Database\DatabaseException;
+use Tuxxedo\Model\ModelException;
 
 abstract class AbstractCreateTableIntegrationTestCase extends AbstractModelIntegrationTestCase
 {
@@ -309,5 +311,55 @@ abstract class AbstractCreateTableIntegrationTestCase extends AbstractModelInteg
         self::assertEquals(7, $row['product_line_id']);
         self::assertSame('TX-1', $row['sku_code']);
         self::assertNotNull($row['product_id']);
+    }
+
+    public function testCreateTableTakesNullabilityFromThePropertyTypes(): void
+    {
+        $this->modelsManager
+            ->createTable(InferredNullability::class)
+            ->execute();
+
+        $this->connection->insert(
+            table: 'inferred_nullability',
+        )
+            ->set(column: 'label', value: 'a')
+            ->set(column: 'code', value: 'c')
+            ->set(column: 'revokedAt', value: null)
+            ->set(column: 'note', value: null)
+            ->execute();
+
+        self::assertSame(
+            1,
+            $this->connection->select(
+                table: 'inferred_nullability',
+            )
+                ->whereNull(column: 'revokedAt')
+                ->execute()
+                ->count(),
+        );
+
+        $this->expectException(DatabaseException::class);
+
+        $this->connection->insert(
+            table: 'inferred_nullability',
+        )
+            ->set(column: 'label', value: 'b')
+            ->set(column: 'code', value: null)
+            ->execute();
+    }
+
+    public function testSavingNullIntoAColumnDeclaredNotNullThrowsBeforeTheDatabase(): void
+    {
+        $this->modelsManager
+            ->createTable(InferredNullability::class)
+            ->execute();
+
+        $model = new InferredNullability();
+        $model->label = 'a';
+
+        $this->expectException(ModelException::class);
+        $this->expectExceptionMessage('a NULL value was supplied to property "code"');
+
+        (void) $this->modelsManager->save($model);
     }
 }

@@ -42,6 +42,7 @@ readonly class Column implements ColumnInterface
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         throw ModelException::fromUntypedColumnAttribute(
             columnName: $columnName,

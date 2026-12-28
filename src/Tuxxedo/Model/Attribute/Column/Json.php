@@ -16,6 +16,7 @@ namespace Tuxxedo\Model\Attribute\Column;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface as TableColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatementInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;
+use Tuxxedo\Model\Attribute\ColumnNullableInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Model\Hydrator\Coercer\JsonCoercer;
@@ -23,7 +24,7 @@ use Tuxxedo\Validator\Rule\Json\JsonRule;
 use Tuxxedo\Validator\RuleProviderInterface;
 
 #[\Attribute(flags: \Attribute::TARGET_PROPERTY)]
-readonly class Json implements ColumnInterface, RuleProviderInterface
+readonly class Json implements ColumnInterface, ColumnNullableInterface, RuleProviderInterface
 {
     /**
      * @var array<string, mixed>
@@ -38,7 +39,7 @@ readonly class Json implements ColumnInterface, RuleProviderInterface
         public ?string $name = null,
         public ?string $coercer = JsonCoercer::class,
         public ?string $behavior = null,
-        public bool $nullable = false,
+        public ?bool $nullable = null,
     ) {
         $this->coercerArguments = [];
     }
@@ -51,10 +52,11 @@ readonly class Json implements ColumnInterface, RuleProviderInterface
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         return $statement->json(
             name: $this->name ?? $columnName,
-            nullable: $this->nullable,
+            nullable: $nullable,
         );
     }
 }

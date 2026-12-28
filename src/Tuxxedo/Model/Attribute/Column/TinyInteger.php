@@ -16,6 +16,7 @@ namespace Tuxxedo\Model\Attribute\Column;
 use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface as TableColumnInterface;
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatementInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;
+use Tuxxedo\Model\Attribute\ColumnNullableInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Validator\Rule\Integer\IntegerRule;
@@ -23,7 +24,7 @@ use Tuxxedo\Validator\Rule\Range\RangeRule;
 use Tuxxedo\Validator\RuleProviderInterface;
 
 #[\Attribute(flags: \Attribute::TARGET_PROPERTY)]
-readonly class TinyInteger implements ColumnInterface, RuleProviderInterface
+readonly class TinyInteger implements ColumnInterface, ColumnNullableInterface, RuleProviderInterface
 {
     /**
      * @var array<string, mixed>
@@ -38,7 +39,7 @@ readonly class TinyInteger implements ColumnInterface, RuleProviderInterface
         public ?string $name = null,
         public ?string $coercer = null,
         public ?string $behavior = null,
-        public bool $nullable = false,
+        public ?bool $nullable = null,
         public bool $primaryKey = false,
         public bool $autoIncrement = false,
         public bool $unique = false,
@@ -67,10 +68,11 @@ readonly class TinyInteger implements ColumnInterface, RuleProviderInterface
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         return $statement->tinyInteger(
             name: $this->name ?? $columnName,
-            nullable: $this->nullable,
+            nullable: $nullable,
             primaryKey: $this->primaryKey,
             autoIncrement: $this->autoIncrement,
             unique: $this->unique,

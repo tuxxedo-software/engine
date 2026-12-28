@@ -18,6 +18,7 @@ use Tuxxedo\Database\Query\Statement\Table\Column\ColumnInterface as TableColumn
 use Tuxxedo\Database\Query\Statement\Table\CreateTableStatementInterface;
 use Tuxxedo\Model\Attribute\ColumnFormatInterface;
 use Tuxxedo\Model\Attribute\ColumnInterface;
+use Tuxxedo\Model\Attribute\ColumnNullableInterface;
 use Tuxxedo\Model\Behavior\BehaviorInterface;
 use Tuxxedo\Model\Hydrator\Coercer\CoercerInterface;
 use Tuxxedo\Model\Hydrator\Coercer\LocalTimeCoercer;
@@ -25,7 +26,7 @@ use Tuxxedo\Validator\Rule\DateTime\DateTimeRule;
 use Tuxxedo\Validator\RuleProviderInterface;
 
 #[\Attribute(flags: \Attribute::TARGET_PROPERTY)]
-readonly class Time implements ColumnInterface, ColumnFormatInterface, RuleProviderInterface
+readonly class Time implements ColumnInterface, ColumnNullableInterface, ColumnFormatInterface, RuleProviderInterface
 {
     /**
      * @var array<string, mixed>
@@ -41,7 +42,7 @@ readonly class Time implements ColumnInterface, ColumnFormatInterface, RuleProvi
         public ?string $name = null,
         public ?string $coercer = LocalTimeCoercer::class,
         public ?string $behavior = null,
-        public bool $nullable = false,
+        public ?bool $nullable = null,
         public bool $primaryKey = false,
         public bool $unique = false,
         public ?string $default = null,
@@ -71,10 +72,11 @@ readonly class Time implements ColumnInterface, ColumnFormatInterface, RuleProvi
     public function toColumnType(
         CreateTableStatementInterface $statement,
         string $columnName,
+        bool $nullable,
     ): TableColumnInterface {
         return $statement->time(
             name: $this->name ?? $columnName,
-            nullable: $this->nullable,
+            nullable: $nullable,
             primaryKey: $this->primaryKey,
             unique: $this->unique,
             default: $this->default,
