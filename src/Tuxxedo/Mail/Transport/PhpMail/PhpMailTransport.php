@@ -93,6 +93,10 @@ class PhpMailTransport implements MailTransportInterface
             $recipients[] = $recipient;
         }
 
+        foreach ($message->bcc as $recipient) {
+            $recipients[] = $recipient;
+        }
+
         return $recipients;
     }
 

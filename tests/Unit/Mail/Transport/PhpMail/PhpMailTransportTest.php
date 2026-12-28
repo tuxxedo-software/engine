@@ -19,6 +19,7 @@ use Tuxxedo\Container\Container;
 use Tuxxedo\Mail\Address;
 use Tuxxedo\Mail\MailException;
 use Tuxxedo\Mail\Message;
+use Tuxxedo\Mail\Result\RecipientOutcomeInterface;
 use Tuxxedo\Mail\Result\RecipientStatus;
 use Tuxxedo\Mail\Serializer\MessageSerializer;
 use Tuxxedo\Mail\Serializer\SerializedMessageInterface;
@@ -319,6 +320,53 @@ class PhpMailTransportTest extends TestCase
         self::assertNotNull(
             $results[0]->outcomes[0]->summary,
         );
+    }
+
+    public function testSendWithResultReportsTheBccRefusalForEveryRecipient(): void
+    {
+        $mailer = new RecordingPhpMailer();
+        $transport = new PhpMailTransport(
+            mailer: $mailer,
+        );
+
+        $serialized = $this->serialize(
+            new Message(
+                from: new Address(
+                    email: 'from@example.com',
+                ),
+                to: 'to@example.com',
+                subject: 'BCC',
+                body: 'body',
+                cc: 'cc@example.com',
+                bcc: 'bcc@example.com',
+            ),
+        );
+
+        $outcomes = $transport->sendWithResult($serialized)[0]->outcomes;
+
+        self::assertSame(
+            [
+                'to@example.com',
+                'cc@example.com',
+                'bcc@example.com',
+            ],
+            \array_map(
+                static fn (RecipientOutcomeInterface $outcome): string => $outcome->recipient->email,
+                $outcomes,
+            ),
+        );
+
+        foreach ($outcomes as $outcome) {
+            self::assertSame(
+                RecipientStatus::PERMANENT_FAILURE,
+                $outcome->status,
+            );
+
+            self::assertSame(
+                'Transport "PhpMailTransport" does not support Bcc recipients',
+                $outcome->summary,
+            );
+        }
     }
 
     public function testConfigCreateTransportResolvesPhpMailTransportFromContainer(): void
