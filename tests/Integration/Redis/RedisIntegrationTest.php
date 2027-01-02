@@ -271,6 +271,30 @@ class RedisIntegrationTest extends TestCase
         self::assertLessThanOrEqual(30_000, $ttl);
     }
 
+    public function testExpireWithLongTtlFallsBackToSeconds(): void
+    {
+        $this->redis->set(
+            key: $this->prefix . 'name',
+            value: 'Kalle',
+        );
+
+        $expired = $this->redis->expire(
+            key: $this->prefix . 'name',
+            ttl: Duration::fromMinutes(60 * 24 * 30),
+        );
+
+        $ttl = $this->raw()->ttl($this->prefix . 'name');
+
+        self::assertTrue($expired);
+        self::assertSame(
+            'Kalle',
+            $this->redis->get($this->prefix . 'name'),
+        );
+
+        self::assertIsInt($ttl);
+        self::assertGreaterThan(60 * 60 * 24 * 29, $ttl);
+    }
+
     public function testExpireReportsMissingKey(): void
     {
         self::assertFalse(

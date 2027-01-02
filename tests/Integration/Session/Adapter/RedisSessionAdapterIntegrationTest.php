@@ -60,11 +60,12 @@ class RedisSessionAdapterIntegrationTest extends TestCase
     private function createAdapter(
         int $grace = 0,
         ?int $port = null,
+        int $lifetime = 600,
     ): RedisSessionAdapter {
         return RedisSessionAdapter::createFromConfig(
             new RedisSessionConfig(
                 namespace: $this->namespace,
-                lifetime: 600,
+                lifetime: $lifetime,
                 grace: $grace,
                 host: RedisTestEnv::host(),
                 port: $port ?? RedisTestEnv::port(),
@@ -92,6 +93,39 @@ class RedisSessionAdapterIntegrationTest extends TestCase
 
         self::assertIsInt($ttl);
         self::assertGreaterThan(590, $ttl);
+    }
+
+    public function testSessionWithALifetimeBeyondTheMillisecondLimitSurvivesBeingExtended(): void
+    {
+        $lifetime = 60 * 60 * 24 * 30;
+
+        $first = $this->createAdapter(
+            lifetime: $lifetime,
+        )->load(null);
+
+        $first->set('cart', 3);
+
+        $identifier = $first->save();
+
+        self::assertNotNull($identifier);
+
+        $second = $this->createAdapter(
+            lifetime: $lifetime,
+        )->load($identifier);
+
+        self::assertSame($identifier, $second->save());
+
+        $ttl = $this->raw->ttl($this->namespace . $identifier);
+
+        self::assertIsInt($ttl);
+        self::assertGreaterThan($lifetime - 60, $ttl);
+
+        self::assertSame(
+            3,
+            $this->createAdapter(
+                lifetime: $lifetime,
+            )->load($identifier)->getRaw('cart'),
+        );
     }
 
     public function testRegenerateIdentifierKeepsOldSessionForGrace(): void

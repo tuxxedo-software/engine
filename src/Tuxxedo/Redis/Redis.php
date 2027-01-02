@@ -330,10 +330,20 @@ class Redis implements RedisInterface
             ttl: $ttl,
         );
 
+        if ($milliseconds <= self::PX_LIMIT) {
+            return $this->guard(
+                command: 'PEXPIRE',
+                key: $key,
+                callback: fn (): bool => $this->connection()->pexpire($key, $milliseconds) === true,
+            );
+        }
+
+        $seconds = \intdiv($milliseconds + 999, 1000);
+
         return $this->guard(
-            command: 'PEXPIRE',
+            command: 'EXPIRE',
             key: $key,
-            callback: fn (): bool => $this->connection()->pexpire($key, $milliseconds) === true,
+            callback: fn (): bool => $this->connection()->expire($key, $seconds) === true,
         );
     }
 
