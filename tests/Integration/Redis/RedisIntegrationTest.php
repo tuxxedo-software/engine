@@ -418,6 +418,35 @@ class RedisIntegrationTest extends TestCase
         self::assertSame('Kalle', $this->redis->get($this->prefix . 'name'));
     }
 
+    public function testPersistentConnectionsKeepTheirOwnDatabase(): void
+    {
+        $other = $this->createRedis(
+            database: 1,
+            persistent: true,
+        );
+
+        $other->set(
+            key: $this->prefix . 'other',
+            value: 'one',
+        );
+
+        $default = $this->createRedis(
+            persistent: true,
+        );
+
+        $default->set(
+            key: $this->prefix . 'name',
+            value: 'Kalle',
+        );
+
+        $otherExists = $other->exists($this->prefix . 'name');
+        $removed = $other->unlink($this->prefix . 'other');
+
+        self::assertSame('Kalle', $this->redis->get($this->prefix . 'name'));
+        self::assertFalse($otherExists);
+        self::assertSame(1, $removed);
+    }
+
     public function testSelectsConfiguredDatabase(): void
     {
         $database = $this->createRedis(

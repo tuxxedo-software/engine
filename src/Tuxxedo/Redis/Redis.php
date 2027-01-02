@@ -63,7 +63,7 @@ class Redis implements RedisInterface
 
         try {
             $connected = $this->persistent
-                ? @$redis->pconnect($host, $this->port, $this->timeout, null, 0, 0.0, $context)
+                ? @$redis->pconnect($host, $this->port, $this->timeout, $this->persistentId(), 0, 0.0, $context)
                 : @$redis->connect($host, $this->port, $this->timeout, null, 0, 0.0, $context);
 
             if ($connected !== true) {
@@ -119,6 +119,11 @@ class Redis implements RedisInterface
     /**
      * @throws RedisException
      */
+    private function persistentId(): string
+    {
+        return 'tuxxedo:' . $this->database . ':' . \hash('xxh3', ($this->username ?? '') . "\0" . ($this->password ?? ''));
+    }
+
     private function milliseconds(
         string $key,
         DurationInterface $ttl,
