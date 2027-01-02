@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Integration\Cache\Driver\Apcu;
 
 use Integration\Cache\Driver\AbstractCacheDriverIntegrationTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tuxxedo\Cache\CacheException;
 use Tuxxedo\Cache\Driver\Apcu\ApcuCacheDriver;
@@ -60,12 +61,55 @@ class ApcuCacheDriverIntegrationTest extends AbstractCacheDriverIntegrationTestC
         self::assertTrue($driver->exists('name'));
     }
 
-    public function testConfigRejectsEmptyNamespace(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidNamespaces(): iterable
     {
+        yield 'empty' => [
+            '',
+        ];
+
+        yield 'no separator' => [
+            'shop',
+        ];
+
+        yield 'only a separator' => [
+            ':',
+        ];
+
+        yield 'nested' => [
+            'shop:admin:',
+        ];
+
+        yield 'two separators' => [
+            'shop::',
+        ];
+
+        yield 'space' => [
+            'my shop:',
+        ];
+    }
+
+    #[DataProvider('invalidNamespaces')]
+    public function testConfigRejectsANamespaceThatCanPrefixAnother(
+        string $namespace,
+    ): void {
         self::expectException(CacheException::class);
+        self::expectExceptionMessage('the namespace "' . $namespace . '" must be');
 
         new ApcuCacheDriverConfig(
-            namespace: '',
+            namespace: $namespace,
+        );
+    }
+
+    public function testConfigAcceptsASingleSegmentNamespace(): void
+    {
+        self::assertSame(
+            'shop-admin.v2_1:',
+            (new ApcuCacheDriverConfig(
+                namespace: 'shop-admin.v2_1:',
+            ))->namespace,
         );
     }
 }

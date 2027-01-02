@@ -100,10 +100,14 @@ class CacheException extends Exception
         );
     }
 
-    public static function fromInvalidNamespace(): self
-    {
+    public static function fromInvalidNamespace(
+        string $namespace,
+    ): self {
         return new self(
-            message: 'Invalid cache driver configuration: the namespace must not be empty',
+            message: \sprintf(
+                'Invalid cache driver configuration: the namespace "%s" must be letters, digits, "_", "." or "-" followed by a single ":", for example "app:"',
+                $namespace,
+            ),
         );
     }
 

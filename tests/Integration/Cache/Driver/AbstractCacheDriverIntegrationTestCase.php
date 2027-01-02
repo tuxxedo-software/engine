@@ -403,7 +403,7 @@ abstract class AbstractCacheDriverIntegrationTestCase extends TestCase
 
     public function testNamespaceIsolatesDrivers(): void
     {
-        $other = $this->createDriver($this->namespace . 'other:');
+        $other = $this->createDriver(\substr($this->namespace, 0, -1) . '-other:');
 
         $otherCache = $this->createCache(
             driver: $other,
@@ -415,7 +415,11 @@ abstract class AbstractCacheDriverIntegrationTestCase extends TestCase
             value: 'Other',
         );
 
-        self::assertNull($this->cache->string('name'));
+        $name = $this->cache->string('name');
+
+        $otherCache->clear();
+
+        self::assertNull($name);
     }
 
     public function testValueExpiresAfterTtl(): void

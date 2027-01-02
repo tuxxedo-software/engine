@@ -35,8 +35,8 @@ class RedisCacheDriverConfig implements RedisCacheDriverConfigInterface
         public readonly bool $tls = false,
         public readonly bool $tlsVerifyPeer = true,
     ) {
-        if ($namespace === '') {
-            throw CacheException::fromInvalidNamespace();
+        if (\preg_match('/\A[A-Za-z0-9_.\-]+:\z/', $namespace) !== 1) {
+            throw CacheException::fromInvalidNamespace($namespace);
         }
     }
 }

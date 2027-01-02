@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Integration\Cache\Driver\Redis;
 
 use Integration\Cache\Driver\AbstractCacheDriverIntegrationTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Support\Redis\RedisServerProbe;
 use Support\Redis\RedisTestEnv;
@@ -170,12 +171,55 @@ class RedisCacheDriverIntegrationTest extends AbstractCacheDriverIntegrationTest
         }
     }
 
-    public function testConfigRejectsEmptyNamespace(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidNamespaces(): iterable
     {
+        yield 'empty' => [
+            '',
+        ];
+
+        yield 'no separator' => [
+            'shop',
+        ];
+
+        yield 'only a separator' => [
+            ':',
+        ];
+
+        yield 'nested' => [
+            'shop:admin:',
+        ];
+
+        yield 'two separators' => [
+            'shop::',
+        ];
+
+        yield 'space' => [
+            'my shop:',
+        ];
+    }
+
+    #[DataProvider('invalidNamespaces')]
+    public function testConfigRejectsANamespaceThatCanPrefixAnother(
+        string $namespace,
+    ): void {
         self::expectException(CacheException::class);
+        self::expectExceptionMessage('the namespace "' . $namespace . '" must be');
 
         new RedisCacheDriverConfig(
-            namespace: '',
+            namespace: $namespace,
+        );
+    }
+
+    public function testConfigAcceptsASingleSegmentNamespace(): void
+    {
+        self::assertSame(
+            'shop-admin.v2_1:',
+            (new RedisCacheDriverConfig(
+                namespace: 'shop-admin.v2_1:',
+            ))->namespace,
         );
     }
 

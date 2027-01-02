@@ -26,8 +26,8 @@ class ApcuCacheDriverConfig implements ApcuCacheDriverConfigInterface
     public function __construct(
         public readonly string $namespace,
     ) {
-        if ($namespace === '') {
-            throw CacheException::fromInvalidNamespace();
+        if (\preg_match('/\A[A-Za-z0-9_.\-]+:\z/', $namespace) !== 1) {
+            throw CacheException::fromInvalidNamespace($namespace);
         }
     }
 }
