@@ -299,7 +299,27 @@ class CacheManagerTest extends TestCase
         self::assertSame(1, $manager->scope('rate')->int('Limit'));
     }
 
-    public function testNullSeparatorKeepsKeyEqualToScopeNameInRoot(): void
+    public function testNullSeparatorRejectsKeyEqualToScopeName(): void
+    {
+        $manager = $this->createManager(
+            separator: null,
+            scopes: [
+                new CacheScope(
+                    name: 'rate',
+                ),
+            ],
+        );
+
+        self::expectException(CacheException::class);
+        self::expectExceptionMessage('Invalid cache key "rate": without a separator it equals the name of a cache scope');
+
+        $manager->set(
+            key: 'rate',
+            value: 1,
+        );
+    }
+
+    public function testNullSeparatorScopeClearKeepsRootKeys(): void
     {
         $manager = $this->createManager(
             separator: null,
@@ -311,11 +331,19 @@ class CacheManagerTest extends TestCase
         );
 
         $manager->set(
-            key: 'rate',
+            key: 'other',
             value: 1,
         );
 
-        self::assertSame(1, $manager->root->int('rate'));
+        $manager->set(
+            key: 'rateLimit',
+            value: 2,
+        );
+
+        $manager->scope('rate')->clear();
+
+        self::assertSame(1, $manager->int('other'));
+        self::assertNull($manager->int('rateLimit'));
     }
 
     public function testNullSeparatorRoutesNumericScopeName(): void

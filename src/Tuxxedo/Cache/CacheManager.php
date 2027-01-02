@@ -101,6 +101,10 @@ class CacheManager implements CacheManagerInterface
         foreach (\array_keys($this->scopes) as $name) {
             $name = (string) $name;
 
+            if ($key === $name) {
+                throw CacheException::fromAmbiguousScopeKey($key);
+            }
+
             if (\str_starts_with($key, $name) && \strlen($key) > \strlen($name)) {
                 return [
                     $this->scopes[$name],

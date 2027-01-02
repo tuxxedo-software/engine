@@ -168,6 +168,17 @@ class CacheException extends Exception
         );
     }
 
+    public static function fromAmbiguousScopeKey(
+        string $key,
+    ): self {
+        return new self(
+            message: \sprintf(
+                'Invalid cache key "%s": without a separator it equals the name of a cache scope, so it could belong to the root or the scope',
+                $key,
+            ),
+        );
+    }
+
     public static function fromInvalidKey(
         string $key,
     ): self {
