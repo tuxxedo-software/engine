@@ -194,7 +194,7 @@ class Translator implements TranslatorInterface
     public function withLocale(
         LocaleInterface $locale,
     ): self {
-        return clone (
+        return clone(
             $this,
             [
                 'localeOverride' => $locale,

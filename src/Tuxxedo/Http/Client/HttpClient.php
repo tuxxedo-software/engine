@@ -1145,7 +1145,7 @@ class HttpClient implements HttpClientInterface
     public function withProgress(
         ?\Closure $progress,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'progress' => $progress,
@@ -1156,7 +1156,7 @@ class HttpClient implements HttpClientInterface
     public function withConcurrency(
         int $concurrency,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'concurrency' => $concurrency,
@@ -1170,7 +1170,7 @@ class HttpClient implements HttpClientInterface
     public function withBaseUrl(
         UrlInterface|string $baseUrl,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'baseUrl' => $baseUrl instanceof UrlInterface
@@ -1183,7 +1183,7 @@ class HttpClient implements HttpClientInterface
     public function withTimeout(
         DurationInterface $timeout,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'timeout' => $timeout,
@@ -1194,7 +1194,7 @@ class HttpClient implements HttpClientInterface
     public function withConnectTimeout(
         DurationInterface $connectTimeout,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'connectTimeout' => $connectTimeout,
@@ -1205,7 +1205,7 @@ class HttpClient implements HttpClientInterface
     public function withIdleTimeout(
         ?DurationInterface $idleTimeout,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'idleTimeout' => $idleTimeout,
@@ -1216,7 +1216,7 @@ class HttpClient implements HttpClientInterface
     public function withMaxResponseSize(
         ?int $maxResponseSize,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'maxResponseSize' => $maxResponseSize,
@@ -1227,7 +1227,7 @@ class HttpClient implements HttpClientInterface
     public function withMaxDownloadSize(
         ?int $maxDownloadSize,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'maxDownloadSize' => $maxDownloadSize,
@@ -1238,7 +1238,7 @@ class HttpClient implements HttpClientInterface
     public function withHttpVersion(
         ?HttpVersion $httpVersion,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'httpVersion' => $httpVersion,
@@ -1249,7 +1249,7 @@ class HttpClient implements HttpClientInterface
     public function withProxy(
         ?ProxyInterface $proxy,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'proxy' => $proxy,
@@ -1260,7 +1260,7 @@ class HttpClient implements HttpClientInterface
     public function withClientCertificate(
         ?ClientCertificateInterface $clientCertificate,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'clientCertificate' => $clientCertificate,
@@ -1271,7 +1271,7 @@ class HttpClient implements HttpClientInterface
     public function withCertificateAuthority(
         ?string $certificateAuthority,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'certificateAuthority' => $certificateAuthority,
@@ -1306,7 +1306,7 @@ class HttpClient implements HttpClientInterface
             }
         }
 
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => \array_merge(
@@ -1320,7 +1320,7 @@ class HttpClient implements HttpClientInterface
     public function withoutHeader(
         string $name,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => self::withoutNamed($this->headers, $name),
@@ -1331,7 +1331,7 @@ class HttpClient implements HttpClientInterface
     public function withUserAgent(
         string $userAgent,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'userAgent' => $userAgent,
@@ -1346,7 +1346,7 @@ class HttpClient implements HttpClientInterface
         array $query,
         bool $replace = false,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'query' => $replace
@@ -1359,7 +1359,7 @@ class HttpClient implements HttpClientInterface
     public function withAuth(
         AuthInterface ...$auth,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'auth' => \array_values($auth),
@@ -1370,7 +1370,7 @@ class HttpClient implements HttpClientInterface
     public function withMiddleware(
         ClientMiddlewareInterface ...$middleware,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'middleware' => [
@@ -1383,7 +1383,7 @@ class HttpClient implements HttpClientInterface
 
     public function withoutMiddleware(): static
     {
-        return clone (
+        return clone(
             $this,
             [
                 'middleware' => [],
@@ -1394,7 +1394,7 @@ class HttpClient implements HttpClientInterface
     public function withRules(
         HttpRulesInterface $rules,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'rules' => [
@@ -1408,7 +1408,7 @@ class HttpClient implements HttpClientInterface
     public function withRedirects(
         RedirectPolicyInterface $redirects,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'redirects' => $redirects,
@@ -1418,7 +1418,7 @@ class HttpClient implements HttpClientInterface
 
     public function withoutRedirects(): static
     {
-        return clone (
+        return clone(
             $this,
             [
                 'redirects' => new RedirectPolicy(
@@ -1431,7 +1431,7 @@ class HttpClient implements HttpClientInterface
     public function withRetry(
         ?RetryPolicyInterface $retry,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'retry' => $retry,
@@ -1442,7 +1442,7 @@ class HttpClient implements HttpClientInterface
     public function withCookieJar(
         CookieJarInterface $cookieJar,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'cookieJar' => $cookieJar,
@@ -1452,7 +1452,7 @@ class HttpClient implements HttpClientInterface
 
     public function withoutCookieJar(): static
     {
-        return clone (
+        return clone(
             $this,
             [
                 'cookieJar' => null,
@@ -1463,7 +1463,7 @@ class HttpClient implements HttpClientInterface
     public function withDecoder(
         ?ResponseDecoderInterface $decoder,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'decoder' => $decoder,
@@ -1474,7 +1474,7 @@ class HttpClient implements HttpClientInterface
     public function withSkipUnknownKeys(
         bool $skipUnknownKeys,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'skipUnknownKeys' => $skipUnknownKeys,
@@ -1485,7 +1485,7 @@ class HttpClient implements HttpClientInterface
     public function withSkipValidation(
         bool $skipValidation,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'skipValidation' => $skipValidation,
@@ -1496,7 +1496,7 @@ class HttpClient implements HttpClientInterface
     public function withStrictBaseUrl(
         bool $strictBaseUrl,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'strictBaseUrl' => $strictBaseUrl,
@@ -1507,7 +1507,7 @@ class HttpClient implements HttpClientInterface
     public function withBracketQueryArrays(
         bool $bracketQueryArrays,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'bracketQueryArrays' => $bracketQueryArrays,

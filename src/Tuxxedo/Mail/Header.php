@@ -49,7 +49,7 @@ class Header implements HeaderInterface
     ): static {
         self::assertValidValue($this->name, $value);
 
-        return clone (
+        return clone(
             $this,
             [
                 'value' => $value,

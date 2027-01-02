@@ -127,7 +127,7 @@ class Message implements MessageInterface
     public function withFrom(
         AddressInterface|string $from,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'from' => self::coerceAddress($from),
@@ -143,7 +143,7 @@ class Message implements MessageInterface
     public function withTo(
         AddressInterface|string|array $to,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'to' => self::coerceAddressList($to),
@@ -159,7 +159,7 @@ class Message implements MessageInterface
     ): MessageInterface {
         self::assertValidHeaderValue('Subject', $subject);
 
-        return clone (
+        return clone(
             $this,
             [
                 'subject' => $subject,
@@ -177,7 +177,7 @@ class Message implements MessageInterface
     ): MessageInterface {
         self::assertAlternativeTextAllowed($alternativeText, $bodyType);
 
-        return clone (
+        return clone(
             $this,
             [
                 'body' => $body,
@@ -195,7 +195,7 @@ class Message implements MessageInterface
     public function withCc(
         AddressInterface|string|array $cc,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'cc' => self::coerceAddressList($cc),
@@ -211,7 +211,7 @@ class Message implements MessageInterface
     public function withBcc(
         AddressInterface|string|array $bcc,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'bcc' => self::coerceAddressList($bcc),
@@ -227,7 +227,7 @@ class Message implements MessageInterface
     public function withReplyTo(
         AddressInterface|string|array $replyTo,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'replyTo' => self::coerceAddressList($replyTo),
@@ -241,7 +241,7 @@ class Message implements MessageInterface
     public function withSender(
         AddressInterface|string|null $sender,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'sender' => $sender !== null
@@ -257,7 +257,7 @@ class Message implements MessageInterface
     public function withReturnPath(
         AddressInterface|string|null $returnPath,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'returnPath' => $returnPath !== null
@@ -270,7 +270,7 @@ class Message implements MessageInterface
     public function withAttachment(
         AttachmentInterface $attachment,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'attachments' => [
@@ -287,7 +287,7 @@ class Message implements MessageInterface
     public function withAttachments(
         array $attachments,
     ): MessageInterface {
-        return clone (
+        return clone(
             $this,
             [
                 'attachments' => $attachments,
@@ -305,7 +305,7 @@ class Message implements MessageInterface
             $header,
         ]);
 
-        return clone (
+        return clone(
             $this,
             [
                 'extraHeaders' => [
@@ -326,7 +326,7 @@ class Message implements MessageInterface
     ): MessageInterface {
         self::assertExtraHeadersAllowed($extraHeaders);
 
-        return clone (
+        return clone(
             $this,
             [
                 'extraHeaders' => $extraHeaders,
@@ -345,7 +345,7 @@ class Message implements MessageInterface
             ),
         );
 
-        return clone (
+        return clone(
             $this,
             [
                 'extraHeaders' => $filtered,

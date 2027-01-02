@@ -48,7 +48,7 @@ readonly class Route
     public function withName(
         ?string $name,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'name' => $name,
@@ -59,7 +59,7 @@ readonly class Route
     public function withPath(
         ?string $path,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'path' => $path,

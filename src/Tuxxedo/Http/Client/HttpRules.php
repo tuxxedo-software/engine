@@ -124,7 +124,7 @@ class HttpRules implements HttpRulesInterface
      */
     public function denyPrivateNetworks(): static
     {
-        return clone (
+        return clone(
             $this,
             [
                 'privateNetworks' => new IpRangeList(self::PRIVATE_NETWORKS),
@@ -134,7 +134,7 @@ class HttpRules implements HttpRulesInterface
 
     public function denyUnmatched(): static
     {
-        return clone (
+        return clone(
             $this,
             [
                 'denyUnmatched' => true,
@@ -270,7 +270,7 @@ class HttpRules implements HttpRulesInterface
             $rules[] = new Rule($pattern, $action, $handler);
         }
 
-        return clone (
+        return clone(
             $this,
             [
                 'rules' => $rules,

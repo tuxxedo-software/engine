@@ -111,7 +111,7 @@ class Url implements UrlInterface
 
         self::guardScheme($scheme);
 
-        return clone (
+        return clone(
             $this,
             [
                 'scheme' => $scheme,
@@ -123,7 +123,7 @@ class Url implements UrlInterface
         string $user,
         string $password = '',
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'user' => $user,
@@ -139,7 +139,7 @@ class Url implements UrlInterface
 
         self::guardHost($host);
 
-        return clone (
+        return clone(
             $this,
             [
                 'host' => $host,
@@ -152,7 +152,7 @@ class Url implements UrlInterface
     ): static {
         self::guardPort($port);
 
-        return clone (
+        return clone(
             $this,
             [
                 'port' => $port,
@@ -163,7 +163,7 @@ class Url implements UrlInterface
     public function withPath(
         string $path,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'path' => $path,
@@ -174,7 +174,7 @@ class Url implements UrlInterface
     public function withQuery(
         array|string $query,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'query' => \is_array($query)
@@ -187,7 +187,7 @@ class Url implements UrlInterface
     public function withFragment(
         string $fragment,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'fragment' => $fragment,
@@ -261,7 +261,7 @@ class Url implements UrlInterface
             ? $this->path
             : $this->path . '/';
 
-        return clone (
+        return clone(
             $this,
             [
                 'path' => $base . \ltrim($appended, '/'),

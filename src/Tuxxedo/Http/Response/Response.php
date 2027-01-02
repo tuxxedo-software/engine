@@ -502,7 +502,7 @@ class Response implements ResponseInterface, ResponsableInterface
     public function withHttpVersion(
         HttpVersion $httpVersion,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'httpVersion' => $httpVersion,
@@ -520,7 +520,7 @@ class Response implements ResponseInterface, ResponsableInterface
         HeaderInterface $header,
         bool $replace = false,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => $replace
@@ -539,7 +539,7 @@ class Response implements ResponseInterface, ResponsableInterface
         array $headers,
         bool $replace = false,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => $replace
@@ -562,7 +562,7 @@ class Response implements ResponseInterface, ResponsableInterface
             unset($headers[$index]);
         }
 
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => $headers,
@@ -580,7 +580,7 @@ class Response implements ResponseInterface, ResponsableInterface
         CookieInterface $cookie,
         bool $replace = false,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => $replace
@@ -599,7 +599,7 @@ class Response implements ResponseInterface, ResponsableInterface
         array $cookies,
         bool $replace = false,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => $replace
@@ -622,7 +622,7 @@ class Response implements ResponseInterface, ResponsableInterface
             unset($headers[$index]);
         }
 
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => $headers,
@@ -633,7 +633,7 @@ class Response implements ResponseInterface, ResponsableInterface
     public function withResponseCode(
         ResponseCode|int $responseCode,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'responseCode' => !$responseCode instanceof ResponseCode
@@ -646,7 +646,7 @@ class Response implements ResponseInterface, ResponsableInterface
     public function withBody(
         StreamInterface|string $body,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'body' => $body,

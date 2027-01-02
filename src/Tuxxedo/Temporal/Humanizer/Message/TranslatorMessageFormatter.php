@@ -30,7 +30,7 @@ class TranslatorMessageFormatter implements MessageFormatterInterface
     public function withLocale(
         ?LocaleInterface $locale,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'locale' => $locale,

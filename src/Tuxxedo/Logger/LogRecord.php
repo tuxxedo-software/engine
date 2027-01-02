@@ -36,7 +36,7 @@ class LogRecord implements LogRecordInterface
         string $key,
         mixed $value,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'extra' => [

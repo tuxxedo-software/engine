@@ -43,7 +43,7 @@ class Humanizer implements HumanizerInterface
     public function withLocale(
         ?LocaleInterface $locale,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'messageFormatter' => $this->messageFormatter->withLocale($locale),

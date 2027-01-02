@@ -65,7 +65,7 @@ readonly class Header implements HeaderInterface
     ): static {
         self::assertValidValue($value);
 
-        return clone (
+        return clone(
             $this,
             [
                 'value' => $value,

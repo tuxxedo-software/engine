@@ -879,7 +879,7 @@ class ModelsManager implements ModelsManagerInterface
 
             if ($id !== null) {
                 if ($metaData->readonly) {
-                    $result = clone (
+                    $result = clone(
                         $model,
                         [
                             $metaData->key->property => $id,

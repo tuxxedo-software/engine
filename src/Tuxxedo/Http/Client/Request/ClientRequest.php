@@ -113,7 +113,7 @@ readonly class ClientRequest implements ClientRequestInterface
     public function withMethod(
         Method|string $method,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'method' => $method instanceof Method
@@ -126,7 +126,7 @@ readonly class ClientRequest implements ClientRequestInterface
     public function withUrl(
         UrlInterface|string $url,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'url' => $url instanceof UrlInterface
@@ -172,7 +172,7 @@ readonly class ClientRequest implements ClientRequestInterface
             }
         }
 
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => \array_merge(
@@ -186,7 +186,7 @@ readonly class ClientRequest implements ClientRequestInterface
     public function withoutHeader(
         string $name,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'headers' => self::without($this->headers, $name),
@@ -197,7 +197,7 @@ readonly class ClientRequest implements ClientRequestInterface
     public function withBody(
         ?RequestBodyInterface $body,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'body' => $body,
@@ -209,7 +209,7 @@ readonly class ClientRequest implements ClientRequestInterface
         array $query,
         bool $replace = false,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'query' => $replace
@@ -222,7 +222,7 @@ readonly class ClientRequest implements ClientRequestInterface
     public function withHttpVersion(
         ?HttpVersion $httpVersion,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'httpVersion' => $httpVersion,

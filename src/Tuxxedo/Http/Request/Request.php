@@ -253,7 +253,7 @@ class Request implements RequestInterface
     public function withRoute(
         DispatchableRouteInterface $route,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'route' => $route,
@@ -268,7 +268,7 @@ class Request implements RequestInterface
             $method = Method::from($method);
         }
 
-        return clone (
+        return clone(
             $this,
             [
                 'method' => $method,
@@ -279,7 +279,7 @@ class Request implements RequestInterface
     public function withPath(
         string $path,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'path' => $path,
@@ -290,7 +290,7 @@ class Request implements RequestInterface
     public function withUri(
         string $uri,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'uri' => $uri,
@@ -301,7 +301,7 @@ class Request implements RequestInterface
     public function withQueryString(
         string $queryString,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'queryString' => $queryString,
@@ -312,7 +312,7 @@ class Request implements RequestInterface
     public function withProtocolVersion(
         HttpVersion $protocolVersion,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'protocolVersion' => $protocolVersion,
@@ -323,7 +323,7 @@ class Request implements RequestInterface
     public function withHttps(
         bool $https,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'https' => $https,
@@ -334,7 +334,7 @@ class Request implements RequestInterface
     public function withHost(
         string $host,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'host' => $host,
@@ -345,7 +345,7 @@ class Request implements RequestInterface
     public function withPort(
         int $port,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'port' => $port,
@@ -356,7 +356,7 @@ class Request implements RequestInterface
     public function withIpAddress(
         string $ipAddress,
     ): static {
-        return clone (
+        return clone(
             $this,
             [
                 'ipAddress' => $ipAddress,
